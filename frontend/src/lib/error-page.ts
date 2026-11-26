@@ -1,9 +1,10 @@
+// The server cannot read the saved language (localStorage), so the page speaks both.
 export function renderErrorPage(): string {
   return `<!doctype html>
-<html lang="en">
+<html lang="tr">
   <head>
     <meta charset="utf-8" />
-    <title>This page didn't load</title>
+    <title>Sayfa yüklenemedi · This page didn't load</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
       body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: #fafafa; color: #111; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
@@ -18,11 +19,15 @@ export function renderErrorPage(): string {
   </head>
   <body>
     <div class="card">
-      <h1>This page didn't load</h1>
-      <p>Something went wrong on our end. You can try refreshing or head back home.</p>
+      <h1>Sayfa yüklenemedi</h1>
+      <p>Bizim tarafımızda bir sorun oluştu. Sayfayı yenilemeyi deneyebilir ya da ana sayfaya dönebilirsiniz.</p>
+      <div lang="en">
+        <h1>This page didn't load</h1>
+        <p>Something went wrong on our end. You can try refreshing or head back home.</p>
+      </div>
       <div class="actions">
-        <button class="primary" onclick="location.reload()">Try again</button>
-        <a class="secondary" href="/">Go home</a>
+        <button class="primary" onclick="location.reload()">Tekrar dene · <span lang="en">Try again</span></button>
+        <a class="secondary" href="/">Ana sayfa · <span lang="en">Go home</span></a>
       </div>
     </div>
   </body>

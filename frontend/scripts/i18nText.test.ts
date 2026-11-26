@@ -55,3 +55,10 @@ test("page titles come from the locale files and follow a language switch", () =
   const root = read("routes/__root.tsx");
   assert.ok(/on\("languageChanged", \w+\)/.test(root) && root.includes("router.invalidate()"));
 });
+
+test("the server error page speaks Turkish as well as English", async () => {
+  const { renderErrorPage } = await import("../src/lib/error-page.ts");
+  const html = renderErrorPage();
+  for (const text of ["Sayfa yüklenemedi", "Tekrar dene", "Ana sayfa", "This page didn't load"])
+    assert.ok(html.includes(text), text);
+});
