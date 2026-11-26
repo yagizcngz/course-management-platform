@@ -48,6 +48,8 @@ if (IS_DEMO && typeof window !== "undefined") {
         location.replace(
           `${location.pathname === "/" || location.pathname === "/login" ? "/dashboard" : location.pathname}${query ? `?${query}` : ""}`,
         );
-      });
+      })
+      // a snapshot that fails to load leaves the visitor signed out on the page they opened
+      .catch((e) => console.error("demo sign-in failed", e));
   }
 }

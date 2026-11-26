@@ -240,7 +240,11 @@ export function createDemoApi(load: (role: Role) => Promise<Snapshot>) {
     }
     if (method === "POST" && (m = path.match(/^\/api\/wallet\/refund\/(\d+)$/)) && wallet) {
       const id = Number(m[1]);
-      const purchase = wallet.purchases.find((p: Json) => p.courseId === id && p.refundable);
+      // same 7-day window as the API: refundableUntil is set when the purchase is made
+      const purchase = wallet.purchases.find(
+        (p: Json) =>
+          p.courseId === id && p.refundable && Date.parse(p.refundableUntil) > Date.now(),
+      );
       if (!purchase) return bad("Bu kurs için iade edilebilir bir satın alma yok.");
       const price = course(id)?.price ?? 0;
       wallet.balance += price;

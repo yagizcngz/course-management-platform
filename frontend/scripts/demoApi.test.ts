@@ -132,3 +132,25 @@ test("other changes, and every change by a guest, are refused with the demo mess
     original.balance,
   );
 });
+
+test("a demo purchase cannot be refunded after the 7-day window", async (t) => {
+  const api = createDemoApi(load);
+  const auth = await signIn(api, "demo_student");
+  const { ownedCourseIds, balance } = (await api("GET", "/api/wallet/me", auth)).body as {
+    ownedCourseIds: number[];
+    balance: number;
+  };
+  const courses = (await api("GET", "/api/courses", auth)).body as { id: number; price: number }[];
+  const target = courses.find((c) => !ownedCourseIds.includes(c.id) && c.price <= balance)!;
+  assert.equal((await api("POST", `/api/wallet/purchase/${target.id}`, auth)).status, 200);
+
+  const later = Date.now() + 8 * 86_400_000;
+  t.mock.method(Date, "now", () => later);
+  assert.equal((await api("POST", `/api/wallet/refund/${target.id}`, auth)).status, 400);
+});
+
+test("?demo= sign-in failures are caught", () => {
+  const install = readFileSync(new URL("../src/demo/install.ts", import.meta.url), "utf8");
+  const chain = install.slice(install.indexOf('.fetch("/api/auth/login"'));
+  assert.match(chain, /\.then\(\(\{ token \}\)[\s\S]*?\}\)\s*(\/\/.*\s*)?\.catch\(/);
+});
