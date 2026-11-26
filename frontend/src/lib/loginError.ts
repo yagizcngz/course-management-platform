@@ -5,3 +5,8 @@ export const loginFailureKey = (status: number) =>
     : status === 429
       ? "login.tooManyRequests"
       : "backendErrors.unexpected";
+
+// The API keeps the sign-up code through any other failed check (a taken username, a short bio); a wrong, expired or
+// locked code is the one failure where it is gone. Decided on the server's own text, not on a translation of it.
+export const keepsSignupCode = (status: number, apiText: string) =>
+  status === 400 && !/doğrulama kodu|kod denemesi/i.test(apiText);

@@ -1,3 +1,4 @@
+import { keepsSignupCode } from "@/lib/loginError";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -12,7 +13,7 @@ import { useLater } from "@/hooks/useLater";
 import { SplitHeadline } from "@/components/motion";
 import { toast } from "sonner";
 
-const MIN_BIO = 40;
+const MIN_BIO = 40; // AuthController.MinTeacherBio
 const MIN_PASSWORD = 8; // AuthController.MinPasswordLength
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_TTL_MS = 5 * 60 * 1000; // AuthController keeps the e-mail code for five minutes
@@ -106,8 +107,12 @@ function RegisterPage() {
         later(() => navigate({ to: "/login" }), 900);
       } else {
         // the email code stays valid after a failed attempt, so the user only fixes the field
+        const apiText = await response
+          .clone()
+          .text()
+          .catch(() => "");
         const raw = await readError(response, t("register.registerError"));
-        const keepsCode = response.status === 400 && raw !== t("backendErrors.invalidCode");
+        const keepsCode = keepsSignupCode(response.status, apiText);
         setError(raw + (keepsCode ? ` ${t("register.codeStillValid")}` : ""));
         setFailures((n) => n + 1);
       }
