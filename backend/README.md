@@ -1,124 +1,91 @@
 # EdTech API - Test Rehberi
 
-Bu dosya, API üzerindeki uç noktaları (endpoint) test ederken kullanabileceğiniz örnek JSON isteklerini (payload) ve adresleri içerir.
+API'yi elle denerken kullanabileceğiniz örnek istekler. Adresler yerel `dotnet run` içindir (`http://localhost:5157`). Hata gövdeleri düz metindir (`ExceptionMiddleware` ve controller'ların `BadRequest("...")` dönüşleri); FluentValidation hataları ASP.NET'in `{ "errors": { "Alan": ["..."] } }` biçimindedir.
 
-## 1. Kimlik Doğrulama (Auth) Testleri
+## 1. Kimlik doğrulama
 
-### Yeni Kullanıcı Kaydı (Register)
-Veritabanına şifrelenmiş (hashing) bir kullanıcı ekler.
-* **Adres:** POST http://localhost:5157/api/auth/register
-* **Body (JSON):**
+### Kayıt kodu isteme
+
+Herkese açık kayıt yalnızca öğrenci hesabı açar ve önce e-postaya gelen 8 karakterlik kodu ister. Development'ta SMTP ayarlanmamışsa e-posta gönderilmez, kod API konsoluna `[SIMULATED EMAIL]` satırıyla yazılır.
+
+- **Adres:** `POST /api/auth/send-verification-email`
+
+```json
+{ "email": "ahmet@example.com" }
+```
+
+### Kayıt
+
+- **Adres:** `POST /api/auth/register`
+
 ```json
 {
-  "username": "testuser",
-  "password": "mypassword123"
+  "firstName": "Ahmet",
+  "lastName": "Yılmaz",
+  "username": "ahmet",
+  "email": "ahmet@example.com",
+  "password": "en-az-8-karakter",
+  "verificationCode": "ABCDEFGH"
 }
+```
 
----------------------------------------------------------------------------------------------------------------------------------------------------
+Eğitmen başvurusu için aynı gövdeye `"applyAsTeacher": true`, `"branch"` ve `"aboutMe"` eklenir; hesap öğrenci olarak açılır, başvuru yönetici onayına gider. Eğitmen ya da yönetici hesabını yalnızca bir yönetici açar: `POST /api/auth/admin-create` (`role`: `User`, `Teacher` veya `Admin`).
 
-Giriş Yapma ve Token Alma (Login)
-Kayıtlı kullanıcı ile giriş yapar ve Bearer Token döndürür. Diğer kilitli işlemleri yapmak için buradan dönen "token" değerini kopyalamalısınız.
+### Giriş ve token
 
-Adres: POST http://localhost:5157/api/auth/login
+- **Adres:** `POST /api/auth/login`
 
-Body (JSON):
+```json
+{ "username": "ahmet", "password": "en-az-8-karakter" }
+```
 
-JSON
-{
-  "username": "testuser",
-  "password": "mypassword123"
-}
+Yanıt `{ "token": "..." }`. Korumalı uç noktalara `Authorization: Bearer <token>` başlığıyla gidilir. Yanlış parola `401` ("Geçersiz kullanıcı adı veya şifre."), art arda hatalı denemeler `429` döner.
 
----------------------------------------------------------------------------------------------------------------------------------------------------
+## 2. Kurslar
 
-2. Kurs (Course) Testleri
-(DİKKAT: Bu uç noktalar [Authorize] ile korunduğu için istek atarken Header/Auth sekmesine Token eklenmelidir.)
+Kurs eklemek yönetici veya eğitmen ister.
 
-Başarılı Kurs Ekleme
-Adres: POST http://localhost:5157/api/courses
+- **Adres:** `POST /api/courses`
 
-Body (JSON):
-
-JSON
+```json
 {
   "title": "C# ile Backend Geliştirme",
-  "maxCapacity": 30
+  "category": "Yazılım",
+  "maxCapacity": 30,
+  "price": 499
 }
+```
 
----------------------------------------------------------------------------------------------------------------------------------------------------
+Doğrulama hatası (`400`): boş başlık, kategori seçilmemesi, `maxCapacity` 0 veya altı, negatif `price`.
 
-Hatalı Kurs Ekleme (FluentValidation Testi)
-Sistem kapasiteyi 0 veya başlığı boş gönderdiğinde 400 Bad Request dönmelidir.
+```json
+{ "title": "", "category": "", "maxCapacity": 0, "price": -1 }
+```
 
-Adres: POST http://localhost:5157/api/courses
+## 3. Öğrenciler
 
-Body (JSON):
+Öğrenci eklemek, düzenlemek ve silmek yalnızca yönetici işidir.
 
-JSON
-{
-  "title": "",
-  "maxCapacity": 0
-}
+- **Adres:** `POST /api/students`
 
----------------------------------------------------------------------------------------------------------------------------------------------------
-
-3. Öğrenci (Student) Testleri
-Başarılı Öğrenci Ekleme
-Adres: POST http://localhost:5157/api/students
-
-Body (JSON):
-
-JSON
+```json
 {
   "firstName": "Ahmet",
   "lastName": "Yılmaz",
   "studentNumber": "123456789"
 }
+```
 
----------------------------------------------------------------------------------------------------------------------------------------------------
+Öğrenci numarası tam 9 haneli değilse (`"1234"`) `400` döner: "Öğrenci numarası tam 9 haneli olmalıdır."
 
-Hatalı Öğrenci Ekleme (FluentValidation Testi)
-Öğrenci numarası 9 haneli olmadığı için sistem 400 Bad Request dönmelidir.
+## 4. Kayıtlar
 
-Adres: POST http://localhost:5157/api/students
+Öğrenci kendi hesabıyla katılır: `POST /api/enrollments/join/{courseId}` (ücretli kursta önce `POST /api/wallet/purchase/{courseId}`). Yönetici bir öğrenciyi doğrudan kaydedebilir:
 
-Body (JSON):
+- **Adres:** `POST /api/enrollments/student/{studentId}/course/{courseId}` (gövde yok)
 
-JSON
-{
-  "firstName": "Ayşe",
-  "lastName": "Kaya",
-  "studentNumber": "1234"
-}
+Başarılı yanıt `{ "message": "Öğrenci kursa başarıyla kaydedildi!" }`. Hatalar `400` ve düz metin döner:
 
----------------------------------------------------------------------------------------------------------------------------------------------------
-
-4. Kayıt (Enrollment) Testleri
-(Öğrencileri kurslara atama işlemleri. Global Hata Yönetimi testlerini içerir.)
-
-Öğrenciyi Kursa Kaydetme
-ID değerlerini veritabanınızdaki mevcut öğrenci ve kurslara göre değiştirin.
-
-Adres: POST http://localhost:5157/api/enrollments/student/1/course/1
-
-Body: Boş (Parametreler URL üzerinden gidiyor)
-
-Hata Testi: Aynı Öğrenciyi Aynı Kursa Tekrar Kaydetme
-Yukarıdaki isteği ikinci kez attığınızda Global Exception Middleware devreye girip şu JSON yanıtını 400 koduyla dönmelidir:
-
-JSON
-{
-  "error": "Öğrenci bu kursa zaten kayıtlı."
-}
-
----------------------------------------------------------------------------------------------------------------------------------------------------
-
-Hata Testi: Olmayan Öğrenciyi Kaydetme
-Veritabanında bulunmayan bir ID (örn: 9999) girdiğinizde şu hatayı dönmelidir:
-
-JSON
-{
-  "error": "Öğrenci bulunamadı."
-}
-
----------------------------------------------------------------------------------------------------------------------------------------------------
+- Aynı öğrenciyi aynı kursa ikinci kez kaydetmek: `Öğrenci bu kursa zaten kayıtlı.`
+- Olmayan öğrenci (örn. `9999`): `Öğrenci bulunamadı.`
+- Olmayan kurs: `Kurs bulunamadı.`
