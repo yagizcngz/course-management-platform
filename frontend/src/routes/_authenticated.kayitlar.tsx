@@ -92,9 +92,9 @@ function EnrollmentsPage() {
       }
     } catch (err) {
       console.error("Kayıtlar yüklenirken hata:", err);
-      showToast(t("common.loadFailed"), "error");
+      showToast(i18next.t("common.loadFailed"), "error");
     }
-  }, [t]);
+  }, []);
 
   const fetchStudentsAndCourses = useCallback(async () => {
     try {
@@ -112,9 +112,9 @@ function EnrollmentsPage() {
       }
     } catch (err) {
       console.error("Öğrenci/kurs listesi yüklenirken hata:", err);
-      showToast(t("common.loadFailed"), "error");
+      showToast(i18next.t("common.loadFailed"), "error");
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     const loadData = async () => {

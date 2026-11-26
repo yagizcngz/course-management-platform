@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute } from "@tanstack/react-router";
@@ -44,15 +45,15 @@ function MySupportRequestsPage() {
         const data = await res.json();
         setRequests(data);
       } else {
-        toast.error(await readError(res, t("common.loadFailed")));
+        toast.error(await readError(res, i18next.t("common.loadFailed")));
       }
     } catch (error) {
       console.error("Failed to fetch requests:", error);
-      toast.error(t("common.loadFailed"));
+      toast.error(i18next.t("common.loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     fetchRequests();

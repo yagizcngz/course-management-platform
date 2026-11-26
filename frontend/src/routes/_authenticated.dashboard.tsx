@@ -123,7 +123,7 @@ function HomePage() {
         ]);
         if (sRes?.ok) setDbStudents(await sRes.json());
         if (cRes.ok) setDbCourses(await cRes.json());
-        else toast.error(t("common.loadFailed"));
+        else toast.error(i18next.t("common.loadFailed"));
         if (eRes.ok) setDbEnrollments(await eRes.json());
         if (tRes.ok) setDbTeachers(await tRes.json());
 
@@ -137,7 +137,7 @@ function HomePage() {
         }
       } catch (err) {
         console.error("Veri çekme hatası:", err);
-        toast.error(t("common.loadFailed"));
+        toast.error(i18next.t("common.loadFailed"));
       } finally {
         setIsLoading(false);
       }
@@ -151,12 +151,12 @@ function HomePage() {
           payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"] ||
           payload.name ||
           payload.unique_name ||
-          t("dashboard.unknownInstructor");
-        const role = getRoleFromToken() || t("dashboard.studentRole");
+          i18next.t("dashboard.unknownInstructor");
+        const role = getRoleFromToken() || i18next.t("dashboard.studentRole");
         setCurrentUser({ name, role });
       }
     }
-  }, [t]);
+  }, []);
 
   const isAdmin = isAdminRole(currentUser.role);
   const canManage = isTeacherRole(currentUser.role) || isAdmin;

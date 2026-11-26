@@ -70,7 +70,7 @@ function AnnouncementsPage() {
       }
     }
     fetchAnnouncements();
-  }, [t]);
+  }, []);
 
   const handleAddAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { decisionButton, formatDate, formatDateTime, pillButton } from "@/lib/utils";
 import { authHeaders, readError } from "@/lib/auth";
 import { useState, useEffect, useCallback } from "react";
@@ -107,11 +108,11 @@ function RequestsPage() {
       if (srRes.ok) setSupportRequests(await srRes.json());
     } catch (error) {
       console.error("Failed to fetch requests:", error);
-      toast.error(t("common.loadFailed"));
+      toast.error(i18next.t("common.loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     fetchRequests();
@@ -600,9 +601,9 @@ function InstructorApplications() {
       setItems(await res.json());
     } catch {
       setItems([]);
-      toast.error(t("common.loadFailed"));
+      toast.error(i18next.t("common.loadFailed"));
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -714,9 +715,9 @@ function BranchChangeRequests() {
       setItems(await res.json());
     } catch {
       setItems([]);
-      toast.error(t("common.loadFailed"));
+      toast.error(i18next.t("common.loadFailed"));
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     load();

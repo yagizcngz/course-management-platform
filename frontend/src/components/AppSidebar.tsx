@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { roleLabel } from "@/lib/community";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
@@ -139,8 +140,8 @@ export function AppSidebar() {
 
     lastTokenRef.current = token;
 
-    let currentName = storedUsername || t("common.user");
-    let currentRole = t("profile.roles.student");
+    let currentName = storedUsername || i18next.t("common.user");
+    let currentRole = i18next.t("profile.roles.student");
     let currentRawRole = "user";
 
     if (token) {
@@ -149,7 +150,7 @@ export function AppSidebar() {
         const rawRole = getRoleFromToken(token);
 
         currentRawRole = rawRole || "user";
-        currentRole = roleLabel(rawRole || "user", t);
+        currentRole = roleLabel(rawRole || "user", i18next.t);
 
         if (!storedUsername) {
           currentName = payload.name || payload.unique_name || payload.username || currentName;
@@ -201,13 +202,13 @@ export function AppSidebar() {
       loadProfileData();
     } else {
       setCurrentUser({
-        name: t("common.user"),
-        role: t("profile.roles.student"),
-        initials: initialsOf(t("common.user")),
+        name: i18next.t("common.user"),
+        role: i18next.t("profile.roles.student"),
+        initials: initialsOf(i18next.t("common.user")),
         rawRole: "user",
       });
     }
-  }, [location.pathname, t]);
+  }, [location.pathname]);
 
   // Cüzdan bakiyesi (yönetici hariç); satın alma/yükleme sonrası "wallet-changed" olayıyla yenilenir
   const [balance, setBalance] = useState<number | null>(null);

@@ -282,7 +282,7 @@ function TopicView({
     setError(null);
     fetch(`${API_BASE}/api/forum/topics/${topic}/threads`)
       .then(async (r) => {
-        if (!r.ok) throw new Error(await readError(r, t("community.loadFailed")));
+        if (!r.ok) throw new Error(await readError(r, i18next.t("community.loadFailed")));
         return r.json();
       })
       .then((rows) => !off && setThreads(rows))
@@ -290,7 +290,7 @@ function TopicView({
     return () => {
       off = true;
     };
-  }, [topic, t]);
+  }, [topic]);
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -428,13 +428,13 @@ function ThreadView({
   const load = useCallback(async () => {
     try {
       const res = await fetch(`${API_BASE}/api/forum/threads/${id}`, { headers: authHeaders() });
-      if (!res.ok) throw new Error(await readError(res, t("community.loadFailed")));
+      if (!res.ok) throw new Error(await readError(res, i18next.t("community.loadFailed")));
       setThread(await res.json());
       setError(null);
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [id, t]);
+  }, [id]);
   useEffect(() => {
     load();
   }, [load]);

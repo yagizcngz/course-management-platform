@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { pillButton, chip, formatTry } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
@@ -146,10 +147,10 @@ function CoursesPage() {
     fetchCourses();
 
     if (localStorage.getItem("jwt_token")) {
-      setCurrentUser({ role: getRoleFromToken() || t("courses.student") });
+      setCurrentUser({ role: getRoleFromToken() || i18next.t("courses.student") });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the language changes
-  }, [t]);
+  }, []);
 
   // Kurs detay modalında kayıtlı öğrenci sayısını göstermek ve öğretmen seçim
   // dropdown'ını / eğitmen profilini doldurmak için gerekli listeler.

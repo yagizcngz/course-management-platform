@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { authHeaders, readError } from "@/lib/auth";
 import { formatDate, formatTry, pillButton } from "@/lib/utils";
@@ -60,7 +61,7 @@ function TaughtCoursesPage() {
 
       const profileRes = await fetch(`${API_BASE}/api/profile/me`, { headers: authHeaders() });
       if (!profileRes.ok) {
-        toast.error(t("common.loadFailed"));
+        toast.error(i18next.t("common.loadFailed"));
         return;
       }
       const profile = await profileRes.json();
@@ -95,11 +96,11 @@ function TaughtCoursesPage() {
       setCategories(cats);
     } catch (error) {
       console.error(error);
-      toast.error(t("common.loadFailed"));
+      toast.error(i18next.t("common.loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     fetchData();

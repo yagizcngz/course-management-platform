@@ -1,23 +1,28 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
-// An effect that lists `t` or `i18n` from useTranslation re-runs on every language switch (react-i18next hands out
-// new ones); on these pages that reloads the data and wipes what the user was typing. They call i18next.t instead.
-const files = ["src/routes/_authenticated.profil.tsx", "src/components/ProfileModal.tsx"];
+// An effect or callback that lists `t` or `i18n` from useTranslation re-runs on every language switch
+// (react-i18next hands out new ones): it reloads the data and, on the profile page, wiped unsaved edits.
+// They call i18next.t instead. useMemo may list them: it only re-translates.
+const src = new URL("../src/", import.meta.url).pathname.replace(/^\/(\w:)/, "$1");
+const files = (readdirSync(src, { recursive: true }) as string[])
+  .filter((f) => /\.tsx?$/.test(f) && !f.startsWith(join("components", "ui")))
+  .map((f) => join(src, f));
 
-test("profile effects do not depend on t or i18n", () => {
+test("effects and callbacks do not depend on t or i18n", () => {
+  const bad: string[] = [];
   for (const f of files) {
-    const deps = [
-      ...readFileSync(new URL(`../${f}`, import.meta.url), "utf8").matchAll(/\}, \[([^\]]*)\]\);/g),
-    ];
-    for (const [line, list] of deps)
-      assert.ok(
-        !list
-          .split(",")
-          .map((d) => d.trim())
-          .some((d) => d === "t" || d === "i18n"),
-        `${f}: ${line}`,
-      );
+    const text = readFileSync(f, "utf8");
+    for (const m of text.matchAll(/\}, \[([^\]]*)\]\)/g)) {
+      const deps = m[1].split(",").map((d) => d.trim());
+      if (!deps.some((d) => d === "t" || d === "i18n")) continue;
+      const hook = [
+        ...text.slice(0, m.index).matchAll(/\buse(Effect|Callback|Memo|LayoutEffect)\(/g),
+      ].at(-1);
+      if (hook?.[1] !== "Memo") bad.push(`${f}: ${m[0]}`);
+    }
   }
+  assert.deepEqual(bad, []);
 });

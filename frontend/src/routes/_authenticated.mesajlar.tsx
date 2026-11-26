@@ -306,7 +306,10 @@ function FriendsPanel({
     if (q.trim().length < 2) return setResults([]);
     let stale = false; // an older, slower response must not overwrite a newer query's results
     const id = window.setTimeout(() => {
-      api<UserCard[]>(`friends/search?q=${encodeURIComponent(q.trim())}`, t("community.loadFailed"))
+      api<UserCard[]>(
+        `friends/search?q=${encodeURIComponent(q.trim())}`,
+        i18next.t("community.loadFailed"),
+      )
         .then((r) => !stale && setResults(r))
         .catch(() => !stale && setResults([]));
     }, 250);
@@ -314,7 +317,7 @@ function FriendsPanel({
       stale = true;
       window.clearTimeout(id);
     };
-  }, [q, t]);
+  }, [q]);
 
   const clearSearch = () => {
     setQ("");
@@ -518,7 +521,10 @@ function Chat({
 
   const load = useCallback(async () => {
     try {
-      const rows = await api<Message[]>(`messages/${partner.id}`, t("community.loadFailed"));
+      const rows = await api<Message[]>(
+        `messages/${partner.id}`,
+        i18next.t("community.loadFailed"),
+      );
       const changed = !sameMessages(shown.current, rows);
       shown.current = rows;
       if (changed) {
@@ -529,7 +535,7 @@ function Chat({
     } catch (e) {
       toast.error((e as Error).message);
     }
-  }, [partner.id, t]);
+  }, [partner.id]);
 
   useEffect(() => {
     load().then(onActivity);

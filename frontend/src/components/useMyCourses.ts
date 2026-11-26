@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -56,7 +57,7 @@ export function useMyCourses() {
       const owned = wallet?.ok ? ((await wallet.json()).ownedCourseIds ?? []) : null;
       if (off) return;
       if (list) setMyCourses(list);
-      else toast.error(t("common.loadFailed"));
+      else toast.error(i18next.t("common.loadFailed"));
       if (owned) setOwnedIds(owned);
     };
     load();
@@ -67,7 +68,7 @@ export function useMyCourses() {
       window.removeEventListener(COURSES_CHANGED, load);
       window.removeEventListener("wallet-changed", load);
     };
-  }, [t]);
+  }, []);
 
   const relation = useCallback(
     (courseId: unknown) => courseRelation(courseId, myCourses, ownedIds),
