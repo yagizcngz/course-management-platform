@@ -174,6 +174,16 @@ export const isTaughtBy = (c: CourseData, teacherId: unknown, instructorName: st
     ? String(c.teacherId) === String(teacherId)
     : !!instructorName && c.instructor === instructorName;
 
+/**
+ * Whether the course's teacher was deleted: it has a teacher id that the loaded teacher list
+ * (deleted teachers are filtered out by the API) lacks. Such a course cannot be bought.
+ */
+export const teacherGone = (teacherId: unknown, teachers: TeacherLiteDto[]) =>
+  teacherId != null &&
+  teacherId !== "" &&
+  teachers.length > 0 &&
+  !teachers.some((t) => String(t.id) === String(teacherId));
+
 /** The student's enrollment in a course, whatever id casing the API sent. */
 export const findEnrollment = (list: EnrollmentDto[], courseId: unknown) =>
   courseId == null || courseId === ""

@@ -56,6 +56,7 @@ import {
   getTeachersInBranch,
   getTeacherBranches,
   isEnrolledIn,
+  teacherGone,
   type CourseData,
   type CourseRelation,
   type EnrollmentDto,
@@ -148,6 +149,8 @@ export function CourseDetailModal({
   const openCoursePage = () => navigate({ to: "/kurs/$id", params: { id: String(courseId) } });
   const needsPurchase = Number(price) > 0 && relation !== "owned";
   const teacherId = course.teacherId;
+  // the API refuses to sell a course whose teacher was deleted; say why instead of offering it
+  const purchaseBlocked = needsPurchase && teacherGone(teacherId, teachers);
   const capacity = course.maxCapacity;
 
   const description = course.description;
@@ -604,16 +607,22 @@ export function CourseDetailModal({
             ) : (
               <div className="flex items-center gap-3">
                 {/* Ücretli kurslar kurs sayfasında satın alınır; sahip olunan kursa ücretsiz dönülür */}
-                <button
-                  onClick={needsPurchase || !onJoin ? openCoursePage : onJoin}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-primary text-primary-foreground rounded-md px-4 py-1.5 hover:opacity-90 transition-opacity"
-                >
-                  {needsPurchase
-                    ? t("lessons.buyFor", { price: formatTry(Number(price)) })
-                    : relation === "owned"
-                      ? t("courseModal.rejoinFree")
-                      : t("courseModal.joinCourse")}
-                </button>
+                {purchaseBlocked ? (
+                  <p className="text-xs text-muted-foreground max-w-xs">
+                    {t("backendErrors.teacherGonePurchase")}
+                  </p>
+                ) : (
+                  <button
+                    onClick={needsPurchase || !onJoin ? openCoursePage : onJoin}
+                    className="flex items-center gap-1.5 text-xs font-bold bg-primary text-primary-foreground rounded-md px-4 py-1.5 hover:opacity-90 transition-opacity"
+                  >
+                    {needsPurchase
+                      ? t("lessons.buyFor", { price: formatTry(Number(price)) })
+                      : relation === "owned"
+                        ? t("courseModal.rejoinFree")
+                        : t("courseModal.joinCourse")}
+                  </button>
+                )}
                 {isTeacherRole && !isEditing && hasMatchingBranch && (
                   <div onClick={(e) => e.stopPropagation()}>
                     <Popover>

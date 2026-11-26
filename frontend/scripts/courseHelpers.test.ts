@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { courseRelation, isTaughtBy } from "../src/components/courseHelpers.ts";
+import { courseRelation, isTaughtBy, teacherGone } from "../src/components/courseHelpers.ts";
 
 test("a known teacher id decides ownership, a same-named colleague's course is not mine", () => {
   assert.equal(isTaughtBy({ teacherId: 3, instructor: "Ada Lovelace" }, 3, "Ada Lovelace"), true);
@@ -35,4 +35,14 @@ test("a teacher is active only through courses carrying their id, not through a 
     courses.some((c) => isTaughtBy(c, 8, "")),
     true,
   );
+});
+
+test("teacherGone: a course whose teacher is missing from the loaded list cannot be bought", () => {
+  const teachers = [{ id: 3 }, { id: "4" }];
+  assert.equal(teacherGone(9, teachers), true);
+  assert.equal(teacherGone("3", teachers), false);
+  assert.equal(teacherGone(4, teachers), false);
+  // no teacher on the course, or the list has not loaded: nothing to say
+  assert.equal(teacherGone(null, teachers), false);
+  assert.equal(teacherGone(9, []), false);
 });
