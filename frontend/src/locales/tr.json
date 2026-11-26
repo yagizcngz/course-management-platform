@@ -1079,6 +1079,8 @@
     },
     "backendErrors": {
       "emailInUse": "Bu e-posta adresi zaten kullanımda.",
+      "systemSettingLocked": "Sistem ayarları değiştirilemez.",
+      "teacherShareRange": "Eğitmen payı 0 ile 100 arasında bir sayı olmalı.",
       "usernameInUse": "Bu kullanıcı adı zaten alınmış.",
       "studentAlreadyEnrolled": "Öğrenci bu kursa zaten kayıtlı.",
       "studentNumberInUse": "Bu öğrenci numarası sistemde zaten kayıtlı.",

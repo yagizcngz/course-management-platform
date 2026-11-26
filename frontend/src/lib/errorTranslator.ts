@@ -48,6 +48,8 @@ const RULES: Rule[] = [
   [/Yükleme tutarı 0 ile ([\d.,]+) TL/i, "topUpRange", (m) => ({ max: m[1] })],
   [/İade süresi \((\d+) gün\) doldu/i, "refundWindowPassed", (m) => ({ days: m[1] })],
   [/^Geçersiz kategori/i, "invalidCategory"],
+  [/^Sistem ayarları değiştirilemez/i, "systemSettingLocked"],
+  [/^Eğitmen payı 0 ile 100 arasında/i, "teacherShareRange"],
   [/^Geçersiz branş/i, "invalidBranch"],
   [/^Konu en fazla (\d+) karakter/i, "topicTooLong", (m) => ({ count: m[1] })],
 

@@ -1152,6 +1152,8 @@
     },
     "backendErrors": {
       "emailInUse": "This email address is already in use.",
+      "systemSettingLocked": "System settings cannot be changed.",
+      "teacherShareRange": "The instructor share must be a number from 0 to 100.",
       "usernameInUse": "This username is already taken.",
       "studentAlreadyEnrolled": "Student is already enrolled in this course.",
       "studentNumberInUse": "This student number is already registered in the system.",
