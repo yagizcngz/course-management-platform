@@ -60,7 +60,8 @@ function CoursesCatalog() {
   const [search, set] = useOptimisticSearch(Route.useSearch(), (patch: Partial<CatalogSearch>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false }),
   );
-  const { courses, categories, teachers, label, describe, extra } = usePublicCatalog();
+  const { courses, coursesFailed, categories, teachers, label, describe, extra } =
+    usePublicCatalog();
   const { byId: stats } = useCourseStats();
   const [selected, setSelected] = useState<LandingCourse | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -257,7 +258,7 @@ function CoursesCatalog() {
           <div className="min-w-0">
             {results !== null && results.length === 0 && (
               <p role="status" className="py-24 text-center text-muted-foreground">
-                {t("catalog.empty")}
+                {coursesFailed ? t("common.loadFailed") : t("catalog.empty")}
               </p>
             )}
 

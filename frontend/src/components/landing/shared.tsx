@@ -39,8 +39,10 @@ export interface OutlineLesson {
 }
 
 export interface LandingProps {
-  /** Every published course; null while loading, [] when the request failed or is empty. */
+  /** Every published course; null while loading, [] when the request failed (coursesFailed) or is empty. */
   courses: LandingCourse[] | null;
+  /** The courses request failed (shown instead of "no courses"). */
+  coursesFailed: boolean;
   popular: LandingCourse[];
   categories: string[];
   /** Guest-safe teacher profiles, with the courses each one gives. */
@@ -214,9 +216,13 @@ export function ListState({ p, className }: { p: LandingProps; className: string
   if (p.list.length > 0) return null;
   return (
     <p role="status" className={className}>
-      {p.listMode === "results"
-        ? t("guest.noResults", { query: p.query.trim() || p.label("categories", p.category ?? "") })
-        : t("guest.noCourses")}
+      {p.coursesFailed
+        ? t("common.loadFailed")
+        : p.listMode === "results"
+          ? t("guest.noResults", {
+              query: p.query.trim() || p.label("categories", p.category ?? ""),
+            })
+          : t("guest.noCourses")}
     </p>
   );
 }
