@@ -108,7 +108,7 @@ const getMenuItems = (t: TFunction) => [
   { title: t("sidebar.messages"), url: "/mesajlar", icon: MessageSquare, roles: ALL },
   { title: t("sidebar.community"), url: "/topluluk", icon: MessagesSquare, roles: ALL },
   {
-    title: t("sidebar.mySupportRequests", "Yardım Taleplerim"),
+    title: t("sidebar.mySupportRequests"),
     url: "/yardim-taleplerim",
     icon: HelpCircle,
     roles: LEARNERS,

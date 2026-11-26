@@ -159,7 +159,7 @@ function MyCoursesPage() {
 
   return (
     <>
-      <PageHeader crumb={t("sidebar.myCourses", "Kurslarım")} />
+      <PageHeader crumb={t("sidebar.myCourses")} />
 
       <div className="p-4 md:p-8 animate-reveal">
         <h2 className="text-xl font-bold mb-6">{t("dashboard.myCourses")}</h2>
@@ -170,23 +170,17 @@ function MyCoursesPage() {
         )}
 
         {loading ? (
-          <div className="text-center py-12 text-muted-foreground">
-            {t("courses.loading", "Yükleniyor...")}
-          </div>
+          <div className="text-center py-12 text-muted-foreground">{t("courses.loading")}</div>
         ) : courses.length === 0 ? (
           <div className="text-center py-12 bg-card border rounded-lg shadow-sm">
-            <h3 className="text-lg font-medium mb-2">
-              {t("dashboard.noMyCourses", "Henüz bir kursa kayıtlı değilsiniz.")}
-            </h3>
-            <p className="text-muted-foreground mb-4">
-              {t("guest.exploreNew", "Yeni kurslar keşfederek öğrenmeye başlayın.")}
-            </p>
+            <h3 className="text-lg font-medium mb-2">{t("dashboard.noMyCourses")}</h3>
+            <p className="text-muted-foreground mb-4">{t("guest.exploreNew")}</p>
             <button
               // the signed-in catalogue, not the public page outside the app
               onClick={() => navigate({ to: "/katalog" })}
               className="bg-primary text-primary-foreground px-4 py-2 rounded-md hover:bg-primary/90"
             >
-              {t("guest.exploreCourses", "Kursları İncele")}
+              {t("guest.exploreCourses")}
             </button>
           </div>
         ) : (

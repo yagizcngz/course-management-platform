@@ -160,7 +160,7 @@ function RequestsPage() {
   };
 
   const handleReplySupport = async (id: number) => {
-    if (!replyText[id]) return toast.error(t("requests.emptyReply", "Yanıt boş olamaz."));
+    if (!replyText[id]) return toast.error(t("requests.emptyReply"));
 
     try {
       const res = await fetch(`${API_BASE}/api/supportrequests/${id}/reply`, {
@@ -170,15 +170,15 @@ function RequestsPage() {
       });
 
       if (res.ok) {
-        toast.success(t("requests.replySent", "Yanıt gönderildi."));
+        toast.success(t("requests.replySent"));
         setReplyText((prev) => ({ ...prev, [id]: "" }));
         fetchRequests();
         announce();
       } else {
-        toast.error(t("requests.replyFailed", "Yanıt gönderilemedi."));
+        toast.error(t("requests.replyFailed"));
       }
     } catch {
-      toast.error(t("requests.serverError", "Sunucu hatası."));
+      toast.error(t("requests.serverError"));
     }
   };
 
@@ -234,9 +234,9 @@ function RequestsPage() {
         selectedSupportIds.length -
         supportDeleted.length;
       if (failedCount > 0) {
-        toast.error(t("requests.serverError", "Sunucu hatası."));
+        toast.error(t("requests.serverError"));
       } else {
-        toast.success(t("requests.deleted", "Seçili öğeler silindi."));
+        toast.success(t("requests.deleted"));
         setIsEditMode(false);
       }
       setSelectedTeachingIds((prev) => prev.filter((id) => !teachingDeleted.includes(id)));
@@ -244,7 +244,7 @@ function RequestsPage() {
       fetchRequests();
       announce();
     } catch {
-      toast.error(t("requests.serverError", "Sunucu hatası."));
+      toast.error(t("requests.serverError"));
     }
   };
 
@@ -270,7 +270,7 @@ function RequestsPage() {
   return (
     <>
       <PageHeader
-        crumb={t("sidebar.pendingRequests", "İstekler")}
+        crumb={t("sidebar.pendingRequests")}
         action={
           <div className="flex gap-2">
             {isEditMode && totalSelected > 0 && (
@@ -288,9 +288,7 @@ function RequestsPage() {
             )}
 
             <button onClick={toggleEditMode} className={pillButton.outline}>
-              {isEditMode
-                ? t("requests.cancelEdit", "İptal")
-                : t("requests.editRequests", "İstekleri Düzenle")}
+              {isEditMode ? t("requests.cancelEdit") : t("requests.editRequests")}
             </button>
           </div>
         }
@@ -300,7 +298,7 @@ function RequestsPage() {
         <Tabs value={tab ?? firstPending ?? "teaching"} onValueChange={setTab} className="w-full">
           <TabsList className="grid h-auto w-full grid-cols-2 mb-8 sm:grid-cols-4">
             <TabsTrigger value="teaching" className="gap-2">
-              {t("requests.teachingRequests", "Ders Verme İstekleri")}
+              {t("requests.teachingRequests")}
               <PendingBadge count={pending?.teaching} />
             </TabsTrigger>
             <TabsTrigger value="applications" className="gap-2">
@@ -312,7 +310,7 @@ function RequestsPage() {
               <PendingBadge count={pending?.branches} />
             </TabsTrigger>
             <TabsTrigger value="support" className="gap-2">
-              {t("requests.supportRequests", "Yardım Talepleri")}
+              {t("requests.supportRequests")}
               <PendingBadge count={pending?.support} />
             </TabsTrigger>
           </TabsList>
@@ -327,25 +325,17 @@ function RequestsPage() {
 
           <TabsContent value="teaching">
             {loading ? (
-              <div className="text-center text-muted-foreground p-8">
-                {t("requests.loading", "Yükleniyor...")}
-              </div>
+              <div className="text-center text-muted-foreground p-8">{t("requests.loading")}</div>
             ) : teachingRequests.length === 0 ? (
               <div className="text-center text-muted-foreground p-8">
-                {t("requests.noTeaching", "Bekleyen istek bulunmuyor.")}
+                {t("requests.noTeaching")}
               </div>
             ) : (
               <Tabs defaultValue="pending" className="w-full">
                 <TabsList className="mb-6 grid w-full grid-cols-3">
-                  <TabsTrigger value="pending">
-                    {t("requests.pendingTab", "Bekleyenler")}
-                  </TabsTrigger>
-                  <TabsTrigger value="accepted">
-                    {t("requests.acceptedTab", "Kabul Edilenler")}
-                  </TabsTrigger>
-                  <TabsTrigger value="rejected">
-                    {t("requests.rejectedTab", "Reddedilenler")}
-                  </TabsTrigger>
+                  <TabsTrigger value="pending">{t("requests.pendingTab")}</TabsTrigger>
+                  <TabsTrigger value="accepted">{t("requests.acceptedTab")}</TabsTrigger>
+                  <TabsTrigger value="rejected">{t("requests.rejectedTab")}</TabsTrigger>
                 </TabsList>
 
                 {["Pending", "Accepted", "Rejected"].map((status) => (
@@ -353,7 +343,7 @@ function RequestsPage() {
                     <div className="grid gap-4">
                       {sortedTeachingRequests.filter((r) => r.status === status).length === 0 ? (
                         <div className="text-center text-muted-foreground p-8 text-sm">
-                          {t("requests.emptyTab", "Bu kategoride kayıt bulunmuyor.")}
+                          {t("requests.emptyTab")}
                         </div>
                       ) : (
                         sortedTeachingRequests
@@ -378,7 +368,7 @@ function RequestsPage() {
                                       {request.teacherName}
                                     </div>
                                     <div className="text-sm text-muted-foreground">
-                                      {t("requests.courseLabel", "Kurs:")}{" "}
+                                      {t("requests.courseLabel")}{" "}
                                       <span className="font-medium text-foreground">
                                         {i18n.exists(
                                           `dynamic.courses.${(request.courseTitle || "").trim()}`,
@@ -390,7 +380,7 @@ function RequestsPage() {
                                       </span>
                                     </div>
                                     <div className="text-xs text-muted-foreground mt-1">
-                                      {t("requests.dateLabel", "Tarih:")}{" "}
+                                      {t("requests.dateLabel")}{" "}
                                       {formatDate(request.createdAt, i18n.language)}
                                     </div>
                                   </div>
@@ -409,8 +399,8 @@ function RequestsPage() {
                                       }
                                     >
                                       {request.status === "Accepted"
-                                        ? t("requests.accepted", "Kabul Edildi")
-                                        : t("requests.rejected", "Reddedildi")}
+                                        ? t("requests.accepted")
+                                        : t("requests.rejected")}
                                     </Badge>
                                   )}
                                 </div>
@@ -427,22 +417,14 @@ function RequestsPage() {
 
           <TabsContent value="support">
             {loading ? (
-              <div className="text-center text-muted-foreground p-8">
-                {t("requests.loading", "Yükleniyor...")}
-              </div>
+              <div className="text-center text-muted-foreground p-8">{t("requests.loading")}</div>
             ) : supportRequests.length === 0 ? (
-              <div className="text-center text-muted-foreground p-8">
-                {t("requests.noSupport", "Yardım talebi bulunmuyor.")}
-              </div>
+              <div className="text-center text-muted-foreground p-8">{t("requests.noSupport")}</div>
             ) : (
               <Tabs defaultValue="pending" className="w-full">
                 <TabsList className="mb-6 grid w-full grid-cols-2">
-                  <TabsTrigger value="pending">
-                    {t("requests.pendingTab", "Bekleyenler")}
-                  </TabsTrigger>
-                  <TabsTrigger value="resolved">
-                    {t("requests.resolvedTab", "Yanıtlanmış")}
-                  </TabsTrigger>
+                  <TabsTrigger value="pending">{t("requests.pendingTab")}</TabsTrigger>
+                  <TabsTrigger value="resolved">{t("requests.resolvedTab")}</TabsTrigger>
                 </TabsList>
 
                 {[false, true].map((isResolved) => (
@@ -454,7 +436,7 @@ function RequestsPage() {
                       {sortedSupportRequests.filter((r) => r.isResolved === isResolved).length ===
                       0 ? (
                         <div className="text-center text-muted-foreground p-8 text-sm">
-                          {t("requests.emptyTab", "Bu kategoride kayıt bulunmuyor.")}
+                          {t("requests.emptyTab")}
                         </div>
                       ) : (
                         sortedSupportRequests
@@ -491,8 +473,8 @@ function RequestsPage() {
                                 <div className="text-right">
                                   <Badge variant={request.isResolved ? "default" : "secondary"}>
                                     {request.isResolved
-                                      ? t("requests.statusResolved", "Yanıtlandı")
-                                      : t("requests.statusPending", "Bekliyor")}
+                                      ? t("requests.statusResolved")
+                                      : t("requests.statusPending")}
                                   </Badge>
                                   <div className="text-xs text-muted-foreground mt-2">
                                     {formatDateTime(request.createdAt, i18n.language)}
@@ -507,7 +489,7 @@ function RequestsPage() {
                                 {request.isResolved && request.replyMessage ? (
                                   <div className="mt-6 p-4 bg-primary/10 rounded-xl border border-primary/20">
                                     <div className="text-xs font-bold text-primary mb-2 flex items-center justify-between">
-                                      <span>{t("requests.yourReply", "Sizin Yanıtınız")}</span>
+                                      <span>{t("requests.yourReply")}</span>
                                       <span>
                                         {request.repliedAt
                                           ? formatDateTime(request.repliedAt, i18n.language)
@@ -522,10 +504,7 @@ function RequestsPage() {
                                   <div className="mt-6 flex items-end gap-3">
                                     <div className="flex-1">
                                       <Input
-                                        placeholder={t(
-                                          "requests.replyPlaceholder",
-                                          "Yanıtınızı yazın...",
-                                        )}
+                                        placeholder={t("requests.replyPlaceholder")}
                                         value={replyText[request.id] || ""}
                                         onChange={(e) =>
                                           setReplyText((prev) => ({
@@ -540,8 +519,7 @@ function RequestsPage() {
                                       onClick={() => handleReplySupport(request.id)}
                                       className="shrink-0 gap-2"
                                     >
-                                      <Send className="h-4 w-4" />{" "}
-                                      {t("requests.replyBtn", "Yanıtla")}
+                                      <Send className="h-4 w-4" /> {t("requests.replyBtn")}
                                     </Button>
                                   </div>
                                 )}

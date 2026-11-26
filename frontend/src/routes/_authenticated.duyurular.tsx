@@ -126,7 +126,7 @@ function AnnouncementsPage() {
         action={
           isAdmin ? (
             <Button onClick={() => setIsModalOpen(true)} className={pillButton.primary}>
-              <Plus className="size-4" /> {t("dashboard.newAnnouncement", "Yeni Duyuru")}
+              <Plus className="size-4" /> {t("dashboard.newAnnouncement")}
             </Button>
           ) : undefined
         }
@@ -182,12 +182,12 @@ function AnnouncementsPage() {
       {isModalOpen && (
         <Modal onClose={() => setIsModalOpen(false)} className="max-w-lg p-6">
           <ModalTitle className="text-xl font-bold mb-6">
-            {t("dashboard.newAnnouncement", "Yeni Duyuru Oluştur")}
+            {t("dashboard.newAnnouncement")}
           </ModalTitle>
           <form onSubmit={handleAddAnnouncement} className="space-y-5">
             <div>
               <label className="text-sm font-medium mb-1.5 block">
-                {t("dashboard.announcementTitle", "Başlık")} *
+                {t("dashboard.announcementTitle")} *
               </label>
               <input
                 required
@@ -200,7 +200,7 @@ function AnnouncementsPage() {
             </div>
             <div>
               <label className="text-sm font-medium mb-1.5 block">
-                {t("dashboard.announcementContent", "İçerik")} *
+                {t("dashboard.announcementContent")} *
               </label>
               <textarea
                 required
@@ -212,9 +212,9 @@ function AnnouncementsPage() {
             </div>
             <div className="flex justify-end gap-3 pt-4 border-t">
               <Button variant="outline" type="button" onClick={() => setIsModalOpen(false)}>
-                İptal
+                {t("common.cancel")}
               </Button>
-              <Button type="submit">{t("dashboard.create", "Oluştur")}</Button>
+              <Button type="submit">{t("dashboard.create")}</Button>
             </div>
           </form>
         </Modal>

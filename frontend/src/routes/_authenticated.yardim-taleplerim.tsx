@@ -66,21 +66,19 @@ function MySupportRequestsPage() {
 
   return (
     <>
-      <PageHeader crumb={t("mySupportRequests.title", "Yardım Taleplerim")} />
+      <PageHeader crumb={t("mySupportRequests.title")} />
 
       <div className="p-4 md:p-8 animate-reveal max-w-4xl mx-auto w-full">
         {loading ? (
           <div className="text-center text-muted-foreground p-8">
-            {t("mySupportRequests.loading", "Yükleniyor...")}
+            {t("mySupportRequests.loading")}
           </div>
         ) : (
           <Tabs defaultValue="pending" className="w-full">
             <div className="flex justify-between items-center mb-6">
               <TabsList className="grid w-full max-w-sm grid-cols-2">
-                <TabsTrigger value="pending">{t("requests.pendingTab", "Bekleyenler")}</TabsTrigger>
-                <TabsTrigger value="resolved">
-                  {t("requests.resolvedTab", "Yanıtlanmış")}
-                </TabsTrigger>
+                <TabsTrigger value="pending">{t("requests.pendingTab")}</TabsTrigger>
+                <TabsTrigger value="resolved">{t("requests.resolvedTab")}</TabsTrigger>
               </TabsList>
             </div>
 
@@ -89,7 +87,7 @@ function MySupportRequestsPage() {
                 <div className="grid gap-6">
                   {sortedRequests.filter((r) => r.isResolved === isResolved).length === 0 ? (
                     <div className="text-center text-muted-foreground p-8 text-sm">
-                      {t("requests.emptyTab", "Bu kategoride kayıt bulunmuyor.")}
+                      {t("requests.emptyTab")}
                     </div>
                   ) : (
                     sortedRequests
@@ -101,7 +99,6 @@ function MySupportRequestsPage() {
                               <div className="font-semibold text-foreground">
                                 {t("mySupportRequests.request", {
                                   id: request.id,
-                                  defaultValue: `Talep #${request.id}`,
                                 })}
                               </div>
                               <div className="text-xs text-muted-foreground mt-1">
@@ -111,14 +108,14 @@ function MySupportRequestsPage() {
                             <div>
                               <Badge variant={request.isResolved ? "default" : "secondary"}>
                                 {request.isResolved
-                                  ? t("mySupportRequests.statusResolved", "Yanıtlandı")
-                                  : t("mySupportRequests.statusPending", "İnceleniyor")}
+                                  ? t("mySupportRequests.statusResolved")
+                                  : t("mySupportRequests.statusPending")}
                               </Badge>
                             </div>
                           </div>
                           <CardContent className="p-6">
                             <div className="mb-2 text-sm font-semibold text-muted-foreground">
-                              {t("mySupportRequests.yourMessage", "Mesajınız:")}
+                              {t("mySupportRequests.yourMessage")}
                             </div>
                             <div className="text-foreground whitespace-pre-wrap mb-6">
                               {request.message}
@@ -128,9 +125,7 @@ function MySupportRequestsPage() {
                               <div className="p-5 bg-primary/5 rounded-xl border border-primary/20 relative overflow-hidden">
                                 <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary"></div>
                                 <div className="text-xs font-bold text-primary mb-3 flex items-center justify-between">
-                                  <span>
-                                    {t("mySupportRequests.supportReply", "Destek Ekibi Yanıtı")}
-                                  </span>
+                                  <span>{t("mySupportRequests.supportReply")}</span>
                                   <span>
                                     {request.repliedAt
                                       ? formatDateTime(request.repliedAt, i18n.language)

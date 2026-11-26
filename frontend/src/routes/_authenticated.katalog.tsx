@@ -296,12 +296,12 @@ function CoursesPage() {
       });
 
       if (response.ok) {
-        showToast(t("requests.sentSuccess", "Ders verme isteği gönderildi."), "success");
+        showToast(t("requests.sentSuccess"), "success");
       } else {
         showToast(await readError(response, t("requests.sentFailed")), "error");
       }
     } catch (error) {
-      showToast(t("courses.errors.serverError", "Sunucuya bağlanılamadı."), "error");
+      showToast(t("courses.errors.serverError"), "error");
     }
   };
 
@@ -632,7 +632,7 @@ function CoursesPage() {
                               }
                               className="bg-primary text-primary-foreground px-3 py-1 rounded hover:opacity-90 shadow-sm transition-all font-medium text-xs"
                             >
-                              {t("courseModal.teachCourse", "Ders Ver")}
+                              {t("courseModal.teachCourse")}
                             </button>
                           )}
                       </div>

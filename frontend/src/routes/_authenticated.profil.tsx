@@ -425,7 +425,7 @@ function ProfilePage() {
               {isTeacherRole ? (
                 <div className="mb-6">
                   <h3 className="text-sm font-bold text-muted-foreground mb-1">
-                    {t("profile.taughtCourses", "Verdiği Dersler")}
+                    {t("profile.taughtCourses")}
                   </h3>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {taughtCourses.length > 0 ? (
@@ -543,7 +543,7 @@ function ProfilePage() {
 
               <div className="space-y-2 pt-2">
                 <label className="text-sm font-medium block">
-                  {t("profile.profileVisibility", "Profil Görünürlüğü")}
+                  {t("profile.profileVisibility")}
                 </label>
                 <div className="flex items-center gap-6">
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -553,7 +553,7 @@ function ProfilePage() {
                       onChange={() => setIsPublic(true)}
                       className="accent-foreground"
                     />
-                    <span className="text-sm">{t("profile.public", "Herkese Açık")}</span>
+                    <span className="text-sm">{t("profile.public")}</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -562,7 +562,7 @@ function ProfilePage() {
                       onChange={() => setIsPublic(false)}
                       className="accent-foreground"
                     />
-                    <span className="text-sm">{t("profile.hidden", "Gizli")}</span>
+                    <span className="text-sm">{t("profile.hidden")}</span>
                   </label>
                 </div>
               </div>

@@ -217,7 +217,7 @@ export function CourseDetailModal({
         body: JSON.stringify({ CourseId: courseId }),
       });
       if (res.ok) {
-        showStatusToast("success", t("requests.sentSuccess", "Ders verme isteği gönderildi."));
+        showStatusToast("success", t("requests.sentSuccess"));
       } else {
         showStatusToast("error", await readError(res, t("requests.sentFailed")));
       }
@@ -481,7 +481,7 @@ export function CourseDetailModal({
       <button
         type="button"
         autoFocus
-        aria-label={t("common.close", "Kapat")}
+        aria-label={t("common.close")}
         onClick={onClose}
         className="absolute top-4 right-4 z-10 bg-background/80 backdrop-blur-sm rounded-full p-1.5 text-foreground hover:bg-background transition-colors"
       >
@@ -573,7 +573,7 @@ export function CourseDetailModal({
                   <CheckCircle2 className="size-3.5" />
                   {relation === "completed"
                     ? t("myCourses.completedBadge")
-                    : t("courseModal.enrolled", "Kayıtlısınız")}
+                    : t("courseModal.enrolled")}
                 </div>
                 <button
                   onClick={openCoursePage}
@@ -597,7 +597,7 @@ export function CourseDetailModal({
                           }}
                           className="flex w-full items-center gap-1.5 text-xs font-bold text-destructive rounded-md px-3 py-2 hover:bg-destructive/10 transition-colors"
                         >
-                          {t("courseModal.leaveCourse", "Kursu Bırak")}
+                          {t("courseModal.leaveCourse")}
                         </button>
                       </PopoverContent>
                     </Popover>
@@ -634,7 +634,7 @@ export function CourseDetailModal({
                     ? t("lessons.buyFor", { price: formatTry(Number(price)) })
                     : relation === "owned"
                       ? t("courseModal.rejoinFree")
-                      : t("courseModal.joinCourse", "Kursa Katıl")}
+                      : t("courseModal.joinCourse")}
                 </button>
                 {isTeacherRole && !isEditing && hasMatchingBranch && (
                   <div onClick={(e) => e.stopPropagation()}>
@@ -653,7 +653,7 @@ export function CourseDetailModal({
                           className="flex w-full items-center gap-1.5 text-xs font-bold text-primary rounded-md px-3 py-2 hover:bg-primary hover:text-primary-foreground active:bg-primary/90 transition-all"
                         >
                           <BookOpen className="size-3.5" />
-                          {t("courseModal.teachCourse", "Ders Ver")}
+                          {t("courseModal.teachCourse")}
                         </button>
                       </PopoverContent>
                     </Popover>
@@ -1006,13 +1006,13 @@ export function CourseDetailModal({
                           <div className="text-[11px] text-muted-foreground border-l-2 border-primary/20 pl-2.5 py-0.5 space-y-1">
                             <p>
                               <span className="font-semibold text-foreground/70">
-                                {t("courseModal.studentNumber", "Öğrenci No")}:
+                                {t("courseModal.studentNumber")}:
                               </span>{" "}
                               {enr.studentNumber || enr.StudentNumber || "-"}
                             </p>
                             <p>
                               <span className="font-semibold text-foreground/70">
-                                {t("courseModal.enrollmentDate", "Kayıt Tarihi")}:
+                                {t("courseModal.enrollmentDate")}:
                               </span>{" "}
                               {formatDate(enr.enrollmentDate || enr.EnrollmentDate, i18n.language)}
                             </p>

@@ -161,13 +161,13 @@ function TaughtCoursesPage() {
         headers: authHeaders(),
       });
       if (res.ok) {
-        toast.success(t("requests.cancelSuccess", "İstek geri alındı."));
+        toast.success(t("requests.cancelSuccess"));
         fetchData();
       } else {
-        toast.error(t("requests.cancelFailed", "İstek geri alınamadı."));
+        toast.error(t("requests.cancelFailed"));
       }
     } catch (error) {
-      toast.error(t("requests.serverError", "Sunucu hatası."));
+      toast.error(t("requests.serverError"));
     }
   };
 
@@ -224,7 +224,7 @@ function TaughtCoursesPage() {
                         </span>
                         <span className="text-sm font-bold">
                           {price === "0" || price === 0
-                            ? t("courses.free", "Ücretsiz")
+                            ? t("courses.free")
                             : formatTry(Number(price), 0)}
                         </span>
                       </div>
@@ -287,10 +287,10 @@ function TaughtCoursesPage() {
                           }
                         >
                           {r.status === "Pending" || r.Status === "Pending"
-                            ? t("requests.pending", "Bekliyor")
+                            ? t("requests.pending")
                             : r.status === "Accepted" || r.Status === "Accepted"
-                              ? t("requests.accepted", "Kabul Edildi")
-                              : t("requests.rejected", "Reddedildi")}
+                              ? t("requests.accepted")
+                              : t("requests.rejected")}
                         </Badge>
                         {(r.status === "Pending" || r.Status === "Pending") && (
                           <ConfirmDialog

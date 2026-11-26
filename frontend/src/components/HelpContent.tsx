@@ -38,7 +38,7 @@ export function HelpContent({ guest = false }: { guest?: boolean }) {
       });
 
       if (res.ok) {
-        toast.success(t("help.successMessage", "Mesajınız başarıyla gönderildi."));
+        toast.success(t("help.successMessage"));
         form.reset();
       } else {
         toast.error(await readError(res, t("help.sendFailed")));
