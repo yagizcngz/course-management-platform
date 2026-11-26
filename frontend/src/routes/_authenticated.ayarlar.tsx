@@ -24,7 +24,13 @@ import { authHeaders, clearSession, getRoleFromToken, isAdminRole, readError } f
 import { API_BASE, refundNote, type ActivePurchase } from "@/components/courseHelpers";
 import { formatDate, formatTry } from "@/lib/utils";
 import { getReduceMotion, setReduceMotion } from "@/lib/motionPref";
-import { SETTINGS_TABS, tabOrDefault, tabsFor, type SettingsTab } from "@/lib/settingsTabs";
+import {
+  SETTINGS_TABS,
+  tabForKey,
+  tabOrDefault,
+  tabsFor,
+  type SettingsTab,
+} from "@/lib/settingsTabs";
 interface SystemSettingData {
   settingKey: string;
   settingValue: string;
@@ -418,9 +424,24 @@ function SettingsPage() {
           {tabs.map((tab, i) => (
             <button
               key={tab.id}
+              id={`settings-tab-${tab.id}`}
               role="tab"
               aria-selected={activeTab === tab.id}
+              aria-controls={activeTab === tab.id ? "settings-panel" : undefined}
+              // roving focus: Tab enters the active tab, arrows move between tabs
+              tabIndex={activeTab === tab.id ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
+              onKeyDown={(e) => {
+                const next = tabForKey(
+                  tabs.map((x) => x.id),
+                  tab.id,
+                  e.key,
+                );
+                if (!next) return;
+                e.preventDefault();
+                setActiveTab(next);
+                document.getElementById(`settings-tab-${next}`)?.focus();
+              }}
               className={chip(activeTab === tab.id)}
             >
               <span className="font-mono text-[10px] opacity-70">
@@ -431,424 +452,434 @@ function SettingsPage() {
           ))}
         </div>
 
-        {activeTab === "account" && (
-          <div className="grid gap-6 md:grid-cols-2">
-            <Panel no="01" title={t("settings.account.identityTitle")} icon={<UserIcon />}>
-              <p className="text-sm text-muted-foreground">{t("settings.account.description")}</p>
-              <form onSubmit={handleUpdateUsername} className="space-y-1.5">
-                <label htmlFor="set-username" className="text-sm font-medium">
-                  {t("settings.account.username")}
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id="set-username"
-                    className={field}
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                  />
-                  <button type="submit" disabled={isSaving} className={pillButton.outline}>
-                    {t("settings.account.updateUsername")}
-                  </button>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {t("settings.account.usernameHint")}
-                </p>
-              </form>
-              <form onSubmit={handleUpdateEmail} className="space-y-1.5">
-                <label htmlFor="set-email" className="text-sm font-medium">
-                  {t("settings.account.email")}
-                </label>
-                <input
-                  id="set-email"
-                  type="email"
-                  required
-                  className={field}
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    setEmailCodeSent(false);
-                  }}
-                />
-                <div className="flex gap-2">
-                  {emailCodeSent ? (
+        <div
+          role="tabpanel"
+          id="settings-panel"
+          aria-labelledby={`settings-tab-${activeTab}`}
+          tabIndex={0}
+          className="space-y-8"
+        >
+          {activeTab === "account" && (
+            <div className="grid gap-6 md:grid-cols-2">
+              <Panel no="01" title={t("settings.account.identityTitle")} icon={<UserIcon />}>
+                <p className="text-sm text-muted-foreground">{t("settings.account.description")}</p>
+                <form onSubmit={handleUpdateUsername} className="space-y-1.5">
+                  <label htmlFor="set-username" className="text-sm font-medium">
+                    {t("settings.account.username")}
+                  </label>
+                  <div className="flex gap-2">
                     <input
-                      aria-label={t("register.verificationCode")}
-                      placeholder={t("register.verificationCode")}
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      required
+                      id="set-username"
                       className={field}
-                      value={emailCode}
-                      onChange={(e) => setEmailCode(e.target.value.trim())}
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
                     />
-                  ) : (
-                    <input
-                      type="password"
-                      aria-label={t("settings.account.currentPassword")}
-                      placeholder={t("settings.account.currentPassword")}
-                      autoComplete="current-password"
-                      required
-                      className={field}
-                      value={emailPassword}
-                      onChange={(e) => setEmailPassword(e.target.value)}
-                    />
-                  )}
-                  <button type="submit" disabled={isSaving} className={pillButton.outline}>
-                    {emailCodeSent ? t("settings.account.updateEmail") : t("register.sendCode")}
-                  </button>
-                </div>
-                {emailCodeSent && (
+                    <button type="submit" disabled={isSaving} className={pillButton.outline}>
+                      {t("settings.account.updateUsername")}
+                    </button>
+                  </div>
                   <p className="text-xs text-muted-foreground">
-                    {t("settings.account.emailCodeSent")}
+                    {t("settings.account.usernameHint")}
                   </p>
-                )}
-              </form>
-            </Panel>
-
-            <Panel no="02" title={t("settings.account.profileTitle")} icon={<UserIcon />}>
-              <p className="text-sm text-muted-foreground">{t("settings.account.profileDesc")}</p>
-              <Link to="/profil" className={pillButton.outline}>
-                {t("settings.account.openProfile")}
-                <ArrowRight className="size-4" />
-              </Link>
-            </Panel>
-          </div>
-        )}
-
-        {activeTab === "security" && (
-          <div className="grid gap-6 md:grid-cols-2">
-            <Panel no="01" title={t("settings.account.changePassword")} icon={<Lock />}>
-              <form onSubmit={handleUpdatePassword} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label htmlFor="set-current" className="text-sm font-medium">
-                    {t("settings.account.currentPassword")}
+                </form>
+                <form onSubmit={handleUpdateEmail} className="space-y-1.5">
+                  <label htmlFor="set-email" className="text-sm font-medium">
+                    {t("settings.account.email")}
                   </label>
                   <input
-                    id="set-current"
-                    type="password"
+                    id="set-email"
+                    type="email"
                     required
-                    autoComplete="current-password"
                     className={field}
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setEmailCodeSent(false);
+                    }}
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="set-new" className="text-sm font-medium">
-                    {t("settings.account.newPassword")}
-                  </label>
-                  <input
-                    id="set-new"
-                    type="password"
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                    className={field}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {t("backendErrors.passwordTooShort", { count: 8 })}
-                  </p>
-                </div>
-                <button type="submit" disabled={isSaving} className={pillButton.primary}>
-                  {t("settings.account.changePassword")}
-                </button>
-              </form>
-            </Panel>
-
-            <section className="flex min-w-0 flex-col gap-5 rounded-xl border border-destructive/40 bg-card p-6">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-destructive">
-                  02
-                </p>
-                <h2 className="mt-1 font-serif text-2xl leading-tight">
-                  {t("settings.profile.manageAccount")}
-                </h2>
-              </div>
-              <div className="flex flex-1 flex-col items-start justify-between gap-4">
-                <p className="text-sm text-muted-foreground">
-                  {t("settings.profile.manageAccountDesc")}
-                </p>
-                <ConfirmDialog
-                  title={t("settings.profile.deleteAccount")}
-                  description={
-                    <>
-                      {t("settings.profile.deleteConfirm")}
+                  <div className="flex gap-2">
+                    {emailCodeSent ? (
+                      <input
+                        aria-label={t("register.verificationCode")}
+                        placeholder={t("register.verificationCode")}
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        required
+                        className={field}
+                        value={emailCode}
+                        onChange={(e) => setEmailCode(e.target.value.trim())}
+                      />
+                    ) : (
                       <input
                         type="password"
                         aria-label={t("settings.account.currentPassword")}
                         placeholder={t("settings.account.currentPassword")}
                         autoComplete="current-password"
-                        className={`${field} mt-3`}
-                        value={deletePassword}
-                        onChange={(e) => setDeletePassword(e.target.value)}
+                        required
+                        className={field}
+                        value={emailPassword}
+                        onChange={(e) => setEmailPassword(e.target.value)}
                       />
-                    </>
-                  }
-                  confirmLabel={t("settings.profile.deleteAccount")}
-                  onConfirm={deleteAccount}
-                >
-                  <button className={pillButton.danger}>
-                    <Trash2 className="size-4" />
-                    {t("settings.profile.deleteAccount")}
-                  </button>
-                </ConfirmDialog>
-              </div>
-            </section>
-          </div>
-        )}
-
-        {activeTab === "preferences" && (
-          <div className="grid gap-6 md:grid-cols-2">
-            <Panel no="01" title={t("settings.preferences.emailNotifications")} icon={<Mail />}>
-              <p className="text-sm text-muted-foreground">
-                {t("settings.preferences.description")}
-              </p>
-              <label className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
-                <span className="text-sm font-medium">
-                  {t("settings.preferences.receiveNotifications")}
-                </span>
-                <Switch
-                  checked={receiveEmail}
-                  onCheckedChange={(v) => saveFlags({ receiveEmailNotifications: v })}
-                />
-              </label>
-            </Panel>
-            <Panel no="02" title={t("settings.preferences.motionTitle")} icon={<Sparkles />}>
-              <p className="text-sm text-muted-foreground">
-                {t("settings.preferences.motionDesc")}
-              </p>
-              <label className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
-                <span className="text-sm font-medium">
-                  {t("settings.preferences.reduceMotion")}
-                </span>
-                <Switch
-                  checked={reduceMotion}
-                  onCheckedChange={(v) => {
-                    setReduceMotion(v);
-                    setReduceMotionState(v);
-                  }}
-                />
-              </label>
-            </Panel>
-          </div>
-        )}
-
-        {activeTab === "privacy" && (
-          <div className="grid gap-6">
-            <Panel no="01" title={t("settings.privacy.visibilityTitle")} icon={<Eye />}>
-              <p className="text-sm text-muted-foreground">
-                {t("settings.privacy.visibilityDesc")}
-              </p>
-              <label className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
-                <span className="text-sm font-medium">{t("settings.privacy.publicProfile")}</span>
-                <Switch
-                  checked={isPublic}
-                  onCheckedChange={(v) => saveFlags({ isProfilePublic: v })}
-                />
-              </label>
-            </Panel>
-          </div>
-        )}
-
-        {activeTab === "purchases" && !isAdmin && (
-          <Panel no="01" title={t("settings.purchases.title")} icon={<Receipt />}>
-            <p className="text-sm text-muted-foreground">
-              {t("settings.purchases.policy", { days: wallet?.refundWindowDays ?? 7 })}
-            </p>
-            <p className="text-sm">
-              {t("wallet.balance")}:{" "}
-              <span className="font-semibold tabular-nums">
-                {wallet ? formatTry(wallet.balance) : "—"}
-              </span>
-            </p>
-            {walletFailed ? (
-              <p className="text-sm text-destructive">{t("common.loadFailed")}</p>
-            ) : wallet && wallet.purchases.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("settings.purchases.none")}</p>
-            ) : (
-              <ul className="divide-y rounded-lg border border-border">
-                {wallet?.purchases.map((p) => {
-                  const note = refundNote(p, wallet.refundWindowDays, (d) =>
-                    formatDate(d, i18n.language),
-                  );
-                  return (
-                    <li key={p.courseId} className="px-4 py-3 text-sm">
-                      <p className="font-medium">{p.title}</p>
-                      <p className="text-xs text-muted-foreground">{t(note.key, note.values)}</p>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <Link to="/cuzdan" className={pillButton.primary}>
-              {t("settings.purchases.openWallet")}
-              <ArrowRight className="size-4" />
-            </Link>
-          </Panel>
-        )}
-
-        {isAdmin && activeTab === "system" && (
-          <Panel no="01" title={t("settings.system.title")} icon={<Database />}>
-            <p className="text-sm text-muted-foreground">{t("settings.system.description")}</p>
-            <ul className="space-y-3">
-              {settings.map((setting) => (
-                <li
-                  key={setting.settingKey}
-                  className="flex min-w-0 items-start gap-4 rounded-lg border border-border p-4"
-                >
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <p className="font-mono text-xs uppercase tracking-[0.12em] text-gold">
-                      {setting.settingKey}
+                    )}
+                    <button type="submit" disabled={isSaving} className={pillButton.outline}>
+                      {emailCodeSent ? t("settings.account.updateEmail") : t("register.sendCode")}
+                    </button>
+                  </div>
+                  {emailCodeSent && (
+                    <p className="text-xs text-muted-foreground">
+                      {t("settings.account.emailCodeSent")}
                     </p>
-                    <p className="text-sm text-muted-foreground">
-                      {i18n.exists(`settings.system.keys.${setting.settingKey}`)
-                        ? t(`settings.system.keys.${setting.settingKey}`)
-                        : setting.description || "-"}
-                    </p>
+                  )}
+                </form>
+              </Panel>
+
+              <Panel no="02" title={t("settings.account.profileTitle")} icon={<UserIcon />}>
+                <p className="text-sm text-muted-foreground">{t("settings.account.profileDesc")}</p>
+                <Link to="/profil" className={pillButton.outline}>
+                  {t("settings.account.openProfile")}
+                  <ArrowRight className="size-4" />
+                </Link>
+              </Panel>
+            </div>
+          )}
+
+          {activeTab === "security" && (
+            <div className="grid gap-6 md:grid-cols-2">
+              <Panel no="01" title={t("settings.account.changePassword")} icon={<Lock />}>
+                <form onSubmit={handleUpdatePassword} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="set-current" className="text-sm font-medium">
+                      {t("settings.account.currentPassword")}
+                    </label>
                     <input
-                      aria-label={setting.settingKey}
+                      id="set-current"
+                      type="password"
+                      required
+                      autoComplete="current-password"
                       className={field}
-                      defaultValue={setting.settingValue}
-                      onBlur={(e) => saveSetting(setting, e.target.value)}
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
                     />
                   </div>
-                  <ConfirmDialog
-                    title={t("settings.system.deleteTitle")}
-                    description={`"${setting.settingKey}" ${t("settings.system.deleteConfirm")}`}
-                    confirmLabel={t("settings.system.deleteBtn")}
-                    onConfirm={() => deleteSetting(setting.settingKey)}
-                  >
-                    <button
-                      aria-label={t("settings.system.deleteBtn")}
-                      className="rounded-full p-2 text-destructive transition-colors hover:bg-destructive/10"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
-                  </ConfirmDialog>
-                </li>
-              ))}
-            </ul>
-
-            <div className="space-y-4 border-t border-border pt-6">
-              <h3 className="font-serif text-xl">{t("settings.system.newSettingTitle")}</h3>
-              <div className="grid gap-3 md:grid-cols-3">
-                <select
-                  aria-label={t("settings.system.keyPlaceholder")}
-                  className={field}
-                  value={newSettingKey}
-                  onChange={(e) => setNewSettingKey(e.target.value)}
-                >
-                  <option value="" disabled>
-                    {t("settings.system.keyPlaceholder")}
-                  </option>
-                  {KNOWN_SETTINGS.map((k) => (
-                    <option key={k} value={k}>
-                      {k}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  placeholder={t("settings.system.valuePlaceholder")}
-                  className={field}
-                  value={newSettingValue}
-                  onChange={(e) => setNewSettingValue(e.target.value)}
-                />
-                <input
-                  placeholder={t("settings.system.descPlaceholder")}
-                  className={field}
-                  value={newSettingDesc}
-                  onChange={(e) => setNewSettingDesc(e.target.value)}
-                />
-              </div>
-              {newSettingKey && (
-                <p className="text-xs text-muted-foreground">
-                  {t(`settings.system.keys.${newSettingKey}`)}
-                </p>
-              )}
-              <button onClick={addSetting} className={pillButton.primary}>
-                <Plus className="size-4" /> {t("settings.system.addBtn")}
-              </button>
-            </div>
-          </Panel>
-        )}
-
-        {isAdmin && activeTab === "system" && <AdminCreator />}
-
-        {isAdmin && activeTab === "categories" && (
-          <Panel no="01" title={t("settings.categories.title")} icon={<List />}>
-            <p className="text-sm text-muted-foreground">{t("settings.categories.description")}</p>
-            <ul className="divide-y divide-border rounded-lg border border-border">
-              {categories.map((cat) => (
-                <li key={cat.id} className="flex min-w-0 items-start gap-4 p-4">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-serif text-xl leading-tight">
-                      {label(cat.name, "categories")}
+                  <div className="space-y-1.5">
+                    <label htmlFor="set-new" className="text-sm font-medium">
+                      {t("settings.account.newPassword")}
+                    </label>
+                    <input
+                      id="set-new"
+                      type="password"
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      className={field}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t("backendErrors.passwordTooShort", { count: 8 })}
                     </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {i18n.exists(`dynamic.categoryDescriptions.${cat.name}`)
-                        ? t(`dynamic.categoryDescriptions.${cat.name}`)
-                        : cat.description || t("settings.categories.noDesc")}
-                    </p>
-                    {!!cat.subCategories?.length && (
-                      <ul
-                        aria-label={t("settings.categories.subCategories")}
-                        className="mt-3 flex flex-wrap gap-1.5"
-                      >
-                        {cat.subCategories.map((s) => (
-                          <li
-                            key={s}
-                            className="rounded-full border border-border px-2.5 py-0.5 text-xs text-foreground"
-                          >
-                            {label(s, "subCategories")}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
                   </div>
-                  <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
-                    {t("settings.categories.subCount", { count: cat.subCategories?.length ?? 0 })}
-                  </span>
+                  <button type="submit" disabled={isSaving} className={pillButton.primary}>
+                    {t("settings.account.changePassword")}
+                  </button>
+                </form>
+              </Panel>
+
+              <section className="flex min-w-0 flex-col gap-5 rounded-xl border border-destructive/40 bg-card p-6">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-destructive">
+                    02
+                  </p>
+                  <h2 className="mt-1 font-serif text-2xl leading-tight">
+                    {t("settings.profile.manageAccount")}
+                  </h2>
+                </div>
+                <div className="flex flex-1 flex-col items-start justify-between gap-4">
+                  <p className="text-sm text-muted-foreground">
+                    {t("settings.profile.manageAccountDesc")}
+                  </p>
                   <ConfirmDialog
-                    title={t("settings.categories.deleteTitle")}
-                    description={t("settings.categories.deleteConfirm")}
-                    confirmLabel={t("settings.categories.deleteBtn")}
-                    onConfirm={() => deleteCategory(cat.id)}
+                    title={t("settings.profile.deleteAccount")}
+                    description={
+                      <>
+                        {t("settings.profile.deleteConfirm")}
+                        <input
+                          type="password"
+                          aria-label={t("settings.account.currentPassword")}
+                          placeholder={t("settings.account.currentPassword")}
+                          autoComplete="current-password"
+                          className={`${field} mt-3`}
+                          value={deletePassword}
+                          onChange={(e) => setDeletePassword(e.target.value)}
+                        />
+                      </>
+                    }
+                    confirmLabel={t("settings.profile.deleteAccount")}
+                    onConfirm={deleteAccount}
                   >
-                    <button
-                      aria-label={t("settings.categories.deleteBtn")}
-                      className="rounded-full p-2 text-destructive transition-colors hover:bg-destructive/10"
-                    >
+                    <button className={pillButton.danger}>
                       <Trash2 className="size-4" />
+                      {t("settings.profile.deleteAccount")}
                     </button>
                   </ConfirmDialog>
-                </li>
-              ))}
-            </ul>
-
-            <div className="space-y-4 border-t border-border pt-6">
-              <h3 className="font-serif text-xl">{t("settings.categories.newCategoryTitle")}</h3>
-              <div className="grid gap-3 md:grid-cols-2">
-                <input
-                  placeholder={t("settings.categories.namePlaceholder")}
-                  className={field}
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                />
-                <input
-                  placeholder={t("settings.categories.descPlaceholder")}
-                  className={field}
-                  value={newCategoryDesc}
-                  onChange={(e) => setNewCategoryDesc(e.target.value)}
-                />
-              </div>
-              <button onClick={addCategory} className={pillButton.primary}>
-                <Plus className="size-4" /> {t("settings.categories.addBtn")}
-              </button>
+                </div>
+              </section>
             </div>
-          </Panel>
-        )}
+          )}
+
+          {activeTab === "preferences" && (
+            <div className="grid gap-6 md:grid-cols-2">
+              <Panel no="01" title={t("settings.preferences.emailNotifications")} icon={<Mail />}>
+                <p className="text-sm text-muted-foreground">
+                  {t("settings.preferences.description")}
+                </p>
+                <label className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
+                  <span className="text-sm font-medium">
+                    {t("settings.preferences.receiveNotifications")}
+                  </span>
+                  <Switch
+                    checked={receiveEmail}
+                    onCheckedChange={(v) => saveFlags({ receiveEmailNotifications: v })}
+                  />
+                </label>
+              </Panel>
+              <Panel no="02" title={t("settings.preferences.motionTitle")} icon={<Sparkles />}>
+                <p className="text-sm text-muted-foreground">
+                  {t("settings.preferences.motionDesc")}
+                </p>
+                <label className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
+                  <span className="text-sm font-medium">
+                    {t("settings.preferences.reduceMotion")}
+                  </span>
+                  <Switch
+                    checked={reduceMotion}
+                    onCheckedChange={(v) => {
+                      setReduceMotion(v);
+                      setReduceMotionState(v);
+                    }}
+                  />
+                </label>
+              </Panel>
+            </div>
+          )}
+
+          {activeTab === "privacy" && (
+            <div className="grid gap-6">
+              <Panel no="01" title={t("settings.privacy.visibilityTitle")} icon={<Eye />}>
+                <p className="text-sm text-muted-foreground">
+                  {t("settings.privacy.visibilityDesc")}
+                </p>
+                <label className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
+                  <span className="text-sm font-medium">{t("settings.privacy.publicProfile")}</span>
+                  <Switch
+                    checked={isPublic}
+                    onCheckedChange={(v) => saveFlags({ isProfilePublic: v })}
+                  />
+                </label>
+              </Panel>
+            </div>
+          )}
+
+          {activeTab === "purchases" && !isAdmin && (
+            <Panel no="01" title={t("settings.purchases.title")} icon={<Receipt />}>
+              <p className="text-sm text-muted-foreground">
+                {t("settings.purchases.policy", { days: wallet?.refundWindowDays ?? 7 })}
+              </p>
+              <p className="text-sm">
+                {t("wallet.balance")}:{" "}
+                <span className="font-semibold tabular-nums">
+                  {wallet ? formatTry(wallet.balance) : "—"}
+                </span>
+              </p>
+              {walletFailed ? (
+                <p className="text-sm text-destructive">{t("common.loadFailed")}</p>
+              ) : wallet && wallet.purchases.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("settings.purchases.none")}</p>
+              ) : (
+                <ul className="divide-y rounded-lg border border-border">
+                  {wallet?.purchases.map((p) => {
+                    const note = refundNote(p, wallet.refundWindowDays, (d) =>
+                      formatDate(d, i18n.language),
+                    );
+                    return (
+                      <li key={p.courseId} className="px-4 py-3 text-sm">
+                        <p className="font-medium">{p.title}</p>
+                        <p className="text-xs text-muted-foreground">{t(note.key, note.values)}</p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <Link to="/cuzdan" className={pillButton.primary}>
+                {t("settings.purchases.openWallet")}
+                <ArrowRight className="size-4" />
+              </Link>
+            </Panel>
+          )}
+
+          {isAdmin && activeTab === "system" && (
+            <Panel no="01" title={t("settings.system.title")} icon={<Database />}>
+              <p className="text-sm text-muted-foreground">{t("settings.system.description")}</p>
+              <ul className="space-y-3">
+                {settings.map((setting) => (
+                  <li
+                    key={setting.settingKey}
+                    className="flex min-w-0 items-start gap-4 rounded-lg border border-border p-4"
+                  >
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className="font-mono text-xs uppercase tracking-[0.12em] text-gold">
+                        {setting.settingKey}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {i18n.exists(`settings.system.keys.${setting.settingKey}`)
+                          ? t(`settings.system.keys.${setting.settingKey}`)
+                          : setting.description || "-"}
+                      </p>
+                      <input
+                        aria-label={setting.settingKey}
+                        className={field}
+                        defaultValue={setting.settingValue}
+                        onBlur={(e) => saveSetting(setting, e.target.value)}
+                      />
+                    </div>
+                    <ConfirmDialog
+                      title={t("settings.system.deleteTitle")}
+                      description={`"${setting.settingKey}" ${t("settings.system.deleteConfirm")}`}
+                      confirmLabel={t("settings.system.deleteBtn")}
+                      onConfirm={() => deleteSetting(setting.settingKey)}
+                    >
+                      <button
+                        aria-label={t("settings.system.deleteBtn")}
+                        className="rounded-full p-2 text-destructive transition-colors hover:bg-destructive/10"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </ConfirmDialog>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="space-y-4 border-t border-border pt-6">
+                <h3 className="font-serif text-xl">{t("settings.system.newSettingTitle")}</h3>
+                <div className="grid gap-3 md:grid-cols-3">
+                  <select
+                    aria-label={t("settings.system.keyPlaceholder")}
+                    className={field}
+                    value={newSettingKey}
+                    onChange={(e) => setNewSettingKey(e.target.value)}
+                  >
+                    <option value="" disabled>
+                      {t("settings.system.keyPlaceholder")}
+                    </option>
+                    {KNOWN_SETTINGS.map((k) => (
+                      <option key={k} value={k}>
+                        {k}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    placeholder={t("settings.system.valuePlaceholder")}
+                    className={field}
+                    value={newSettingValue}
+                    onChange={(e) => setNewSettingValue(e.target.value)}
+                  />
+                  <input
+                    placeholder={t("settings.system.descPlaceholder")}
+                    className={field}
+                    value={newSettingDesc}
+                    onChange={(e) => setNewSettingDesc(e.target.value)}
+                  />
+                </div>
+                {newSettingKey && (
+                  <p className="text-xs text-muted-foreground">
+                    {t(`settings.system.keys.${newSettingKey}`)}
+                  </p>
+                )}
+                <button onClick={addSetting} className={pillButton.primary}>
+                  <Plus className="size-4" /> {t("settings.system.addBtn")}
+                </button>
+              </div>
+            </Panel>
+          )}
+
+          {isAdmin && activeTab === "system" && <AdminCreator />}
+
+          {isAdmin && activeTab === "categories" && (
+            <Panel no="01" title={t("settings.categories.title")} icon={<List />}>
+              <p className="text-sm text-muted-foreground">
+                {t("settings.categories.description")}
+              </p>
+              <ul className="divide-y divide-border rounded-lg border border-border">
+                {categories.map((cat) => (
+                  <li key={cat.id} className="flex min-w-0 items-start gap-4 p-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-serif text-xl leading-tight">
+                        {label(cat.name, "categories")}
+                      </p>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {i18n.exists(`dynamic.categoryDescriptions.${cat.name}`)
+                          ? t(`dynamic.categoryDescriptions.${cat.name}`)
+                          : cat.description || t("settings.categories.noDesc")}
+                      </p>
+                      {!!cat.subCategories?.length && (
+                        <ul
+                          aria-label={t("settings.categories.subCategories")}
+                          className="mt-3 flex flex-wrap gap-1.5"
+                        >
+                          {cat.subCategories.map((s) => (
+                            <li
+                              key={s}
+                              className="rounded-full border border-border px-2.5 py-0.5 text-xs text-foreground"
+                            >
+                              {label(s, "subCategories")}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                    <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
+                      {t("settings.categories.subCount", { count: cat.subCategories?.length ?? 0 })}
+                    </span>
+                    <ConfirmDialog
+                      title={t("settings.categories.deleteTitle")}
+                      description={t("settings.categories.deleteConfirm")}
+                      confirmLabel={t("settings.categories.deleteBtn")}
+                      onConfirm={() => deleteCategory(cat.id)}
+                    >
+                      <button
+                        aria-label={t("settings.categories.deleteBtn")}
+                        className="rounded-full p-2 text-destructive transition-colors hover:bg-destructive/10"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </ConfirmDialog>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="space-y-4 border-t border-border pt-6">
+                <h3 className="font-serif text-xl">{t("settings.categories.newCategoryTitle")}</h3>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <input
+                    placeholder={t("settings.categories.namePlaceholder")}
+                    className={field}
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                  />
+                  <input
+                    placeholder={t("settings.categories.descPlaceholder")}
+                    className={field}
+                    value={newCategoryDesc}
+                    onChange={(e) => setNewCategoryDesc(e.target.value)}
+                  />
+                </div>
+                <button onClick={addCategory} className={pillButton.primary}>
+                  <Plus className="size-4" /> {t("settings.categories.addBtn")}
+                </button>
+              </div>
+            </Panel>
+          )}
+        </div>
       </div>
     </>
   );

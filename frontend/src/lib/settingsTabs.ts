@@ -17,6 +17,15 @@ export const tabsFor = (isAdmin: boolean) =>
     tab === "purchases" ? !isAdmin : !ADMIN_ONLY.includes(tab) || isAdmin,
   );
 
+/** Tab an arrow, Home or End key moves to from `current` (wrapping), or undefined for any other key. */
+export const tabForKey = (tabs: readonly SettingsTab[], current: SettingsTab, key: string) => {
+  const i = tabs.indexOf(current);
+  const next = { ArrowRight: i + 1, ArrowLeft: i - 1 + tabs.length, Home: 0, End: tabs.length - 1 }[
+    key
+  ];
+  return next === undefined ? undefined : tabs[next % tabs.length];
+};
+
 /** ?tab= the role does not have (a student's ?tab=system) opens the account section instead of an empty page. */
 export const tabOrDefault = (tab: SettingsTab | undefined, isAdmin: boolean): SettingsTab =>
   tab && tabsFor(isAdmin).includes(tab) ? tab : "account";
