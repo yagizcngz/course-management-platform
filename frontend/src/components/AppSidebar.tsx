@@ -44,7 +44,6 @@ import { formatTry, initialsOf } from "@/lib/utils";
 import { API_BASE } from "@/components/courseHelpers";
 interface ProfileMeDto {
   profilePictureUrl?: string;
-  ProfilePictureUrl?: string;
   firstName?: string;
   lastName?: string;
 }
@@ -176,7 +175,7 @@ export function AppSidebar() {
 
           if (res.ok) {
             const data: ProfileMeDto = await res.json();
-            const photo = data.profilePictureUrl || data.ProfilePictureUrl;
+            const photo = data.profilePictureUrl;
 
             const fullName = [data.firstName, data.lastName].filter(Boolean).join(" ");
             if (fullName) {

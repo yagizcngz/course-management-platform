@@ -9,11 +9,8 @@ export const API_BASE: string =
 // Artık kategoriler backend'den dinamik olarak çekiliyor.
 export interface CategoryDto {
   id: number;
-  Id?: number;
   name: string;
-  Name?: string;
   description?: string;
-  Description?: string;
 }
 
 /** Category name -> its sub-categories, from the fixed taxonomy the API serves with each category. */
@@ -22,7 +19,7 @@ export const fetchSubCategories = async (): Promise<Record<string, string[]>> =>
     const res = await fetch(`${API_BASE}/api/categories`);
     if (!res.ok) return {};
     const data: { name?: string; Name?: string; subCategories?: string[] }[] = await res.json();
-    return Object.fromEntries(data.map((c) => [c.name || c.Name || "", c.subCategories ?? []]));
+    return Object.fromEntries(data.map((c) => [c.name || "", c.subCategories ?? []]));
   } catch {
     return {};
   }
@@ -34,7 +31,7 @@ export const fetchCategories = async (): Promise<string[]> => {
     const res = await fetch(`${API_BASE}/api/categories`);
     if (!res.ok) return [];
     const data: CategoryDto[] = await res.json();
-    return data.map((c) => c.name || c.Name || "");
+    return data.map((c) => c.name || "");
   } catch (error) {
     console.error("Kategoriler çekilirken hata:", error);
     return [];
@@ -43,29 +40,18 @@ export const fetchCategories = async (): Promise<string[]> => {
 
 export interface CourseData {
   id?: string | number;
-  Id?: string | number;
   title?: string;
-  Title?: string;
   category?: string;
-  Category?: string;
   price?: string | number;
-  Price?: string | number;
   instructor?: string;
-  Instructor?: string;
   // --- YENİ EKLENEN ALANLAR ---
   teacherId?: string | number | null;
-  TeacherId?: string | number | null;
   maxCapacity?: string | number;
-  MaxCapacity?: string | number;
   image?: string;
-  Image?: string;
   imageUrl?: string;
-  ImageUrl?: string;
   thumbnail?: string;
   description?: string;
-  Description?: string;
   subCategory?: string | null;
-  SubCategory?: string | null;
   level?: string | null;
   /** Free tag under the sub-category, such as "Python". */
   topic?: string | null;
@@ -74,8 +60,6 @@ export interface CourseData {
   subtitleLanguages?: string | null;
   /** When the course was added (the API sends it; the catalogue's "new" row uses it). */
   createdAt?: string;
-  CreatedAt?: string;
-  Level?: string | null;
 }
 
 /** Topic, teaching language and subtitles as the course forms edit them. */
@@ -102,21 +86,13 @@ export const extrasBody = (e: CourseExtras) => ({
 
 export interface EnrollmentDto {
   id?: string | number;
-  Id?: string | number;
   studentFullName?: string;
-  StudentFullName?: string;
   studentNumber?: string;
-  StudentNumber?: string;
   courseTitle?: string;
-  CourseTitle?: string;
   courseId?: string | number;
-  CourseId?: string | number;
   course?: CourseData;
-  Course?: CourseData;
   enrollmentDate?: string;
-  EnrollmentDate?: string;
   status?: string;
-  Status?: string;
   /** Only on the student's own list (/api/enrollments/my-courses). */
   progressPercent?: number;
   completedLessons?: number;
@@ -129,35 +105,27 @@ export interface EnrollmentDto {
 // öğretmen seçim dropdown'ı ve "Eğitmen Profili" (foto + bio) eşleştirmesi bunu kullanır.
 export interface TeacherLiteDto {
   id?: string | number;
-  Id?: string | number;
   userId?: string | number;
-  UserId?: string | number;
   firstName?: string;
-  FirstName?: string;
   lastName?: string;
-  LastName?: string;
   email?: string;
-  Email?: string;
   branch?: string;
-  Branch?: string;
   profilePictureUrl?: string;
-  ProfilePictureUrl?: string;
   aboutMe?: string;
-  AboutMe?: string;
   /** Only on /api/teachers/public: the courses this teacher gives. */
   courses?: { id: number; title: string; category: string }[];
 }
 
 /** A teacher's branches; `Branch` may hold several, comma-separated ("Yazılım, Matematik"). */
 export const getTeacherBranches = (t: TeacherLiteDto) =>
-  (t.branch || t.Branch || "")
+  (t.branch || "")
     .split(",")
     .map((b) => b.trim())
     .filter(Boolean);
 
 /** Guest-safe teacher list (no e-mail), with each teacher's courses. [] on failure. */
 export const getTeacherFullName = (t: TeacherLiteDto) =>
-  `${t.firstName || t.FirstName || ""} ${t.lastName || t.LastName || ""}`.trim();
+  `${t.firstName || ""} ${t.lastName || ""}`.trim();
 
 // Bir kategoriyle aynı branştaki öğretmenleri döndürür. Branşı boş/tanımsız olan
 // öğretmenler hiçbir kategoriyle eşleşmez — önce profillerinden branş seçmeleri gerekir.
@@ -171,26 +139,26 @@ export const resolveImageSrc = (url: string) =>
   url.startsWith("http") || url.startsWith("data:") ? url : `${API_BASE}${url}`;
 
 export const getCourseImage = (c: CourseData, index: number) => {
-  const explicit = c.imageUrl || c.ImageUrl || c.image || c.Image || c.thumbnail;
+  const explicit = c.imageUrl || c.image || c.thumbnail;
   if (explicit) return resolveImageSrc(explicit);
   // the id keeps every course's stock photo distinct and the same on every page
-  const id = c.id ?? c.Id;
-  const title = (c.title || c.Title || "").toString().trim().toLowerCase().replace(/\s+/g, "-");
+  const id = c.id;
+  const title = (c.title || "").toString().trim().toLowerCase().replace(/\s+/g, "-");
   const seed = id != null ? `ekurs-${id}` : title.slice(0, 40) || `ekurs-index-${index}`;
   return `https://picsum.photos/seed/${encodeURIComponent(seed)}/800/450`;
 };
 
 export const getCourseEnrollments = (course: CourseData, enrollments: EnrollmentDto[]) => {
-  const courseId = course.id ?? course.Id;
-  const title = (course.title || course.Title || "").trim().toLowerCase();
+  const courseId = course.id;
+  const title = (course.title || "").trim().toLowerCase();
   return enrollments.filter((e) => {
-    const enrCourseId = e.courseId ?? e.CourseId;
+    const enrCourseId = e.courseId;
     // Id ile eşleşme; enrollment'ta courseId yoksa başlığa düşülür.
     if (enrCourseId != null && courseId != null) {
       return String(enrCourseId) === String(courseId);
     }
     if (!title) return false;
-    const enrTitle = (e.courseTitle || e.CourseTitle || "").trim().toLowerCase();
+    const enrTitle = (e.courseTitle || "").trim().toLowerCase();
     return enrTitle === title;
   });
 };
@@ -203,17 +171,14 @@ export const courseStatus = (percent: number | undefined): CourseStatus =>
 /** Whether a course is the teacher's: by teacher id, or by instructor name only while there is no teacher row. */
 export const isTaughtBy = (c: CourseData, teacherId: unknown, instructorName: string) =>
   teacherId != null && teacherId !== ""
-    ? String(c.teacherId ?? c.TeacherId) === String(teacherId)
-    : !!instructorName && (c.instructor ?? c.Instructor) === instructorName;
+    ? String(c.teacherId) === String(teacherId)
+    : !!instructorName && c.instructor === instructorName;
 
 /** The student's enrollment in a course, whatever id casing the API sent. */
 export const findEnrollment = (list: EnrollmentDto[], courseId: unknown) =>
   courseId == null || courseId === ""
     ? undefined
-    : list.find(
-        (e) =>
-          String(e.courseId ?? e.CourseId ?? e.course?.id ?? e.Course?.Id) === String(courseId),
-      );
+    : list.find((e) => String(e.courseId ?? e.course?.id) === String(courseId));
 
 /**
  * A participant's standing on a course, the one rule every view reads: enrolled (by progress),

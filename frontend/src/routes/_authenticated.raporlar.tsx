@@ -33,72 +33,44 @@ interface SalesSummary {
 
 interface StudentData {
   id?: string | number;
-  Id?: string | number;
   name?: string;
   firstName?: string;
-  FirstName?: string;
   lastName?: string;
-  LastName?: string;
   email?: string;
-  Email?: string;
   studentNumber?: string;
-  StudentNumber?: string;
   course?: string;
-  Course?: string;
   date?: string;
-  Date?: string;
   createdAt?: string;
-  CreatedAt?: string;
   status?: string;
-  Status?: string;
   initials?: string;
 }
 
 interface CourseData {
   id?: string | number;
-  Id?: string | number;
   title?: string;
-  Title?: string;
   category?: string;
-  Category?: string;
   price?: string | number;
-  Price?: string | number;
   instructor?: string;
-  Instructor?: string;
   students?: number;
-  Students?: number;
 }
 
 interface TeacherData {
   id?: string | number;
-  Id?: string | number;
   firstName?: string;
-  FirstName?: string;
   lastName?: string;
-  LastName?: string;
   email?: string;
-  Email?: string;
   branch?: string;
-  Branch?: string;
 }
 
 interface EnrollmentData {
   id?: string | number;
-  Id?: string | number;
   studentId?: string | number;
-  StudentId?: string | number;
   courseId?: string | number;
-  CourseId?: string | number;
   enrollmentDate?: string;
-  EnrollmentDate?: string;
   date?: string;
-  Date?: string;
   studentFullName?: string;
-  StudentFullName?: string;
   studentNumber?: string;
-  StudentNumber?: string;
   courseTitle?: string;
-  CourseTitle?: string;
 }
 
 interface KpiCardProps {
@@ -199,7 +171,7 @@ function ReportsPage() {
 
   // 1. Yeni öğrenciler: bu ay katılanlar geçen ay katılanlarla karşılaştırılır
   const newStudents = thisAndLastMonth(
-    dbStudents.map((s) => s.createdAt || s.CreatedAt || s.date || s.Date),
+    dbStudents.map((s) => s.createdAt || s.date),
     now,
   );
   const studentGrowth = growthPercent(newStudents.current, newStudents.previous);
@@ -208,7 +180,7 @@ function ReportsPage() {
   let enrollmentsLast30 = 0;
   let enrollmentsPrev30 = 0;
   dbEnrollments.forEach((e) => {
-    const dRaw = e.enrollmentDate || e.EnrollmentDate || e.date || e.Date;
+    const dRaw = e.enrollmentDate || e.date;
     if (!dRaw) return; // no date: not counted as new this month
     const d = new Date(dRaw);
     if (d >= thirtyDaysAgo) {
@@ -253,7 +225,7 @@ function ReportsPage() {
   const monthCounts = trendMonths.map(
     ({ year, month }) =>
       dbEnrollments.filter((e) => {
-        const dRaw = e.enrollmentDate || e.EnrollmentDate || e.date || e.Date;
+        const dRaw = e.enrollmentDate || e.date;
         if (!dRaw) return false;
         const d = new Date(dRaw);
         return !isNaN(d.getTime()) && d.getFullYear() === year && d.getMonth() === month;
@@ -322,16 +294,16 @@ function ReportsPage() {
                     .slice(-5)
                     .reverse()
                     .map((s: StudentData, index) => {
-                      const studentId = s.id || s.Id;
+                      const studentId = s.id;
                       const fullName =
                         s.name ||
-                        `${s.firstName || s.FirstName || ""} ${s.lastName || s.LastName || ""}`.trim() ||
+                        `${s.firstName || ""} ${s.lastName || ""}`.trim() ||
                         t("reports.unnamedStudent");
-                      const email = s.email || s.Email || "-";
+                      const email = s.email || "-";
                       const initials = s.initials || fullName.slice(0, 2).toUpperCase();
 
                       const studentEnrollments = dbEnrollments.filter((e) => {
-                        return String(e.studentId || e.StudentId) === String(s.id || s.Id);
+                        return String(e.studentId) === String(s.id);
                       });
                       const calculatedStatus =
                         studentEnrollments.length > 0 ? t("reports.active") : t("reports.inactive");
@@ -341,7 +313,7 @@ function ReportsPage() {
 
                       if (studentEnrollments.length > 0) {
                         const courseNames = studentEnrollments.map((e) => {
-                          const rawTitle = e.courseTitle || e.CourseTitle;
+                          const rawTitle = e.courseTitle;
                           return rawTitle
                             ? i18n.exists(`dynamic.courses.${rawTitle}`)
                               ? t(`dynamic.courses.${rawTitle}`)
@@ -351,7 +323,7 @@ function ReportsPage() {
                         displayCourse = courseNames.join(", ");
 
                         const validDates = studentEnrollments
-                          .map((e) => e.enrollmentDate || e.EnrollmentDate || e.date || e.Date)
+                          .map((e) => e.enrollmentDate || e.date)
                           .filter(Boolean);
 
                         if (validDates.length > 0) {
@@ -368,7 +340,7 @@ function ReportsPage() {
                         }
                       }
 
-                      const rawCourseFallback = s.course || s.Course;
+                      const rawCourseFallback = s.course;
                       const course =
                         displayCourse !== "-"
                           ? displayCourse
@@ -380,10 +352,7 @@ function ReportsPage() {
                       const date =
                         displayDate !== "-"
                           ? displayDate
-                          : formatDate(
-                              s.createdAt || s.CreatedAt || s.date || s.Date,
-                              i18n.language,
-                            );
+                          : formatDate(s.createdAt || s.date, i18n.language);
 
                       return (
                         <tr

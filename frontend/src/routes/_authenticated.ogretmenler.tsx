@@ -20,34 +20,21 @@ export const Route = createFileRoute("/_authenticated/ogretmenler")({
 
 interface TeacherData {
   id?: string | number;
-  Id?: string | number;
   firstName?: string;
-  FirstName?: string;
   lastName?: string;
-  LastName?: string;
   email?: string;
-  Email?: string;
   branch?: string;
-  Branch?: string;
   date?: string;
-  Date?: string;
   createdAt?: string;
-  CreatedAt?: string;
   profilePictureUrl?: string;
-  ProfilePictureUrl?: string;
   aboutMe?: string;
-  AboutMe?: string;
   teacherNumber?: string;
-  TeacherNumber?: string;
 }
 
 interface CourseData {
   id?: string | number;
-  Id?: string | number;
   title?: string;
-  Title?: string;
   instructor?: string;
-  Instructor?: string;
 }
 
 function TeachersPage() {
@@ -139,7 +126,7 @@ function TeachersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only load; showToast/t change every render
   }, []);
 
-  const currentTeacherId = selectedProfileTeacher?.id ?? selectedProfileTeacher?.Id;
+  const currentTeacherId = selectedProfileTeacher?.id;
 
   useEffect(() => {
     setIsEditingProfile(false);
@@ -160,7 +147,7 @@ function TeachersPage() {
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
       const allFilteredIds = filteredTeachers
-        .map((t) => t.id || t.Id)
+        .map((t) => t.id)
         .filter((id): id is string | number => id !== undefined);
       setSelectedTeacherIds(allFilteredIds);
     } else {
@@ -185,7 +172,7 @@ function TeachersPage() {
       }
 
       setDbTeachers((prevTeachers) =>
-        prevTeachers.filter((t) => !selectedTeacherIds.includes(t.id || (t.Id as string | number))),
+        prevTeachers.filter((t) => !selectedTeacherIds.includes(t.id as string | number)),
       );
 
       showToast(t("teachers.errors.deleteSuccess", { count: selectedTeacherIds.length }));
@@ -251,35 +238,33 @@ function TeachersPage() {
   const filteredTeachers = dbTeachers.filter((teacher) =>
     matchesSearch(
       searchTerm,
-      `${teacher.firstName || teacher.FirstName || ""} ${teacher.lastName || teacher.LastName || ""}`,
-      teacher.email || teacher.Email || "",
-      teacher.branch || teacher.Branch || "",
+      `${teacher.firstName || ""} ${teacher.lastName || ""}`,
+      teacher.email || "",
+      teacher.branch || "",
     ),
   );
 
   // Aktif: en az bir kursun eğitmeni. Kurstaki TeacherId'ye bakılır; adla eşleştirme
   // aynı adlı (veya adı başka bir adın içinde geçen) eğitmenleri karıştırıyordu.
   const getTeacherStatus = (teacher: TeacherData) =>
-    dbCourses.some((c) => isTaughtBy(c, teacher.id ?? teacher.Id, ""))
+    dbCourses.some((c) => isTaughtBy(c, teacher.id, ""))
       ? t("teachers.active")
       : t("teachers.inactive");
 
   const handleStartEditProfile = () => {
     if (!selectedProfileTeacher) return;
-    setEditFirstName(selectedProfileTeacher.firstName || selectedProfileTeacher.FirstName || "");
-    setEditLastName(selectedProfileTeacher.lastName || selectedProfileTeacher.LastName || "");
-    setEditEmail(selectedProfileTeacher.email || selectedProfileTeacher.Email || "");
-    const branchVal = selectedProfileTeacher.branch || selectedProfileTeacher.Branch || "";
+    setEditFirstName(selectedProfileTeacher.firstName || "");
+    setEditLastName(selectedProfileTeacher.lastName || "");
+    setEditEmail(selectedProfileTeacher.email || "");
+    const branchVal = selectedProfileTeacher.branch || "";
     setEditBranch(
       branchVal
         .split(",")
         .map((b: string) => b.trim())
         .filter(Boolean),
     );
-    setEditAboutMe(selectedProfileTeacher.aboutMe || selectedProfileTeacher.AboutMe || "");
-    setEditProfilePictureUrl(
-      selectedProfileTeacher.profilePictureUrl || selectedProfileTeacher.ProfilePictureUrl || "",
-    );
+    setEditAboutMe(selectedProfileTeacher.aboutMe || "");
+    setEditProfilePictureUrl(selectedProfileTeacher.profilePictureUrl || "");
     setProfileImageMode("upload");
     setIsEditingProfile(true);
   };
@@ -320,7 +305,7 @@ function TeachersPage() {
 
   const handleSaveTeacherEdit = async () => {
     if (!selectedProfileTeacher) return;
-    const teacherId = selectedProfileTeacher.id ?? selectedProfileTeacher.Id;
+    const teacherId = selectedProfileTeacher.id;
     if (!teacherId) {
       showToast(t("teachers.errors.idNotFound"), "error");
       return;
@@ -347,7 +332,7 @@ function TeachersPage() {
           Branch: editBranch.join(", "),
           AboutMe: editAboutMe,
           ProfilePictureUrl: editProfilePictureUrl,
-          Date: selectedProfileTeacher.date || selectedProfileTeacher.Date,
+          Date: selectedProfileTeacher.date,
         }),
       });
 
@@ -355,23 +340,15 @@ function TeachersPage() {
         const updatedTeacher: TeacherData = {
           ...selectedProfileTeacher,
           firstName: editFirstName,
-          FirstName: editFirstName,
           lastName: editLastName,
-          LastName: editLastName,
           email: editEmail,
-          Email: editEmail,
           branch: editBranch.join(", "),
-          Branch: editBranch.join(", "),
           aboutMe: editAboutMe,
-          AboutMe: editAboutMe,
           profilePictureUrl: editProfilePictureUrl,
-          ProfilePictureUrl: editProfilePictureUrl,
         };
         setSelectedProfileTeacher(updatedTeacher);
         setDbTeachers((prev) =>
-          prev.map((teacher) =>
-            (teacher.id ?? teacher.Id) === teacherId ? updatedTeacher : teacher,
-          ),
+          prev.map((teacher) => (teacher.id === teacherId ? updatedTeacher : teacher)),
         );
         setIsEditingProfile(false);
         showToast(t("teachers.errors.updateSuccess"));
@@ -489,20 +466,19 @@ function TeachersPage() {
               ) : (
                 filteredTeachers.map((teacher, index) => {
                   const fullName =
-                    `${teacher.firstName || teacher.FirstName || ""} ${teacher.lastName || teacher.LastName || ""}`.trim() ||
+                    `${teacher.firstName || ""} ${teacher.lastName || ""}`.trim() ||
                     t("teachers.unnamedTeacher");
-                  const email = teacher.email || teacher.Email || "-";
-                  const rawBranch = teacher.branch || teacher.Branch;
+                  const email = teacher.email || "-";
+                  const rawBranch = teacher.branch;
                   const branch = rawBranch
                     ? i18n.exists(`dynamic.categories.${rawBranch}`)
                       ? t(`dynamic.categories.${rawBranch}`)
                       : rawBranch
                     : "-";
                   const initialsText = initialsOf(fullName);
-                  const dateRaw =
-                    teacher.createdAt || teacher.CreatedAt || teacher.date || teacher.Date;
+                  const dateRaw = teacher.createdAt || teacher.date;
                   const date = formatDate(dateRaw, i18n.language);
-                  const currentId = teacher.id || teacher.Id;
+                  const currentId = teacher.id;
                   const calculatedStatus = getTeacherStatus(teacher);
 
                   return (
@@ -527,7 +503,7 @@ function TeachersPage() {
                           <div>
                             <div className="font-semibold group-hover:underline">{fullName}</div>
                             <div className="text-xs text-muted-foreground font-mono">
-                              {teacher.teacherNumber || teacher.TeacherNumber || currentId || "-"}
+                              {teacher.teacherNumber || currentId || "-"}
                             </div>
                           </div>
                         </div>
@@ -765,27 +741,23 @@ function TeachersPage() {
           ) : (
             <>
               <div className="relative mb-4 mt-2">
-                {selectedProfileTeacher.profilePictureUrl ||
-                selectedProfileTeacher.ProfilePictureUrl ? (
+                {selectedProfileTeacher.profilePictureUrl ? (
                   <img
-                    src={
-                      selectedProfileTeacher.profilePictureUrl ||
-                      selectedProfileTeacher.ProfilePictureUrl
-                    }
+                    src={selectedProfileTeacher.profilePictureUrl}
                     alt={t("profile.photoAlt")}
                     className="size-24 rounded-full object-cover shadow-md border border-border"
                   />
                 ) : (
                   <div className="size-24 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-3xl font-mono uppercase shadow-md">
                     {initialsOf(
-                      `${selectedProfileTeacher.firstName || selectedProfileTeacher.FirstName || ""} ${selectedProfileTeacher.lastName || selectedProfileTeacher.LastName || ""}`,
+                      `${selectedProfileTeacher.firstName || ""} ${selectedProfileTeacher.lastName || ""}`,
                     )}
                   </div>
                 )}
               </div>
 
               <ModalTitle className="text-xl font-bold text-foreground mb-1 text-center">
-                {`${selectedProfileTeacher.firstName || selectedProfileTeacher.FirstName || ""} ${selectedProfileTeacher.lastName || selectedProfileTeacher.LastName || ""}`.trim() ||
+                {`${selectedProfileTeacher.firstName || ""} ${selectedProfileTeacher.lastName || ""}`.trim() ||
                   t("teachers.unnamedTeacher")}
               </ModalTitle>
               <p className="text-[11px] tracking-[0.2em] font-medium uppercase text-muted-foreground mb-2">
@@ -807,9 +779,7 @@ function TeachersPage() {
                     {t("teachers.aboutMe")}
                   </h3>
                   <p className="text-sm text-foreground wrap-break-words whitespace-pre-wrap break-all">
-                    {selectedProfileTeacher.aboutMe ||
-                      selectedProfileTeacher.AboutMe ||
-                      t("teachers.noBio")}
+                    {selectedProfileTeacher.aboutMe || t("teachers.noBio")}
                   </p>
                 </div>
 
@@ -819,7 +789,7 @@ function TeachersPage() {
                   </h3>
                   <p className="text-sm text-foreground">
                     {(() => {
-                      const b = selectedProfileTeacher.branch || selectedProfileTeacher.Branch;
+                      const b = selectedProfileTeacher.branch;
                       return b
                         ? i18n.exists(`dynamic.categories.${b}`)
                           ? t(`dynamic.categories.${b}`)

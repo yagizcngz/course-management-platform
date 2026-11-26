@@ -63,10 +63,7 @@ export function usePublicCatalog() {
   // search also reads each course's lesson titles and its teacher's branch and bio
   const extra = useMemo(() => {
     const byTeacher = new Map(
-      teachers.map((m) => [
-        String(m.id ?? m.Id),
-        `${m.branch ?? m.Branch ?? ""} ${m.aboutMe ?? m.AboutMe ?? ""}`,
-      ]),
+      teachers.map((m) => [String(m.id), `${m.branch ?? ""} ${m.aboutMe ?? ""}`]),
     );
     // titles, descriptions and field names in both languages, so "calculus" and "kalkülüs" both
     // match in either UI language

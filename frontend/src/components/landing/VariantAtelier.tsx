@@ -72,8 +72,8 @@ function AtelierHero(p: LandingProps) {
   const pages: BookPage[] = useMemo(
     () =>
       book.map((c, i) => {
-        const teacher = p.teachers.find((m) => String(m.id ?? m.Id) === String(c.teacherId));
-        const photo = teacher?.profilePictureUrl || teacher?.ProfilePictureUrl;
+        const teacher = p.teachers.find((m) => String(m.id) === String(c.teacherId));
+        const photo = teacher?.profilePictureUrl;
         return {
           key: String(c.id),
           no: i + 1,
@@ -89,7 +89,7 @@ function AtelierHero(p: LandingProps) {
                 .map((b) => p.label("categories", b))
                 .join(" · ")
             : undefined,
-          instructorBio: teacher?.aboutMe || teacher?.AboutMe || undefined,
+          instructorBio: teacher?.aboutMe || undefined,
           instructorPhoto: photo ? resolveImageSrc(photo) : undefined,
           capacity: c.maxCapacity || undefined,
           lessons: p.outline[c.id] ?? [],
@@ -398,7 +398,7 @@ export function CourseCard({
 /** Finds a course's teacher by id, falling back to the instructor name for older courses. */
 function teacherOf(course: LandingCourse, teachers: TeacherLiteDto[]) {
   const byId = teachers.find(
-    (t) => course.teacherId != null && String(t.id ?? t.Id) === String(course.teacherId),
+    (t) => course.teacherId != null && String(t.id) === String(course.teacherId),
   );
   const name = course.instructor.trim().toLowerCase();
   return byId ?? teachers.find((t) => getTeacherFullName(t).toLowerCase() === name);
@@ -413,7 +413,7 @@ export function Portrait({
   name: string;
   className: string;
 }) {
-  const src = teacher?.profilePictureUrl || teacher?.ProfilePictureUrl;
+  const src = teacher?.profilePictureUrl;
   const initials = name
     .split(" ")
     .filter(Boolean)
@@ -578,12 +578,12 @@ function AtelierTeachers(p: LandingProps) {
         {list.map((teacher) => {
           const name = getTeacherFullName(teacher);
           const branches = getTeacherBranches(teacher);
-          const bio = teacher.aboutMe || teacher.AboutMe;
+          const bio = teacher.aboutMe;
           const courses = (teacher.courses ?? [])
             .map((c) => byId.get(c.id))
             .filter((c): c is LandingCourse => !!c);
           return (
-            <StaggerItem key={String(teacher.id ?? teacher.Id)}>
+            <StaggerItem key={String(teacher.id)}>
               <article className="flex h-full flex-col">
                 <div className="flex items-center gap-4">
                   <Portrait

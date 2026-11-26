@@ -17,7 +17,7 @@
  *     <CategoryBanner
  *       key={selectedCategory}
  *       category={selectedCategory}
- *       courses={dbCourses.filter((c) => (c.category || c.Category) === selectedCategory)}
+ *       courses={dbCourses.filter((c) => (c.category) === selectedCategory)}
  *       onOpen={setSelectedCourse}
  *     />
  *   )}
@@ -44,8 +44,8 @@ const KIND: Record<string, Kind> = {
   "Ekonomi & Finans": "field",
 };
 
-const idOf = (c: CourseData) => Number(c.id ?? c.Id);
-const priceOf = (c: CourseData) => Number(c.price ?? c.Price ?? 0);
+const idOf = (c: CourseData) => Number(c.id);
+const priceOf = (c: CourseData) => Number(c.price ?? 0);
 
 /**
  * The header of a filtered course list: a scene that draws that category's courses
@@ -68,7 +68,7 @@ export function CategoryBanner({
     : category;
   const courseTitle = useCallback(
     (c: CourseData) => {
-      const raw = c.title || c.Title || "";
+      const raw = c.title || "";
       return i18n.exists(`dynamic.courses.${raw}`) ? t(`dynamic.courses.${raw}`) : raw;
     },
     [i18n, t],
@@ -240,11 +240,11 @@ function Book({
         total: courses.length,
         title: title(c),
         category,
-        instructor: c.instructor || c.Instructor || "",
-        subCategory: (c.subCategory ?? c.SubCategory) || undefined,
-        level: (c.level ?? c.Level) ? t(`catalog.levels.${c.level ?? c.Level}`) : undefined,
-        description: c.description || c.Description,
-        capacity: Number(c.maxCapacity ?? c.MaxCapacity) || undefined,
+        instructor: c.instructor || "",
+        subCategory: c.subCategory || undefined,
+        level: c.level ? t(`catalog.levels.${c.level}`) : undefined,
+        description: c.description,
+        capacity: Number(c.maxCapacity) || undefined,
         price: formatPrice(priceOf(c)),
       })),
     [courses, category, title, t],

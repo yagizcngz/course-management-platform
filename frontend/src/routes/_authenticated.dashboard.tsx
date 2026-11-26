@@ -31,23 +31,14 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 interface EnrollmentData {
   id?: string | number;
-  Id?: string | number;
   studentId?: string | number;
-  StudentId?: string | number;
   courseId?: string | number;
-  CourseId?: string | number;
   enrollmentDate?: string;
-  EnrollmentDate?: string;
   date?: string;
-  Date?: string;
   studentFullName?: string;
-  StudentFullName?: string;
   studentNumber?: string;
-  StudentNumber?: string;
   courseTitle?: string;
-  CourseTitle?: string;
   status?: string;
-  Status?: string;
 }
 
 function HomePage() {
@@ -129,9 +120,7 @@ function HomePage() {
 
   const handleCourseSaved = (updated: CourseData) => {
     setSelectedCourse(updated);
-    setDbCourses((prev) =>
-      prev.map((c) => ((c.id ?? c.Id) === (updated.id ?? updated.Id) ? { ...c, ...updated } : c)),
-    );
+    setDbCourses((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
   };
 
   // enrolment counts on the cards change too, so the full list is refetched
@@ -140,12 +129,10 @@ function HomePage() {
     if (res.ok) setDbEnrollments(await res.json());
   };
   const handleJoinCourse = async () => {
-    if (selectedCourse && (await joinCourse(selectedCourse.id ?? selectedCourse.Id, t)))
-      await refreshEnrollments();
+    if (selectedCourse && (await joinCourse(selectedCourse.id, t))) await refreshEnrollments();
   };
   const handleLeaveCourse = async () => {
-    if (selectedCourse && (await leaveCourse(selectedCourse.id ?? selectedCourse.Id, t)))
-      await refreshEnrollments();
+    if (selectedCourse && (await leaveCourse(selectedCourse.id, t))) await refreshEnrollments();
   };
 
   const filteredCourses = dbCourses;
@@ -163,18 +150,18 @@ function HomePage() {
       return {
         category: cat,
         courses: sortedPopularCourses
-          .filter((c) => (c.category || c.Category) === cat)
+          .filter((c) => c.category === cat)
           .slice(0, showAllPopular ? 10 : 3),
       };
     })
     .filter((group) => group.courses.length > 0);
 
   const renderCourseCard = (c: CourseData, index: number) => {
-    const status = isStudent ? relation(c.id ?? c.Id) : "none";
+    const status = isStudent ? relation(c.id) : "none";
     // enrolled or owned: the price and head count are no longer what the student needs
     const isEnrolled = status !== "none";
-    const originalTitle = c.title || c.Title || t("dashboard.unnamedCourse");
-    const originalCategory = c.category || c.Category || t("dashboard.general");
+    const originalTitle = c.title || t("dashboard.unnamedCourse");
+    const originalCategory = c.category || t("dashboard.general");
 
     const title = i18n.exists(`dynamic.courses.${originalTitle}`)
       ? t(`dynamic.courses.${originalTitle}`)
@@ -183,14 +170,14 @@ function HomePage() {
       ? t(`dynamic.categories.${originalCategory}`)
       : originalCategory;
 
-    const price = c.price || c.Price || "0";
-    const instructor = c.instructor || c.Instructor || t("dashboard.unknown");
+    const price = c.price || "0";
+    const instructor = c.instructor || t("dashboard.unknown");
     const studentsCount = getCourseEnrollments(c, dbEnrollments).length;
 
     return (
       <button
         type="button"
-        key={c.id || c.Id || index}
+        key={c.id || index}
         onClick={() => setSelectedCourse(c)}
         className="group text-left w-full bg-card border border-border hover:border-accent transition-colors rounded-md overflow-hidden shadow-sm cursor-pointer"
       >
@@ -321,7 +308,7 @@ function HomePage() {
           categories={categories}
           onSaved={handleCourseSaved}
           isStudent={isStudent}
-          relation={relation(selectedCourse.id ?? selectedCourse.Id)}
+          relation={relation(selectedCourse.id)}
           onJoin={handleJoinCourse}
           onLeave={handleLeaveCourse}
         />

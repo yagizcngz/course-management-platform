@@ -19,48 +19,29 @@ export const Route = createFileRoute("/_authenticated/ogrenciler")({
 
 interface StudentData {
   id?: string | number;
-  Id?: string | number;
   name?: string;
   firstName?: string;
-  FirstName?: string;
   lastName?: string;
-  LastName?: string;
   email?: string;
-  Email?: string;
   course?: string;
-  Course?: string;
   date?: string;
-  Date?: string;
   createdAt?: string;
-  CreatedAt?: string;
   status?: string;
-  Status?: string;
   initials?: string;
   studentNumber?: string;
-  StudentNumber?: string;
   profilePictureUrl?: string;
-  ProfilePictureUrl?: string;
   aboutMe?: string;
-  AboutMe?: string;
 }
 
 interface EnrollmentData {
   id?: string | number;
-  Id?: string | number;
   studentId?: string | number;
-  StudentId?: string | number;
   courseId?: string | number;
-  CourseId?: string | number;
   enrollmentDate?: string;
-  EnrollmentDate?: string;
   date?: string;
-  Date?: string;
   studentFullName?: string;
-  StudentFullName?: string;
   studentNumber?: string;
-  StudentNumber?: string;
   courseTitle?: string;
-  CourseTitle?: string;
 }
 
 function StudentsPage() {
@@ -140,7 +121,7 @@ function StudentsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only load; showToast/t change every render
   }, []);
 
-  const currentStudentId = selectedProfileStudent?.id ?? selectedProfileStudent?.Id;
+  const currentStudentId = selectedProfileStudent?.id;
 
   useEffect(() => {
     setIsEditingProfile(false);
@@ -161,7 +142,7 @@ function StudentsPage() {
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
       const allFilteredIds = filteredStudents
-        .map((s) => s.id || s.Id)
+        .map((s) => s.id)
         .filter((id): id is string | number => id !== undefined);
       setSelectedStudentIds(allFilteredIds);
     } else {
@@ -240,21 +221,19 @@ function StudentsPage() {
   const filteredStudents = dbStudents.filter((s) =>
     matchesSearch(
       searchTerm,
-      s.name || `${s.firstName || s.FirstName || ""} ${s.lastName || s.LastName || ""}`,
-      s.email || s.Email || "",
-      s.course || s.Course || "",
+      s.name || `${s.firstName || ""} ${s.lastName || ""}`,
+      s.email || "",
+      s.course || "",
     ),
   );
 
   const handleStartEditProfile = () => {
     if (!selectedProfileStudent) return;
-    setEditFirstName(selectedProfileStudent.firstName || selectedProfileStudent.FirstName || "");
-    setEditLastName(selectedProfileStudent.lastName || selectedProfileStudent.LastName || "");
-    setEditEmail(selectedProfileStudent.email || selectedProfileStudent.Email || "");
-    setEditAboutMe(selectedProfileStudent.aboutMe || selectedProfileStudent.AboutMe || "");
-    setEditProfilePictureUrl(
-      selectedProfileStudent.profilePictureUrl || selectedProfileStudent.ProfilePictureUrl || "",
-    );
+    setEditFirstName(selectedProfileStudent.firstName || "");
+    setEditLastName(selectedProfileStudent.lastName || "");
+    setEditEmail(selectedProfileStudent.email || "");
+    setEditAboutMe(selectedProfileStudent.aboutMe || "");
+    setEditProfilePictureUrl(selectedProfileStudent.profilePictureUrl || "");
     setProfileImageMode("upload");
     setIsEditingProfile(true);
   };
@@ -295,7 +274,7 @@ function StudentsPage() {
 
   const handleSaveStudentEdit = async () => {
     if (!selectedProfileStudent) return;
-    const studentId = selectedProfileStudent.id ?? selectedProfileStudent.Id;
+    const studentId = selectedProfileStudent.id;
     if (!studentId) {
       showToast(t("students.errors.idNotFound"), "error");
       return;
@@ -318,10 +297,9 @@ function StudentsPage() {
           AboutMe: editAboutMe,
           ProfilePictureUrl: editProfilePictureUrl,
           // Backend'de zorunlu (required) olma ihtimaline karşı mevcut değerleri de gönderiyoruz:
-          StudentNumber:
-            selectedProfileStudent.studentNumber || selectedProfileStudent.StudentNumber,
-          Status: selectedProfileStudent.status || selectedProfileStudent.Status,
-          Date: selectedProfileStudent.date || selectedProfileStudent.Date,
+          StudentNumber: selectedProfileStudent.studentNumber,
+          Status: selectedProfileStudent.status,
+          Date: selectedProfileStudent.date,
         }),
       });
 
@@ -329,20 +307,13 @@ function StudentsPage() {
         const updatedStudent: StudentData = {
           ...selectedProfileStudent,
           firstName: editFirstName,
-          FirstName: editFirstName,
           lastName: editLastName,
-          LastName: editLastName,
           email: editEmail,
-          Email: editEmail,
           aboutMe: editAboutMe,
-          AboutMe: editAboutMe,
           profilePictureUrl: editProfilePictureUrl,
-          ProfilePictureUrl: editProfilePictureUrl,
         };
         setSelectedProfileStudent(updatedStudent);
-        setDbStudents((prev) =>
-          prev.map((s) => ((s.id ?? s.Id) === studentId ? updatedStudent : s)),
-        );
+        setDbStudents((prev) => prev.map((s) => (s.id === studentId ? updatedStudent : s)));
         setIsEditingProfile(false);
         showToast(t("students.errors.updateSuccess"));
       } else {
@@ -457,20 +428,20 @@ function StudentsPage() {
                 filteredStudents.map((s, index) => {
                   const fullName =
                     s.name ||
-                    `${s.firstName || s.FirstName || ""} ${s.lastName || s.LastName || ""}`.trim() ||
+                    `${s.firstName || ""} ${s.lastName || ""}`.trim() ||
                     t("students.unnamedStudent");
-                  const email = s.email || s.Email || "-";
+                  const email = s.email || "-";
                   const initialsText = s.initials || initialsOf(fullName);
 
                   const studentEnrollments = dbEnrollments.filter((e) => {
-                    return String(e.studentId || e.StudentId) === String(s.id || s.Id);
+                    return String(e.studentId) === String(s.id);
                   });
 
                   const calculatedStatus =
                     studentEnrollments.length > 0 ? t("students.active") : t("students.inactive");
-                  const dateRaw = s.createdAt || s.CreatedAt || s.date || s.Date;
+                  const dateRaw = s.createdAt || s.date;
                   const date = formatDate(dateRaw, i18n.language);
-                  const currentId = s.id || s.Id;
+                  const currentId = s.id;
 
                   return (
                     <tr
@@ -494,7 +465,7 @@ function StudentsPage() {
                           <div>
                             <div className="font-semibold group-hover:underline">{fullName}</div>
                             <div className="text-xs text-muted-foreground font-mono">
-                              {s.studentNumber || s.StudentNumber || "-"}
+                              {s.studentNumber || "-"}
                             </div>
                           </div>
                         </div>
@@ -705,13 +676,9 @@ function StudentsPage() {
           ) : (
             <>
               <div className="relative mb-4 mt-2">
-                {selectedProfileStudent.profilePictureUrl ||
-                selectedProfileStudent.ProfilePictureUrl ? (
+                {selectedProfileStudent.profilePictureUrl ? (
                   <img
-                    src={
-                      selectedProfileStudent.profilePictureUrl ||
-                      selectedProfileStudent.ProfilePictureUrl
-                    }
+                    src={selectedProfileStudent.profilePictureUrl}
                     alt={t("profile.photoAlt")}
                     className="size-24 rounded-full object-cover shadow-md border border-border"
                   />
@@ -719,7 +686,7 @@ function StudentsPage() {
                   <div className="size-24 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-3xl font-mono uppercase shadow-md">
                     {initialsOf(
                       selectedProfileStudent.name ||
-                        `${selectedProfileStudent.firstName || selectedProfileStudent.FirstName || ""} ${selectedProfileStudent.lastName || selectedProfileStudent.LastName || ""}`,
+                        `${selectedProfileStudent.firstName || ""} ${selectedProfileStudent.lastName || ""}`,
                     )}
                   </div>
                 )}
@@ -727,7 +694,7 @@ function StudentsPage() {
 
               <ModalTitle className="text-xl font-bold text-foreground mb-1 text-center">
                 {selectedProfileStudent.name ||
-                  `${selectedProfileStudent.firstName || selectedProfileStudent.FirstName || ""} ${selectedProfileStudent.lastName || selectedProfileStudent.LastName || ""}`.trim() ||
+                  `${selectedProfileStudent.firstName || ""} ${selectedProfileStudent.lastName || ""}`.trim() ||
                   t("students.unnamedStudent")}
               </ModalTitle>
               <p className="text-[11px] tracking-[0.2em] font-medium uppercase text-muted-foreground mb-8">
@@ -740,15 +707,10 @@ function StudentsPage() {
                     {t("students.aboutMe")}
                   </h3>
                   <p className="text-sm text-foreground wrap-break-words whitespace-pre-wrap break-all">
-                    {selectedProfileStudent.aboutMe ||
-                      selectedProfileStudent.AboutMe ||
-                      t("students.noBio")}
+                    {selectedProfileStudent.aboutMe || t("students.noBio")}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1 font-mono">
-                    {t("students.studentNo")}{" "}
-                    {selectedProfileStudent.studentNumber ||
-                      selectedProfileStudent.StudentNumber ||
-                      "-"}
+                    {t("students.studentNo")} {selectedProfileStudent.studentNumber || "-"}
                   </p>
                 </div>
 
@@ -756,7 +718,7 @@ function StudentsPage() {
                 <ProfileRecord
                   target={{
                     kind: "student",
-                    id: Number(selectedProfileStudent.id ?? selectedProfileStudent.Id),
+                    id: Number(selectedProfileStudent.id),
                   }}
                 />
               </div>

@@ -4,19 +4,19 @@ import { courseRelation, isTaughtBy } from "../src/components/courseHelpers.ts";
 
 test("a known teacher id decides ownership, a same-named colleague's course is not mine", () => {
   assert.equal(isTaughtBy({ teacherId: 3, instructor: "Ada Lovelace" }, 3, "Ada Lovelace"), true);
-  assert.equal(isTaughtBy({ TeacherId: "3" }, 3, ""), true);
+  assert.equal(isTaughtBy({ teacherId: "3" }, 3, ""), true);
   assert.equal(isTaughtBy({ teacherId: 9, instructor: "Ada Lovelace" }, 3, "Ada Lovelace"), false);
 });
 
 test("without a teacher row the instructor name is the fallback", () => {
-  assert.equal(isTaughtBy({ Instructor: "Ada Lovelace" }, null, "Ada Lovelace"), true);
+  assert.equal(isTaughtBy({ instructor: "Ada Lovelace" }, null, "Ada Lovelace"), true);
   assert.equal(isTaughtBy({ instructor: "" }, null, ""), false);
 });
 
 test("courseRelation: enrollment progress first, then owned, else none", () => {
   const mine = [
     { courseId: 1, progressPercent: 100 },
-    { CourseId: 2, progressPercent: 30 },
+    { courseId: 2, progressPercent: 30 },
   ];
   assert.equal(courseRelation(1, mine, []), "completed");
   assert.equal(courseRelation("2", mine, [2]), "inProgress");

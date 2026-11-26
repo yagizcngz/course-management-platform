@@ -75,7 +75,7 @@ function FacultyDirectory() {
           return matchesSearch(
             search.q ?? "",
             getTeacherFullName(tc),
-            tc.aboutMe ?? tc.AboutMe ?? "",
+            tc.aboutMe ?? "",
             ...own,
             ...own.map((b) => label("categories", b)),
           );
@@ -165,7 +165,7 @@ function FacultyDirectory() {
           className="mt-12 grid grid-cols-1 gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3"
         >
           {list.map((teacher) => (
-            <StaggerItem key={String(teacher.id ?? teacher.Id)}>
+            <StaggerItem key={String(teacher.id)}>
               <FacultyCard
                 teacher={teacher}
                 courses={(teacher.courses ?? [])
@@ -173,9 +173,7 @@ function FacultyDirectory() {
                   .filter((c): c is LandingCourse => !!c)}
                 label={label}
                 onOpen={setSelected}
-                onProfile={() =>
-                  setProfile({ kind: "teacher", id: Number(teacher.id ?? teacher.Id) })
-                }
+                onProfile={() => setProfile({ kind: "teacher", id: Number(teacher.id) })}
               />
             </StaggerItem>
           ))}
@@ -205,8 +203,8 @@ function FacultyCard({
   const [bioOpen, setBioOpen] = useState(false);
   const [allCourses, setAllCourses] = useState(false);
   const name = getTeacherFullName(teacher);
-  const bio = teacher.aboutMe || teacher.AboutMe;
-  const id = String(teacher.id ?? teacher.Id);
+  const bio = teacher.aboutMe;
+  const id = String(teacher.id);
   const shown = allCourses ? courses : courses.slice(0, COURSE_PREVIEW);
 
   return (

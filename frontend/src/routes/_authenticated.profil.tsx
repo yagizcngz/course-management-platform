@@ -31,31 +31,21 @@ export const Route = createFileRoute("/_authenticated/profil")({
 
 interface EnrollmentDto {
   id?: number;
-  Id?: number;
   studentFullName?: string;
-  StudentFullName?: string;
   studentNumber?: string;
-  StudentNumber?: string;
   courseTitle?: string;
-  CourseTitle?: string;
 }
 
 interface ProfileDto {
   source?: string;
   aboutMe?: string;
-  AboutMe?: string;
   profilePictureUrl?: string;
-  ProfilePictureUrl?: string;
   // BACKEND'DEN GELECEK İSİMLER İÇİN GÜVENLİK AĞI (BÜYÜK/KÜÇÜK HARF)
   firstName?: string;
-  FirstName?: string;
   lastName?: string;
-  LastName?: string;
   isProfilePublic?: boolean;
   featuredBadges?: string[];
-  IsProfilePublic?: boolean;
   branch?: string;
-  Branch?: string;
 }
 
 function ProfilePage() {
@@ -121,22 +111,22 @@ function ProfilePage() {
         });
         if (res.ok) {
           const data: ProfileDto = await res.json();
-          setPhotoUrl(data.profilePictureUrl || data.ProfilePictureUrl || "");
-          setBio(data.aboutMe || data.AboutMe || "");
-          setIsPublic(data.isProfilePublic ?? data.IsProfilePublic ?? true);
+          setPhotoUrl(data.profilePictureUrl || "");
+          setBio(data.aboutMe || "");
+          setIsPublic(data.isProfilePublic ?? true);
           setPinned(data.featuredBadges ?? []);
 
-          if (data.branch || data.Branch) {
+          if (data.branch) {
             setBranch(
-              (data.branch || data.Branch || "")
+              (data.branch || "")
                 .split(",")
                 .map((b: string) => b.trim())
                 .filter(Boolean),
             );
           }
 
-          const fName = data.firstName || data.FirstName;
-          const lName = data.lastName || data.LastName;
+          const fName = data.firstName;
+          const lName = data.lastName;
 
           const fullName = [fName, lName].filter(Boolean).join(" ");
 
@@ -147,7 +137,7 @@ function ProfilePage() {
               new CustomEvent("profile-updated", {
                 detail: {
                   name: fullName,
-                  photoUrl: data.profilePictureUrl || data.ProfilePictureUrl || "",
+                  photoUrl: data.profilePictureUrl || "",
                 },
               }),
             );
@@ -194,13 +184,11 @@ function ProfilePage() {
           const email =
             payload?.["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"] ||
             payload?.email;
-          const me = teachers.find(
-            (t: TeacherLiteDto) => email && (t.email === email || t.Email === email),
-          );
-          const myTeacherId = me ? me.id || me.Id : null;
+          const me = teachers.find((t: TeacherLiteDto) => email && t.email === email);
+          const myTeacherId = me ? me.id : null;
 
           const myTaughtCourses = allCourses.filter((c: CourseData) => {
-            return myTeacherId && (c.teacherId === myTeacherId || c.TeacherId === myTeacherId);
+            return myTeacherId && c.teacherId === myTeacherId;
           });
           setTaughtCourses(myTaughtCourses);
         }
@@ -315,12 +303,10 @@ function ProfilePage() {
 
   const displayedCourses = useMemo(() => {
     const taughtCourseTitles = isTeacherRole
-      ? taughtCourses.map((c: CourseData) => (c.title || c.Title || "").toLowerCase())
+      ? taughtCourses.map((c: CourseData) => (c.title || "").toLowerCase())
       : [];
 
-    const myCourseTitles = enrollments.map(
-      (enrollment) => enrollment.courseTitle || enrollment.CourseTitle || "",
-    );
+    const myCourseTitles = enrollments.map((enrollment) => enrollment.courseTitle || "");
 
     return [...new Set(myCourseTitles)].filter(
       (title) => title && !taughtCourseTitles.includes(title.toLowerCase()),
@@ -422,12 +408,12 @@ function ProfilePage() {
                     {taughtCourses.length > 0 ? (
                       taughtCourses.map((course: CourseData) => (
                         <span
-                          key={course.id || course.Id || course.title || course.Title}
+                          key={course.id || course.title}
                           className="rounded-full border border-primary text-primary bg-primary/5 px-3 py-1 text-xs font-bold"
                         >
-                          {i18n.exists(`dynamic.courses.${course.title || course.Title}`)
-                            ? t(`dynamic.courses.${course.title || course.Title}`)
-                            : course.title || course.Title}
+                          {i18n.exists(`dynamic.courses.${course.title}`)
+                            ? t(`dynamic.courses.${course.title}`)
+                            : course.title}
                         </span>
                       ))
                     ) : (

@@ -195,16 +195,16 @@ function TaughtCoursesPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
               {courses.map((c, index) => {
-                const currentId = c.id || c.Id;
-                const title = c.title || c.Title || t("courses.unnamedCourse");
-                const categoryRaw = c.category || c.Category || "";
+                const currentId = c.id;
+                const title = c.title || t("courses.unnamedCourse");
+                const categoryRaw = c.category || "";
                 const category = categoryRaw
                   ? i18n.exists(`dynamic.categories.${categoryRaw}`)
                     ? t(`dynamic.categories.${categoryRaw}`)
                     : categoryRaw
                   : t("courses.general");
-                const price = c.price || c.Price || "0";
-                const instructor = c.instructor || c.Instructor || t("courses.unknown");
+                const price = c.price || "0";
+                const instructor = c.instructor || t("courses.unknown");
                 const imageUrl = getCourseImage(c, index);
 
                 return (
@@ -237,7 +237,7 @@ function TaughtCoursesPage() {
                       <div className="flex justify-between items-center text-xs text-muted-foreground mt-auto">
                         <span>{t("courses.instructorPrefix", { name: instructor })}</span>
                         <span>
-                          {t("courses.capacity")}: {c.maxCapacity || c.MaxCapacity || 0}
+                          {t("courses.capacity")}: {c.maxCapacity || 0}
                         </span>
                       </div>
                     </div>
@@ -261,11 +261,9 @@ function TaughtCoursesPage() {
                   <CardContent className="p-4 flex flex-col gap-3">
                     <div>
                       <h3 className="font-bold line-clamp-2">
-                        {i18n.exists(
-                          `dynamic.courses.${(r.courseTitle || r.CourseTitle || "").trim()}`,
-                        )
-                          ? t(`dynamic.courses.${(r.courseTitle || r.CourseTitle || "").trim()}`)
-                          : r.courseTitle || r.CourseTitle}
+                        {i18n.exists(`dynamic.courses.${(r.courseTitle || "").trim()}`)
+                          ? t(`dynamic.courses.${(r.courseTitle || "").trim()}`)
+                          : r.courseTitle}
                       </h3>
                       <p className="text-xs text-muted-foreground mt-1">
                         {formatDate(r.createdAt, i18n.language)}
@@ -275,25 +273,25 @@ function TaughtCoursesPage() {
                       <div className="flex items-center justify-between">
                         <Badge
                           variant={
-                            r.status === "Pending" || r.Status === "Pending"
+                            r.status === "Pending"
                               ? "outline"
-                              : r.status === "Accepted" || r.Status === "Accepted"
+                              : r.status === "Accepted"
                                 ? "default"
                                 : "destructive"
                           }
                           className={
-                            r.status === "Accepted" || r.Status === "Accepted"
+                            r.status === "Accepted"
                               ? "bg-success hover:bg-success text-white border-transparent"
                               : ""
                           }
                         >
-                          {r.status === "Pending" || r.Status === "Pending"
+                          {r.status === "Pending"
                             ? t("requests.pending")
-                            : r.status === "Accepted" || r.Status === "Accepted"
+                            : r.status === "Accepted"
                               ? t("requests.accepted")
                               : t("requests.rejected")}
                         </Badge>
-                        {(r.status === "Pending" || r.Status === "Pending") && (
+                        {r.status === "Pending" && (
                           <ConfirmDialog
                             title={t("requests.cancelConfirmTitle")}
                             description={t("requests.cancelConfirmBody")}

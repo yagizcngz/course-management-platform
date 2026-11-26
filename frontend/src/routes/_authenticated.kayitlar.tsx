@@ -27,37 +27,23 @@ const API = `${API_BASE}/api`;
 
 interface EnrollmentDto {
   id?: number;
-  Id?: number;
   studentFullName?: string;
-  StudentFullName?: string;
   studentNumber?: string;
-  StudentNumber?: string;
   courseTitle?: string;
-  CourseTitle?: string;
   enrollmentDate?: string;
-  EnrollmentDate?: string;
 }
 
 interface StudentLite {
   id?: number;
-  Id?: number;
   firstName?: string;
-  FirstName?: string;
   lastName?: string;
-  LastName?: string;
   studentNumber?: string;
-  StudentNumber?: string;
 }
 
 interface CourseLite {
   id?: number;
-  Id?: number;
   title?: string;
-  Title?: string;
 }
-
-const pick = <T,>(...vals: (T | undefined | null)[]) =>
-  vals.find((v) => v !== undefined && v !== null);
 
 function EnrollmentsPage() {
   const { t, i18n } = useTranslation();
@@ -152,7 +138,7 @@ function EnrollmentsPage() {
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
       const allFilteredIds = filteredEnrollments
-        .map((enr) => pick(enr.id, enr.Id) as number)
+        .map((enr) => enr.id as number)
         .filter((id) => id !== undefined);
       setSelectedEnrollmentIds(allFilteredIds);
     } else {
@@ -233,9 +219,9 @@ function EnrollmentsPage() {
     return enrollments.filter((enrollment) =>
       matchesSearch(
         searchTerm,
-        pick(enrollment.studentFullName, enrollment.StudentFullName) || "",
-        String(pick(enrollment.studentNumber, enrollment.StudentNumber) || ""),
-        pick(enrollment.courseTitle, enrollment.CourseTitle) || "",
+        enrollment.studentFullName || "",
+        String(enrollment.studentNumber || ""),
+        enrollment.courseTitle || "",
       ),
     );
   }, [enrollments, searchTerm]);
@@ -312,16 +298,16 @@ function EnrollmentsPage() {
                   </tr>
                 ) : (
                   filteredEnrollments.map((e) => {
-                    const id = pick(e.id, e.Id);
-                    const studentNumber = pick(e.studentNumber, e.StudentNumber) || "-";
-                    const studentName = pick(e.studentFullName, e.StudentFullName) || "-";
-                    const rawCourseTitle = pick(e.courseTitle, e.CourseTitle) || "-";
+                    const id = e.id;
+                    const studentNumber = e.studentNumber || "-";
+                    const studentName = e.studentFullName || "-";
+                    const rawCourseTitle = e.courseTitle || "-";
                     const courseTitle =
                       rawCourseTitle !== "-" && i18n.exists(`dynamic.courses.${rawCourseTitle}`)
                         ? t(`dynamic.courses.${rawCourseTitle}`)
                         : rawCourseTitle;
 
-                    const rawDate = pick(e.enrollmentDate, e.EnrollmentDate);
+                    const rawDate = e.enrollmentDate;
                     const dateText = formatDate(rawDate, i18n.language);
 
                     return (
@@ -395,10 +381,10 @@ function EnrollmentsPage() {
                 <option value="">{t("enrollments.selectStudent")}</option>
 
                 {students.map((s) => {
-                  const id = pick(s.id, s.Id);
-                  const firstName = pick(s.firstName, s.FirstName) || "";
-                  const lastName = pick(s.lastName, s.LastName) || "";
-                  const studentNumber = pick(s.studentNumber, s.StudentNumber) || "";
+                  const id = s.id;
+                  const firstName = s.firstName || "";
+                  const lastName = s.lastName || "";
+                  const studentNumber = s.studentNumber || "";
 
                   return (
                     <option key={id} value={id}>
@@ -421,8 +407,8 @@ function EnrollmentsPage() {
                 <option value="">{t("enrollments.selectCourse")}</option>
 
                 {courses.map((c) => {
-                  const id = pick(c.id, c.Id);
-                  const title = pick(c.title, c.Title) || t("enrollments.unnamedCourse");
+                  const id = c.id;
+                  const title = c.title || t("enrollments.unnamedCourse");
 
                   return (
                     <option key={id} value={id}>

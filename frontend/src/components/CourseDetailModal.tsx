@@ -112,16 +112,15 @@ export function CourseDetailModal({
   } | null>(null);
   const [expandedParticipantIdx, setExpandedParticipantIdx] = useState<number | null>(null);
 
-  const courseId = course.id ?? course.Id;
+  const courseId = course.id;
   useEffect(() => {
     setIsEditing(false);
     setStatusMessage(null);
   }, [courseId]);
 
-  const originalTitle = course.title || course.Title || t("courseModal.unnamedCourse");
-  const originalCategory = course.category || course.Category || t("courseModal.general");
-  const originalInstructor =
-    course.instructor || course.Instructor || t("courseModal.unknownInstructor");
+  const originalTitle = course.title || t("courseModal.unnamedCourse");
+  const originalCategory = course.category || t("courseModal.general");
+  const originalInstructor = course.instructor || t("courseModal.unknownInstructor");
 
   const title = i18n.exists(`dynamic.courses.${originalTitle}`)
     ? t(`dynamic.courses.${originalTitle}`)
@@ -130,8 +129,8 @@ export function CourseDetailModal({
     ? t(`dynamic.categories.${originalCategory}`)
     : originalCategory;
   const instructor = originalInstructor;
-  const subCategory = course.subCategory ?? course.SubCategory;
-  const level = course.level ?? course.Level;
+  const subCategory = course.subCategory;
+  const level = course.level;
   // "Kategori · Alt kategori · Seviye" line over the cover
   const kicker = [
     category,
@@ -144,14 +143,14 @@ export function CourseDetailModal({
     .filter(Boolean)
     .join(" · ");
 
-  const price = course.price || course.Price || "0";
+  const price = course.price || "0";
   const navigate = useNavigate();
   const openCoursePage = () => navigate({ to: "/kurs/$id", params: { id: String(courseId) } });
   const needsPurchase = Number(price) > 0 && relation !== "owned";
-  const teacherId = course.teacherId ?? course.TeacherId;
-  const capacity = course.maxCapacity || course.MaxCapacity;
+  const teacherId = course.teacherId;
+  const capacity = course.maxCapacity;
 
-  const description = course.description || course.Description;
+  const description = course.description;
 
   const imageUrl = getCourseImage(course, 0);
 
@@ -177,19 +176,14 @@ export function CourseDetailModal({
   const isAdminRole = isAdmin(currentUserRole);
 
   const myTeacherProfile = teachers.find((t) => {
-    const idMatch =
-      currentUserId &&
-      (t.userId ?? t.UserId) &&
-      String(t.userId ?? t.UserId) === String(currentUserId);
+    const idMatch = currentUserId && t.userId && String(t.userId) === String(currentUserId);
     const emailMatch =
-      currentUserEmail &&
-      (t.email?.toLowerCase() === currentUserEmail.toLowerCase() ||
-        t.Email?.toLowerCase() === currentUserEmail.toLowerCase());
+      currentUserEmail && t.email?.toLowerCase() === currentUserEmail.toLowerCase();
     const nameMatch =
       currentUserName && getTeacherFullName(t).toLowerCase() === currentUserName.toLowerCase();
     return idMatch || emailMatch || nameMatch;
   });
-  const myTeacherId = myTeacherProfile ? (myTeacherProfile.id ?? myTeacherProfile.Id) : null;
+  const myTeacherId = myTeacherProfile ? myTeacherProfile.id : null;
 
   const isTeacherOfThisCourse =
     isTeacherRole &&
@@ -200,12 +194,10 @@ export function CourseDetailModal({
   const canViewParticipants = isAdminRole || isTeacherOfThisCourse;
 
   const teacherBranches =
-    myTeacherProfile && (myTeacherProfile.branch || myTeacherProfile.Branch)
-      ? (myTeacherProfile.branch || myTeacherProfile.Branch)
-          ?.split(",")
-          .map((b: string) => b.trim()) || []
+    myTeacherProfile && myTeacherProfile.branch
+      ? myTeacherProfile.branch?.split(",").map((b: string) => b.trim()) || []
       : [];
-  const hasMatchingBranch = teacherBranches.includes(course.category || course.Category || "");
+  const hasMatchingBranch = teacherBranches.includes(course.category || "");
 
   const handleTeachRequest = async () => {
     try {
@@ -259,15 +251,15 @@ export function CourseDetailModal({
   // TeacherId'si olmayan eski kurslar için isimle eşleştirme geriye dönük uyumluluk
   // amacıyla hâlâ deneniyor, ama artık ikincil (fallback) yöntem.
   const profileOf = (m: TeacherLiteDto) => ({
-    photoUrl: m.profilePictureUrl || m.ProfilePictureUrl || "",
-    bio: m.aboutMe || m.AboutMe || "",
+    photoUrl: m.profilePictureUrl || "",
+    bio: m.aboutMe || "",
     branches: getTeacherBranches(m),
     // the teacher's other courses; only the public endpoint returns them
     courses: (m.courses ?? []).filter((c) => String(c.id) !== String(courseId)),
   });
   const instructorProfile = (() => {
     if (teacherId !== undefined && teacherId !== null && teacherId !== "") {
-      const match = teachers.find((t) => String(t.id ?? t.Id) === String(teacherId));
+      const match = teachers.find((t) => String(t.id) === String(teacherId));
       if (match) {
         return profileOf(match);
       }
@@ -283,14 +275,14 @@ export function CourseDetailModal({
   const instructorInitials = initialsOf(instructor) || "E";
 
   const handleStartEdit = () => {
-    setEditTitle(course.title || course.Title || "");
-    const currentCategory = course.category || course.Category || "";
+    setEditTitle(course.title || "");
+    const currentCategory = course.category || "";
     setEditCategory(currentCategory);
     setEditSubCategory(subCategory ?? "");
     setEditLevel(level ?? "");
     setEditExtras(extrasOf(course));
-    setEditPrice(String(course.price ?? course.Price ?? ""));
-    setEditCapacity(String(course.maxCapacity ?? course.MaxCapacity ?? ""));
+    setEditPrice(String(course.price ?? ""));
+    setEditCapacity(String(course.maxCapacity ?? ""));
 
     const currentTeacherIdStr =
       teacherId !== undefined && teacherId !== null && teacherId !== "" ? String(teacherId) : "";
@@ -300,12 +292,12 @@ export function CourseDetailModal({
     // tek/başka bir öğretmeni gösterirken, state hâlâ eski (artık geçersiz) öğretmeni tutar ve
     // kullanıcı hiç dokunmadan Kaydet'e basarsa yanlış öğretmen gönderilir.
     const stillValidTeacher = getTeachersInBranch(teachers, currentCategory).some(
-      (t) => String(t.id ?? t.Id) === currentTeacherIdStr,
+      (t) => String(t.id) === currentTeacherIdStr,
     );
     setEditTeacherId(stillValidTeacher ? currentTeacherIdStr : "");
 
-    setEditDescription(course.description || course.Description || "");
-    setEditImageUrl(course.imageUrl || course.ImageUrl || course.image || course.Image || "");
+    setEditDescription(course.description || "");
+    setEditImageUrl(course.imageUrl || course.image || "");
     setImageMode("upload");
     setStatusMessage(null);
     setIsEditing(true);
@@ -367,7 +359,7 @@ export function CourseDetailModal({
   const handleRemoveImage = () => setEditImageUrl("");
 
   const handleSave = async () => {
-    const courseId = course.id ?? course.Id;
+    const courseId = course.id;
     if (!courseId) {
       showStatusToast("error", t("courseModal.errors.courseIdMissing"));
       return;
@@ -396,7 +388,7 @@ export function CourseDetailModal({
       // Instructor metnini backend zaten senkronize edecek
       // (CourseService.SyncInstructorFromTeacherAsync), ama burada da doğru değeri
       // gönderiyoruz ki UI, sunucu yanıtı dönene kadar da tutarlı görünsün.
-      const selectedTeacher = teachers.find((t) => String(t.id ?? t.Id) === editTeacherId);
+      const selectedTeacher = teachers.find((t) => String(t.id) === editTeacherId);
       const instructorToSend = getTeacherFullName(selectedTeacher || {});
       const teacherIdToSend = Number(editTeacherId);
 
@@ -422,28 +414,18 @@ export function CourseDetailModal({
         const updated: CourseData = {
           ...course,
           title: editTitle,
-          Title: editTitle,
           category: editCategory,
-          Category: editCategory,
           subCategory: editSubCategory || null,
-          SubCategory: editSubCategory || null,
           level: editLevel || null,
-          Level: editLevel || null,
           topic: extrasBody(editExtras).Topic,
           language: editExtras.language,
           subtitleLanguages: extrasBody(editExtras).SubtitleLanguages,
           instructor: instructorToSend,
-          Instructor: instructorToSend,
           teacherId: teacherIdToSend,
-          TeacherId: teacherIdToSend,
           maxCapacity: Number(editCapacity) || 0,
-          MaxCapacity: Number(editCapacity) || 0,
           price: priceToSend,
-          Price: priceToSend,
           description: editDescription,
-          Description: editDescription,
           imageUrl: editImageUrl,
-          ImageUrl: editImageUrl,
         };
         onSaved(updated);
         setIsEditing(false);
@@ -467,7 +449,7 @@ export function CourseDetailModal({
     setEditCategory(newCategory);
     // Yeni kategoride mevcut seçili öğretmen artık uygun değilse seçimi sıfırla.
     const stillValid = getTeachersInBranch(teachers, newCategory).some(
-      (t) => String(t.id ?? t.Id) === editTeacherId,
+      (t) => String(t.id) === editTeacherId,
     );
     if (!stillValid) setEditTeacherId("");
   };
@@ -783,7 +765,7 @@ export function CourseDetailModal({
                         : t("courseModal.selectInstructor")}
                   </option>
                   {teachersInCategory.map((t) => {
-                    const id = t.id ?? t.Id;
+                    const id = t.id;
                     return (
                       <option key={id} value={id}>
                         {getTeacherFullName(t)}
@@ -992,9 +974,7 @@ export function CourseDetailModal({
                         className="flex items-center gap-2 text-left hover:text-primary transition-colors focus:outline-none w-full"
                       >
                         <span className="size-1.5 rounded-full bg-foreground/50 shrink-0"></span>
-                        <span className="font-medium">
-                          {enr.studentFullName || enr.StudentFullName}
-                        </span>
+                        <span className="font-medium">{enr.studentFullName}</span>
                       </button>
 
                       {expandedParticipantIdx === idx && (
@@ -1004,13 +984,13 @@ export function CourseDetailModal({
                               <span className="font-semibold text-foreground/70">
                                 {t("courseModal.studentNumber")}:
                               </span>{" "}
-                              {enr.studentNumber || enr.StudentNumber || "-"}
+                              {enr.studentNumber || "-"}
                             </p>
                             <p>
                               <span className="font-semibold text-foreground/70">
                                 {t("courseModal.enrollmentDate")}:
                               </span>{" "}
-                              {formatDate(enr.enrollmentDate || enr.EnrollmentDate, i18n.language)}
+                              {formatDate(enr.enrollmentDate, i18n.language)}
                             </p>
                           </div>
                         </div>

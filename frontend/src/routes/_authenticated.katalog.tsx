@@ -66,12 +66,12 @@ export const Route = createFileRoute("/_authenticated/katalog")({
 type Row = CourseData & FacetCourse;
 const toRow = (c: CourseData): Row => ({
   ...c,
-  id: Number(c.id ?? c.Id),
-  category: c.category || c.Category || "",
-  subCategory: c.subCategory ?? c.SubCategory ?? null,
-  level: c.level ?? c.Level ?? null,
-  price: Number(c.price ?? c.Price ?? 0) || 0,
-  createdAt: c.createdAt ?? c.CreatedAt,
+  id: Number(c.id),
+  category: c.category || "",
+  subCategory: c.subCategory ?? null,
+  level: c.level ?? null,
+  price: Number(c.price ?? 0) || 0,
+  createdAt: c.createdAt,
 });
 const self = (c: Row) => c;
 
@@ -204,9 +204,7 @@ function CoursesPage() {
   // arkadaki kart listesini (dbCourses) güncel tutuyoruz.
   const handleCourseSaved = (updated: CourseData) => {
     setSelectedCourse(updated);
-    setDbCourses((prev) =>
-      prev.map((c) => ((c.id ?? c.Id) === (updated.id ?? updated.Id) ? { ...c, ...updated } : c)),
-    );
+    setDbCourses((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
   };
 
   const handleCloseModal = () => {
@@ -226,11 +224,11 @@ function CoursesPage() {
   // listesinde adı eşleşen bir kayıt varsa) formu onun branşı ve kendisiyle önceden
   // dolduruyoruz; admin dilerse değiştirebilir.
   const handleOpenAddModal = () => {
-    const selfTeacher = dbTeachers.find((t) => (t.id || t.Id) === myTeacherId);
+    const selfTeacher = dbTeachers.find((t) => t.id === myTeacherId);
     if (selfTeacher) {
-      const branch = selfTeacher.branch || selfTeacher.Branch || "";
+      const branch = selfTeacher.branch || "";
       setNewCategory(branch);
-      setNewTeacherId(String(selfTeacher.id ?? selfTeacher.Id ?? ""));
+      setNewTeacherId(String(selfTeacher.id ?? ""));
     }
     setIsModalOpen(true);
   };
@@ -252,7 +250,7 @@ function CoursesPage() {
       return;
     }
 
-    const selectedTeacher = dbTeachers.find((t) => String(t.id ?? t.Id) === newTeacherId);
+    const selectedTeacher = dbTeachers.find((t) => String(t.id) === newTeacherId);
     const instructorName = getTeacherFullName(selectedTeacher || {});
 
     try {
@@ -385,16 +383,16 @@ function CoursesPage() {
   const scoped = useMemo(() => rows.filter((c) => inScope(c, search)), [rows, search]);
   const filteredCourses = useMemo(() => {
     const ranked = rankBy(filterCourses(rows, self, stats, search), (c) => {
-      const title = c.title || c.Title || "";
+      const title = c.title || "";
       return searchRank(
         searchTerm,
         [title, ...both("courses", title)],
         [
-          c.instructor || c.Instructor || "",
+          c.instructor || "",
           ...both("categories", c.category),
           ...both("subCategories", c.subCategory),
           c.topic ?? "",
-          c.description || c.Description || "",
+          c.description || "",
           ...both("descriptions", title),
         ],
       );
@@ -402,7 +400,7 @@ function CoursesPage() {
     // a search keeps its relevance order until a sort is picked
     if (searchTerm.trim() && !search.sort) return ranked;
     return sortCourses(ranked, self, stats, search.sort ?? "popular", (c) =>
-      label("courses", c.title || c.Title || ""),
+      label("courses", c.title || ""),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- both/label only read t, which i18n.language covers
   }, [rows, stats, search, searchTerm, i18n.language]);
@@ -475,7 +473,7 @@ function CoursesPage() {
         {showcaseOn && (
           <CourseShowcase
             courses={rows}
-            titleOf={(c) => label("courses", c.title || c.Title || t("courses.unnamedCourse"))}
+            titleOf={(c) => label("courses", c.title || t("courses.unnamedCourse"))}
             categoryOf={(c) => label("categories", c.category)}
             imageOf={(c, i) => getCourseImage(c, i)}
             onOpen={setSelectedCourse}
@@ -558,16 +556,16 @@ function CoursesPage() {
               </div>
             ) : (
               filteredCourses.map((c, index) => {
-                const currentId = c.id ?? c.Id;
-                const title = c.title || c.Title || t("courses.unnamedCourse");
-                const categoryRaw = c.category || c.Category || "";
+                const currentId = c.id;
+                const title = c.title || t("courses.unnamedCourse");
+                const categoryRaw = c.category || "";
                 const category = categoryRaw
                   ? i18n.exists(`dynamic.categories.${categoryRaw}`)
                     ? t(`dynamic.categories.${categoryRaw}`)
                     : categoryRaw
                   : t("courses.general");
-                const price = c.price || c.Price || "0";
-                const instructor = c.instructor || c.Instructor || t("courses.unknown");
+                const price = c.price || "0";
+                const instructor = c.instructor || t("courses.unknown");
                 const isSelected = selectedCourseIds.includes(currentId as string | number);
 
                 const imageUrl = getCourseImage(c, index);
@@ -623,7 +621,7 @@ function CoursesPage() {
                         <span>{t("courses.instructorPrefix", { name: instructor })}</span>
                         {isTeacherRole(currentUser.role) &&
                           myTeacherId &&
-                          String(c.teacherId || c.TeacherId) !== String(myTeacherId) &&
+                          String(c.teacherId) !== String(myTeacherId) &&
                           relation(currentId) === "none" && (
                             <button
                               onClick={(e) =>
@@ -669,8 +667,8 @@ function CoursesPage() {
           categories={categories}
           onSaved={handleCourseSaved}
           isStudent={isStudent}
-          relation={relation(selectedCourse.id ?? selectedCourse.Id)}
-          onJoin={() => handleJoinCourse(selectedCourse.id || selectedCourse.Id || "")}
+          relation={relation(selectedCourse.id)}
+          onJoin={() => handleJoinCourse(selectedCourse.id || "")}
         />
       )}
 
@@ -710,7 +708,7 @@ function CoursesPage() {
                     const category = e.target.value;
                     setNewCategory(category);
                     const stillValid = getTeachersInBranch(dbTeachers, category).some(
-                      (t) => String(t.id ?? t.Id) === newTeacherId,
+                      (t) => String(t.id) === newTeacherId,
                     );
                     if (!stillValid) setNewTeacherId("");
                   }}
@@ -741,7 +739,7 @@ function CoursesPage() {
                       : t("courses.selectInstructor")}
                   </option>
                   {getTeachersInBranch(dbTeachers, newCategory).map((t) => {
-                    const id = t.id ?? t.Id;
+                    const id = t.id;
                     return (
                       <option key={id} value={id}>
                         {getTeacherFullName(t)}

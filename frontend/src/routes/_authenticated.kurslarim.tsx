@@ -53,7 +53,7 @@ function MyCoursesPage() {
       }
       if (categoriesRes.ok) {
         const cats = await categoriesRes.json();
-        setCategories(cats.map((c: { name?: string; Name?: string }) => c.name || c.Name || ""));
+        setCategories(cats.map((c: { name?: string; Name?: string }) => c.name || ""));
       }
       if (enrollmentsRes.ok) {
         setDbEnrollments(await enrollmentsRes.json());
@@ -68,15 +68,15 @@ function MyCoursesPage() {
 
         const merged = enrollments.map((env: EnrollmentDto) => {
           const courseDetail = allCourses.find((c: CourseData) => {
-            const cId = c.id ?? c.Id;
-            const envCId = env.courseId ?? env.CourseId ?? env.course?.id ?? env.Course?.Id;
+            const cId = c.id;
+            const envCId = env.courseId ?? env.course?.id;
             return cId !== undefined && envCId !== undefined && String(cId) === String(envCId);
           });
           return {
             ...env,
             course: courseDetail || {
-              id: env.courseId ?? env.CourseId,
-              title: env.courseTitle || env.CourseTitle,
+              id: env.courseId,
+              title: env.courseTitle,
             },
           };
         });
@@ -103,22 +103,22 @@ function MyCoursesPage() {
   const ongoing = courses.filter((e) => courseStatus(e.progressPercent) !== "completed");
 
   const renderCard = (enrollment: EnrollmentDto, index: number) => {
-    const c = (enrollment.course || enrollment.Course || enrollment) as CourseData;
-    const title = c.title || c.Title || t("courses.unnamedCourse");
-    const categoryRaw = c.category || c.Category || "";
+    const c = (enrollment.course || enrollment) as CourseData;
+    const title = c.title || t("courses.unnamedCourse");
+    const categoryRaw = c.category || "";
     const category = categoryRaw
       ? i18n.exists(`dynamic.categories.${categoryRaw}`)
         ? t(`dynamic.categories.${categoryRaw}`)
         : categoryRaw
       : t("courses.general");
-    const instructor = c.instructor || c.Instructor || t("courses.unknown");
+    const instructor = c.instructor || t("courses.unknown");
     const percent = enrollment.progressPercent ?? 0;
     const status = courseStatus(percent);
 
     return (
       <button
         type="button"
-        key={enrollment.id || enrollment.Id || index}
+        key={enrollment.id || index}
         onClick={() => setSelectedCourse(c)}
         title={t("courses.viewDetails")}
         className="group min-w-0 text-left bg-card border border-border hover:border-gold/60 transition-colors rounded-xl overflow-hidden shadow-sm flex flex-col"
@@ -224,9 +224,9 @@ function MyCoursesPage() {
           categories={categories}
           onSaved={handleCourseSaved}
           isStudent={true}
-          relation={courseRelation(selectedCourse.id ?? selectedCourse.Id, courses, [])}
+          relation={courseRelation(selectedCourse.id, courses, [])}
           onLeave={async () => {
-            if (await leaveCourse(selectedCourse.id ?? selectedCourse.Id, t)) {
+            if (await leaveCourse(selectedCourse.id, t)) {
               setSelectedCourse(null);
               fetchMyCourses();
             }
