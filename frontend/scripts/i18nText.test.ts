@@ -39,3 +39,10 @@ test("no Turkish JSX text outside the locale files", () => {
   const jsxText = /^[ \t]*[^<>{}=/*"'`\n]*[çğıöşüÇĞİÖŞÜ][^<>{}="'`\n]*$/gm;
   assert.deepEqual(offenders(jsxText, /CategoryMotif|[\\/](ui|stashed)[\\/]|\.ts$/), []);
 });
+
+test("dialog and sheet close buttons have a translated screen-reader label", () => {
+  for (const file of ["components/ui/dialog.tsx", "components/ui/sheet.tsx"]) {
+    const ui = read(file);
+    assert.ok(!/>\s*Close\s*</.test(ui) && ui.includes('i18nKey="common.close"'), file);
+  }
+});
