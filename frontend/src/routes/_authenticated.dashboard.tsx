@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader, SectionHeader } from "../components/PageHeader";
 import { useState, useEffect } from "react";
@@ -29,7 +30,7 @@ import { joinCourse, leaveCourse, useMyCourses } from "@/components/useMyCourses
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Ana Sayfa — E-Kurs" },
+      { title: i18next.t("pageTitles.dashboard") },
       { name: "description", content: "Popüler kurslar ve platform özeti." },
     ],
   }),

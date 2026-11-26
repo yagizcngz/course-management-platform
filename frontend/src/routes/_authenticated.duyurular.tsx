@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { readError } from "@/lib/auth";
 import { pillButton } from "@/lib/utils";
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/duyurular")({
   head: () => ({
     meta: [
       {
-        title: "Duyurular - E-Kurs",
+        title: i18next.t("pageTitles.announcements"),
       },
     ],
   }),

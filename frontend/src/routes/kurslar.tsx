@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/kurslar")({
   }),
   head: () => ({
     meta: [
-      { title: "Kurslar — E-Kurs" },
+      { title: i18next.t("pageTitles.courses") },
       {
         name: "description",
         content:

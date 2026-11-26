@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/mesajlar")({
   validateSearch: (s: Record<string, unknown>): { u?: number } => ({
     u: Number(s.u) > 0 ? Number(s.u) : undefined,
   }),
-  head: () => ({ meta: [{ title: "Mesajlar — E-Kurs" }] }),
+  head: () => ({ meta: [{ title: i18next.t("pageTitles.messages") }] }),
   component: MessagesPage,
 });
 

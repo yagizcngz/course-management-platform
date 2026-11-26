@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { authHeaders, readError } from "@/lib/auth";
 import { deleteEach, formatDate, pillButton } from "@/lib/utils";
@@ -15,7 +16,7 @@ import { matchesSearch } from "@/lib/search";
 export const Route = createFileRoute("/_authenticated/kayitlar")({
   head: () => ({
     meta: [
-      { title: "Kayıt Yönetimi — E-Kurs" },
+      { title: i18next.t("pageTitles.enrollments") },
       { name: "description", content: "Öğrenci kayıtlarını görüntüle ve yönet." },
     ],
   }),

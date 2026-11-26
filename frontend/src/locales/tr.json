@@ -2123,6 +2123,19 @@
       "done": "Şifren güncellendi. Girişe yönlendiriliyorsun…",
       "failed": "Şifre sıfırlanamadı.",
       "backToLogin": "Girişe dön"
+    },
+    "pageTitles": {
+      "app": "E-Kurs — Eğitim Teknolojileri Yönetim Sistemi",
+      "instructors": "Eğitmenler — E-Kurs",
+      "categories": "Kategoriler — E-Kurs",
+      "courses": "Kurslar — E-Kurs",
+      "community": "Topluluk — E-Kurs",
+      "dashboard": "Ana Sayfa — E-Kurs",
+      "announcements": "Duyurular — E-Kurs",
+      "enrollments": "Kayıt Yönetimi — E-Kurs",
+      "messages": "Mesajlar — E-Kurs",
+      "profile": "Profilim — E-Kurs",
+      "reports": "Raporlar — E-Kurs"
     }
   }
 }

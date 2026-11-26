@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/egitmenler")({
   }),
   head: () => ({
     meta: [
-      { title: "Eğitmenler — E-Kurs" },
+      { title: i18next.t("pageTitles.instructors") },
       {
         name: "description",
         content: "E-Kurs eğitmenleri: branşları, özgeçmişleri ve verdikleri kurslar.",

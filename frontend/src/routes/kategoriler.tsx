@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,7 +14,7 @@ import { getTeacherBranches } from "../components/courseHelpers";
 export const Route = createFileRoute("/kategoriler")({
   head: () => ({
     meta: [
-      { title: "Kategoriler — E-Kurs" },
+      { title: i18next.t("pageTitles.categories") },
       {
         name: "description",
         content: "E-Kurs'taki tüm alanlar, kapsamları, kursları ve eğitmenleri.",

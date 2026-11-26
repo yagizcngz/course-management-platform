@@ -2240,6 +2240,19 @@
       "done": "Password updated. Taking you to sign in…",
       "failed": "The password could not be reset.",
       "backToLogin": "Back to sign in"
+    },
+    "pageTitles": {
+      "app": "E-Kurs — Education Technology Management System",
+      "instructors": "Instructors — E-Kurs",
+      "categories": "Categories — E-Kurs",
+      "courses": "Courses — E-Kurs",
+      "community": "Community — E-Kurs",
+      "dashboard": "Home — E-Kurs",
+      "announcements": "Announcements — E-Kurs",
+      "enrollments": "Enrollments — E-Kurs",
+      "messages": "Messages — E-Kurs",
+      "profile": "My profile — E-Kurs",
+      "reports": "Reports — E-Kurs"
     }
   }
 }

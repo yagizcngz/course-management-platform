@@ -46,3 +46,12 @@ test("dialog and sheet close buttons have a translated screen-reader label", () 
     assert.ok(!/>\s*Close\s*</.test(ui) && ui.includes('i18nKey="common.close"'), file);
   }
 });
+
+test("page titles come from the locale files and follow a language switch", () => {
+  assert.deepEqual(
+    offenders(/\btitle:\s*["'`][^"'`]*["'`]/g, /[\\/](ui|stashed|components|lib|demo)[\\/]/),
+    [],
+  );
+  const root = read("routes/__root.tsx");
+  assert.ok(/on\("languageChanged", \w+\)/.test(root) && root.includes("router.invalidate()"));
+});

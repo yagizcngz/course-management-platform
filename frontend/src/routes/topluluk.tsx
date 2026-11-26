@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/topluluk")({
   }),
   head: () => ({
     meta: [
-      { title: "Topluluk — E-Kurs" },
+      { title: i18next.t("pageTitles.community") },
       {
         name: "description",
         content: "E-Kurs topluluğu: konu kanallarında sorular, kaynaklar ve çalışma grupları.",

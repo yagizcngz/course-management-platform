@@ -75,7 +75,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "E-Kurs — Eğitim Teknolojileri Yönetim Sistemi" },
+      { title: i18n.t("pageTitles.app") },
       {
         name: "description",
         content:
@@ -144,6 +144,13 @@ function RootComponent() {
     return () => {
       off = true;
     };
+  }, [router]);
+
+  // page titles come from head(), which only re-runs when the router reloads
+  useEffect(() => {
+    const retitle = () => router.invalidate();
+    i18n.on("languageChanged", retitle);
+    return () => i18n.off("languageChanged", retitle);
   }, [router]);
 
   // motion components follow the in-app setting as well as the OS one

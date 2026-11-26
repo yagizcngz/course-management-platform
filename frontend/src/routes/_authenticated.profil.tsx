@@ -21,7 +21,7 @@ import { BadgeShowcase, useBadges } from "@/components/Badges";
 export const Route = createFileRoute("/_authenticated/profil")({
   head: () => ({
     meta: [
-      { title: "Profilim — E-Kurs" },
+      { title: i18next.t("pageTitles.profile") },
       { name: "description", content: "Kullanıcı profilini görüntüle ve güncelle." },
     ],
   }),

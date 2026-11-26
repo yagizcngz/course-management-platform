@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader, SectionHeader } from "../components/PageHeader";
 import { useState, useEffect } from "react";
@@ -12,7 +13,7 @@ import { growthPercent, thisAndLastMonth } from "@/lib/growth";
 export const Route = createFileRoute("/_authenticated/raporlar")({
   head: () => ({
     meta: [
-      { title: "Raporlar — E-Kurs" },
+      { title: i18next.t("pageTitles.reports") },
       { name: "description", content: "Platformun performans ve gelir raporları." },
     ],
   }),
