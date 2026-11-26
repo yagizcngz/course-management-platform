@@ -48,7 +48,8 @@ function FacultyDirectory() {
   const { t } = useTranslation();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/egitmenler" });
-  const { courses, categories, teachers, teachersLoaded, label } = usePublicCatalog();
+  const { courses, categories, teachers, teachersLoaded, teachersFailed, label } =
+    usePublicCatalog();
   const [selected, setSelected] = useState<LandingCourse | null>(null);
   const [profile, setProfile] = useState<ProfileTarget | null>(null);
   const [query, setQuery] = useState(search.q ?? "");
@@ -150,7 +151,11 @@ function FacultyDirectory() {
 
         {list.length === 0 && (
           <p role="status" className="py-24 text-center text-muted-foreground">
-            {teachersLoaded ? t("faculty.empty") : t("common.loading")}
+            {teachersFailed
+              ? t("common.loadFailed")
+              : teachersLoaded
+                ? t("faculty.empty")
+                : t("common.loading")}
           </p>
         )}
 

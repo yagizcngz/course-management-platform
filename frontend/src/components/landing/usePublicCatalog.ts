@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  API_BASE,
-  fetchCategories,
-  fetchPublicTeachers,
-  type TeacherLiteDto,
-} from "../courseHelpers";
+import { API_BASE, fetchCategories, type TeacherLiteDto } from "../courseHelpers";
 import type { LandingCourse, OutlineLesson } from "./shared";
 
 /** Fetches JSON and returns null on any failure, so one bad endpoint cannot crash the page. */
@@ -31,6 +26,7 @@ export function usePublicCatalog() {
   const [teachers, setTeachers] = useState<TeacherLiteDto[]>([]);
   // an empty list after a failed or empty fetch must read "no instructors", not "loading" forever
   const [teachersLoaded, setTeachersLoaded] = useState(false);
+  const [teachersFailed, setTeachersFailed] = useState(false);
   const [outline, setOutline] = useState<Record<string, OutlineLesson[]>>({});
 
   useEffect(() => {
@@ -39,9 +35,11 @@ export function usePublicCatalog() {
       setCoursesFailed(!Array.isArray(data));
     });
     fetchCategories().then(setCategories);
-    fetchPublicTeachers()
-      .then(setTeachers)
-      .finally(() => setTeachersLoaded(true));
+    getJson<TeacherLiteDto[]>(`${API_BASE}/api/teachers/public`).then((data) => {
+      setTeachers(Array.isArray(data) ? data : []);
+      setTeachersFailed(!Array.isArray(data));
+      setTeachersLoaded(true);
+    });
     getJson<Record<string, OutlineLesson[]>>(`${API_BASE}/api/lessons/outline`).then(
       (data) => data && setOutline(data),
     );
@@ -88,6 +86,7 @@ export function usePublicCatalog() {
     categories,
     teachers,
     teachersLoaded,
+    teachersFailed,
     outline,
     label,
     describe,

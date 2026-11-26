@@ -16,3 +16,12 @@ test("public pages tell a failed course load apart from an empty catalogue", () 
     /p\.coursesFailed\s*\?\s*t\("common\.loadFailed"\)/,
   );
 });
+
+// /egitmenler said "no instructors" while the API was down: the teachers request also failed into []
+test("the instructors page tells a failed load apart from an empty list", () => {
+  assert.match(
+    read("components/landing/usePublicCatalog.ts"),
+    /setTeachersFailed\(!Array\.isArray\(data\)\)/,
+  );
+  assert.match(read("routes/egitmenler.tsx"), /teachersFailed\s*\?\s*t\("common\.loadFailed"\)/);
+});

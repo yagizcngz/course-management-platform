@@ -156,15 +156,6 @@ export const getTeacherBranches = (t: TeacherLiteDto) =>
     .filter(Boolean);
 
 /** Guest-safe teacher list (no e-mail), with each teacher's courses. [] on failure. */
-export const fetchPublicTeachers = async (): Promise<TeacherLiteDto[]> => {
-  try {
-    const res = await fetch(`${API_BASE}/api/teachers/public`);
-    return res.ok ? await res.json() : [];
-  } catch {
-    return [];
-  }
-};
-
 export const getTeacherFullName = (t: TeacherLiteDto) =>
   `${t.firstName || t.FirstName || ""} ${t.lastName || t.LastName || ""}`.trim();
 
