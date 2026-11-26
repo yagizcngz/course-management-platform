@@ -46,10 +46,14 @@ export function useCanvasLoop(draw: (f: FrameInfo) => void) {
       canvas.height = Math.max(1, canvas.clientHeight * dpr);
     };
     const tick = (now: number) => {
+      // off-screen (after the first frames have drawn something): stop; the observer restarts the loop
+      if (!visible && frame > 2) {
+        raf = 0;
+        return;
+      }
       raf = requestAnimationFrame(tick);
       // Theme can change at runtime (dark mode toggle), so re-read colours now and then.
       if (frame++ % 30 === 0) readColors();
-      if (!visible && frame > 2) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       drawRef.current({
         ctx,
@@ -66,7 +70,10 @@ export function useCanvasLoop(draw: (f: FrameInfo) => void) {
     readColors();
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !raf) raf = requestAnimationFrame(tick);
+    });
     io.observe(canvas);
     raf = requestAnimationFrame(tick);
     return () => {
