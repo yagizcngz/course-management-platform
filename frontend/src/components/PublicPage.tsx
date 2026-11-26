@@ -68,7 +68,6 @@ export function GuestCourseModal({
     <CourseDetailModal
       course={course as unknown as CourseData}
       onClose={onClose}
-      canManage={false}
       enrollments={[]}
       teachers={teachers}
       categories={[]}

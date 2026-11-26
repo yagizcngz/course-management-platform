@@ -352,7 +352,6 @@ function HomePage() {
         <CourseDetailModal
           course={selectedCourse}
           onClose={() => setSelectedCourse(null)}
-          canManage={canManage}
           enrollments={dbEnrollments}
           teachers={dbTeachers}
           categories={categories}

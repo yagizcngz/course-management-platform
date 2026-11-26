@@ -64,7 +64,6 @@ import {
 interface CourseDetailModalProps {
   course: CourseData;
   onClose: () => void;
-  canManage: boolean;
   enrollments: EnrollmentDto[];
   teachers: TeacherLiteDto[];
   categories: string[];
@@ -79,7 +78,6 @@ interface CourseDetailModalProps {
 export function CourseDetailModal({
   course,
   onClose,
-  canManage,
   enrollments,
   teachers,
   categories,

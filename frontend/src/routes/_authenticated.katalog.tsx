@@ -665,7 +665,6 @@ function CoursesPage() {
         <CourseDetailModal
           course={selectedCourse}
           onClose={handleCloseDetailModal}
-          canManage={canManage}
           enrollments={dbEnrollments}
           teachers={dbTeachers}
           categories={categories}
