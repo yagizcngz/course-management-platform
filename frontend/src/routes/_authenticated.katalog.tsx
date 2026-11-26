@@ -148,7 +148,7 @@ function CoursesPage() {
     if (localStorage.getItem("jwt_token")) {
       setCurrentUser({ role: getRoleFromToken() || i18next.t("courses.student") });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the language changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch once on mount
   }, []);
 
   // Kurs detay modalında kayıtlı öğrenci sayısını göstermek ve öğretmen seçim
