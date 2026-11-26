@@ -11,7 +11,6 @@ export default defineConfig(({ command, mode }) => ({
   css: { transformer: "lightningcss" },
   resolve: {
     tsconfigPaths: true,
-    alias: { "@": `${process.cwd()}/src` },
     dedupe: ["react", "react-dom", "@tanstack/react-query", "@tanstack/query-core"],
   },
   plugins: [
