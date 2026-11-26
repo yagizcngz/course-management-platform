@@ -103,6 +103,16 @@ namespace EdTechApi.API.Controllers
             {
                 return Conflict("Bu kullanıcıyla zaten bir arkadaşlık isteği var.");
             }
+
+            // A→B ve B→A aynı anda kaydedildiyse iki satır olur; iki istek de aynı kararı versin diye eski satır kalır ve kabul edilir
+            var reverse = await _context.Friendships.FirstOrDefaultAsync(x => x.RequesterId == userId && x.AddresseeId == me);
+            if (reverse != null && reverse.Id < f.Id)
+            {
+                _context.Friendships.Remove(f);
+                reverse.Status = Accepted;
+                await _context.SaveChangesAsync();
+                return Ok(new { status = "friends", friendshipId = reverse.Id });
+            }
             return Ok(new { status = "outgoing", friendshipId = f.Id });
         }
 

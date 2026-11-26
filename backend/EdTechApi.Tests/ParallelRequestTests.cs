@@ -1,3 +1,8 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using EdTechApi.API.Controllers;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -89,6 +94,21 @@ namespace EdTechApi.Tests
 
             Assert.Equal(5, summary.Mine);
             Assert.Equal(1, await _db.CourseRatings.CountAsync());
+        }
+
+        [Fact]
+        public async Task Friend_requests_sent_both_ways_at_once_become_one_friendship()
+        {
+            var other = new User { Username = "o", Role = "User", FirstName = "O", Email = "o@test" };
+            _db.Users.Add(other);
+            _db.SaveChanges();
+            // the other user's request to us is saved between our duplicate check and our insert
+            _race.Next = () => OtherRequestSaves(new Friendship { RequesterId = other.Id, AddresseeId = _userId });
+            var me = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(JwtRegisteredClaimNames.Sub, _userId.ToString()) }, "test"));
+
+            await new FriendsController(_db) { ControllerContext = new() { HttpContext = new DefaultHttpContext { User = me } } }.Send(other.Id);
+
+            Assert.Equal("Accepted", Assert.Single(_db.Friendships.AsNoTracking()).Status);
         }
 
         private WalletService Wallet() => new(_db, new EnrollmentService(_db));
