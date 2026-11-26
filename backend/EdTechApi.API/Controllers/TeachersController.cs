@@ -15,13 +15,11 @@ namespace EdTechApi.API.Controllers
     public class TeachersController : ControllerBase
     {
         private readonly ITeacherService _teacherService;
-        private readonly ICourseService _courseService;
         private readonly AppDbContext _context;
 
-        public TeachersController(ITeacherService teacherService, ICourseService courseService, AppDbContext context)
+        public TeachersController(ITeacherService teacherService, AppDbContext context)
         {
             _teacherService = teacherService;
-            _courseService = courseService;
             _context = context;
         }
 

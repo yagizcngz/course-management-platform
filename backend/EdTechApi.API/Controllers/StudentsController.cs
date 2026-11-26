@@ -121,12 +121,5 @@ namespace EdTechApi.API.Controllers
             await _studentService.DeleteStudentsAsync([.. ids]);
             return Ok();
         }
-
-        // AuthController'da token "sub" claim'ine kullanıcı adını yazıyor. ASP.NET Core JWT
-        // middleware'i bu claim'i genelde ClaimTypes.NameIdentifier'a eşler; her ihtimale karşı
-        // ikisini de ve ham "sub" değerini de kontrol ediyoruz.
-        private string? GetCurrentUsername()
-        {
-            return User.GetUsername();
-        }
-}}
+    }
+}
