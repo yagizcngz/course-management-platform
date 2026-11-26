@@ -73,17 +73,17 @@ function MessagesPage() {
 
   const loadConversations = useCallback(
     () =>
-      api<Conversation[]>("messages/conversations", t("community.loadFailed"))
+      api<Conversation[]>("messages/conversations", i18next.t("community.loadFailed"))
         .then(setConversations)
         .catch((e) => toast.error((e as Error).message)),
-    [t],
+    [],
   );
   const loadFriends = useCallback(
     () =>
-      api<Friends>("friends", t("community.loadFailed"))
+      api<Friends>("friends", i18next.t("community.loadFailed"))
         .then(setFriends)
         .catch((e) => toast.error((e as Error).message)),
-    [t],
+    [],
   );
 
   useEffect(() => {
