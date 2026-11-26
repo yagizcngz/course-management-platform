@@ -2,7 +2,7 @@ import { authHeaders, readError, uploadHeaders } from "@/lib/auth";
 import { EMAIL_PATTERN, initialsOf, formatDate, pillButton } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "../components/PageHeader";
-import { Plus, X, Edit2, Trash2, Camera, Upload, Link2, Search } from "lucide-react";
+import { Plus, X, Edit2, Trash2, Upload, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -461,10 +461,6 @@ function StudentsPage() {
                     t("students.unnamedStudent");
                   const email = s.email || s.Email || "-";
                   const initialsText = s.initials || initialsOf(fullName);
-
-                  const studentFullName = fullName.trim().toLowerCase();
-                  const rawStudentNumber = s.studentNumber || s.StudentNumber || "";
-                  const studentNumber = String(rawStudentNumber).toLowerCase();
 
                   const studentEnrollments = dbEnrollments.filter((e) => {
                     return String(e.studentId || e.StudentId) === String(s.id || s.Id);

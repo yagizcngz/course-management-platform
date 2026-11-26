@@ -102,7 +102,6 @@ function Landing({ variant }: { variant: Variant }) {
   const props: LandingProps = {
     courses,
     coursesFailed,
-    popular: popularList,
     categories,
     teachers,
     stats,

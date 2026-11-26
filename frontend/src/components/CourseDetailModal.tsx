@@ -102,7 +102,6 @@ export function CourseDetailModal({
   // elemanının value'su için). Boş string = "henüz öğretmen seçilmedi".
   const [editTeacherId, setEditTeacherId] = useState("");
   const [editDescription, setEditDescription] = useState("");
-  const [editImageFile, setEditImageFile] = useState<File | null>(null);
   const [editImageUrl, setEditImageUrl] = useState("");
   const [imageMode, setImageMode] = useState<"upload" | "link">("upload");
   const [isUploadingImage, setIsUploadingImage] = useState(false);

@@ -15,7 +15,7 @@ import {
 } from "../courseHelpers";
 import { getToken } from "../../lib/auth";
 import { HeroSearch, ListHeader, ListState, type LandingCourse, type LandingProps } from "./shared";
-import { groupByCategory, price } from "./catalog";
+import { accent, groupByCategory, price } from "./catalog";
 
 const AUTO_TURN_MS = 7000;
 const FACULTY_PREVIEW = 9;
@@ -24,12 +24,6 @@ const CATEGORY_PREVIEW = 8;
 const BOOK_LIMIT = 10;
 // the course whose spread holds the ribbon, kept across visits
 const RIBBON_KEY = "ekurs_book_ribbon_course";
-
-const accent = (text: string) =>
-  text
-    .split(" ")
-    .map((w) => `*${w}`)
-    .join(" ");
 
 /**
  * A — Atelier. The catalogue is a notebook: every spread is a whole course page. The book
@@ -314,7 +308,6 @@ function AtelierHow() {
 }
 
 function AtelierCourses(p: LandingProps) {
-  const { t } = useTranslation();
   return (
     <section id="courses" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 pb-24 sm:px-6">
       <div className="mb-10 border-b border-border pb-6">

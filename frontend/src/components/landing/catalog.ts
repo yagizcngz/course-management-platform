@@ -38,3 +38,10 @@ export function groupByCategory(courses: LandingCourse[], categories: string[]) 
     .map((name) => ({ name, courses: courses.filter((c) => c.category === name) }))
     .filter((g) => g.courses.length > 0);
 }
+
+/** Marks every word of `text` for the headline accent style. */
+export const accent = (text: string) =>
+  text
+    .split(" ")
+    .map((w) => `*${w}`)
+    .join(" ");

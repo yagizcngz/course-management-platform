@@ -1,6 +1,6 @@
 import type { FormEvent, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Search, X } from "lucide-react";
+import { Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TeacherLiteDto } from "../courseHelpers";
 
@@ -43,7 +43,6 @@ export interface LandingProps {
   courses: LandingCourse[] | null;
   /** The courses request failed (shown instead of "no courses"). */
   coursesFailed: boolean;
-  popular: LandingCourse[];
   categories: string[];
   /** Guest-safe teacher profiles, with the courses each one gives. */
   teachers: TeacherLiteDto[];
@@ -127,23 +126,6 @@ export function HeroSearch({
             : t("guest.catalogCount", { count: p.courses.length })}
       </p>
     </div>
-  );
-}
-
-/** Shows the active category filter as a removable token. */
-export function CategoryToken({ p, className }: { p: LandingProps; className: string }) {
-  const { t } = useTranslation();
-  if (!p.category) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => p.setCategory(null)}
-      aria-label={t("guest.removeCategory", { name: p.label("categories", p.category) })}
-      className={`inline-flex items-center gap-2 ${className}`}
-    >
-      {p.label("categories", p.category)}
-      <X aria-hidden="true" className="h-3.5 w-3.5" />
-    </button>
   );
 }
 

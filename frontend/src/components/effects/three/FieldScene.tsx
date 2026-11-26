@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import type * as THREE_NS from "three";
 import { useThreeScene } from "./useThreeScene";
 
 export interface FieldItem {

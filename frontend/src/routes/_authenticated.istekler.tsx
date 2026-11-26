@@ -12,7 +12,7 @@ import { Check, X, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { Trash, Trash2, Edit2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 
 import { API_BASE } from "@/components/courseHelpers";
 import { adminOnly } from "@/hooks/useAdminGuard";

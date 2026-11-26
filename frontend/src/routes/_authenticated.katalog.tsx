@@ -42,7 +42,6 @@ import {
 import {
   authHeaders,
   getRoleFromToken,
-  parseJwt,
   isAdminRole,
   isStudentRole,
   isTeacherRole,

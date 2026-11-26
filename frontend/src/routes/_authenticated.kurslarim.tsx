@@ -12,7 +12,7 @@ import {
 import { toast } from "sonner";
 import { CourseProgressBar, CourseStatusPill } from "@/components/CourseProgressBar";
 import { formatDate } from "@/lib/utils";
-import { authHeaders, readError } from "@/lib/auth";
+import { authHeaders } from "@/lib/auth";
 
 import { API_BASE, courseRelation, courseStatus } from "@/components/courseHelpers";
 import { leaveCourse } from "@/components/useMyCourses";

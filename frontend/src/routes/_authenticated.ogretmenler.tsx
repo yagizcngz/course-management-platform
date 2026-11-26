@@ -2,7 +2,7 @@ import { authHeaders, readError, uploadHeaders } from "@/lib/auth";
 import { EMAIL_PATTERN, initialsOf, formatDate, pillButton } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "../components/PageHeader";
-import { Plus, X, Edit2, Trash2, Upload, Link2, Search } from "lucide-react";
+import { Plus, X, Edit2, Trash2, Upload, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";

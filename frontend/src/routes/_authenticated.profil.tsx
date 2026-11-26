@@ -6,7 +6,6 @@ import { CheckCircle2, Edit2, UploadCloud } from "lucide-react";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
-import type { TFunction } from "i18next";
 import { fetchCategories, type CourseData, type TeacherLiteDto } from "../components/courseHelpers";
 import { toast } from "sonner";
 

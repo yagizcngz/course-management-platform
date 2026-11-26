@@ -1232,7 +1232,6 @@
       "matchCount": "{{count}} kurs eşleşti",
       "noMatch": "Eşleşen kurs yok",
       "catalogCount": "Katalogda {{count}} kurs",
-      "removeCategory": "{{name}} filtresini kaldır",
       "noCourses": "Şu an gösterilecek kurs yok.",
       "peakAria": "{{name}}, {{count}} kurs — bu kategoriye göre filtrele",
       "courseCount": "{{count}} kurs",

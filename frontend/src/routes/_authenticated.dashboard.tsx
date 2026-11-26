@@ -9,21 +9,13 @@ import {
   getCourseEnrollments,
   fetchCategories,
   type CourseData,
-  type EnrollmentDto,
   type TeacherLiteDto,
 } from "../components/courseHelpers";
 import { CourseStatusPill } from "@/components/CourseProgressBar";
 import { toast } from "sonner";
 import { formatTry } from "@/lib/utils";
 
-import {
-  authHeaders,
-  getRoleFromToken,
-  isAdminRole,
-  isTeacherRole,
-  parseJwt,
-  readError,
-} from "@/lib/auth";
+import { authHeaders, getRoleFromToken, isAdminRole, isTeacherRole, parseJwt } from "@/lib/auth";
 import { API_BASE } from "@/components/courseHelpers";
 import { BadgeStrip, useBadges } from "@/components/Badges";
 import { joinCourse, leaveCourse, useMyCourses } from "@/components/useMyCourses";
@@ -36,27 +28,6 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   }),
   component: HomePage,
 });
-
-interface StudentData {
-  id?: string | number;
-  Id?: string | number;
-  name?: string;
-  firstName?: string;
-  FirstName?: string;
-  lastName?: string;
-  LastName?: string;
-  email?: string;
-  Email?: string;
-  studentNumber?: string;
-  StudentNumber?: string;
-  course?: string;
-  Course?: string;
-  date?: string;
-  Date?: string;
-  status?: string;
-  Status?: string;
-  initials?: string;
-}
 
 interface EnrollmentData {
   id?: string | number;
@@ -82,7 +53,6 @@ interface EnrollmentData {
 function HomePage() {
   const { t, i18n } = useTranslation();
   const badges = useBadges();
-  const [dbStudents, setDbStudents] = useState<StudentData[]>([]);
   const [dbTeachers, setDbTeachers] = useState<TeacherLiteDto[]>([]);
   const [dbCourses, setDbCourses] = useState<CourseData[]>([]);
   const [dbEnrollments, setDbEnrollments] = useState<EnrollmentData[]>([]);
@@ -110,18 +80,12 @@ function HomePage() {
       const headers = authHeaders();
 
       const r = getRoleFromToken();
-      const canManage = isTeacherRole(r) || isAdminRole(r);
-      const isStudent = !canManage;
-
       try {
-        const [sRes, cRes, eRes, tRes] = await Promise.all([
-          // Öğrenci listesi yalnızca yönetici/öğretmene açık
-          canManage ? fetch(`${API_BASE}/api/students`, { headers }) : Promise.resolve(null),
+        const [cRes, eRes, tRes] = await Promise.all([
           fetch(`${API_BASE}/api/courses`, { headers }),
           fetch(`${API_BASE}/api/enrollments`, { headers }),
           fetch(`${API_BASE}/api/teachers`, { headers }),
         ]);
-        if (sRes?.ok) setDbStudents(await sRes.json());
         if (cRes.ok) setDbCourses(await cRes.json());
         else toast.error(i18next.t("common.loadFailed"));
         if (eRes.ok) setDbEnrollments(await eRes.json());

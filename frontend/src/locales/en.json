@@ -1307,7 +1307,6 @@
       "noMatch": "No matching courses",
       "catalogCount_one": "{{count}} course in the catalogue",
       "catalogCount_other": "{{count}} courses in the catalogue",
-      "removeCategory": "Remove the {{name}} filter",
       "noCourses": "No courses to show right now.",
       "peakAria": "{{name}}, {{count}} courses — filter by this category",
       "courseCount_one": "{{count}} course",

@@ -330,10 +330,6 @@ function ReportsPage() {
                       const email = s.email || s.Email || "-";
                       const initials = s.initials || fullName.slice(0, 2).toUpperCase();
 
-                      const studentFullName = fullName.trim().toLowerCase();
-                      const rawStudentNumber = s.studentNumber || s.StudentNumber || "";
-                      const studentNumber = String(rawStudentNumber).toLowerCase();
-
                       const studentEnrollments = dbEnrollments.filter((e) => {
                         return String(e.studentId || e.StudentId) === String(s.id || s.Id);
                       });

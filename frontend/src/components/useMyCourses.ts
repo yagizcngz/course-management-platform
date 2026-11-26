@@ -1,6 +1,5 @@
 import i18next from "i18next";
 import { useCallback, useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import { authHeaders, getRoleFromToken, isAdminRole, readError } from "@/lib/auth";
@@ -39,7 +38,6 @@ export const leaveCourse = (courseId: unknown, t: TFunction) => enrollment(cours
  * status (see `courseRelation`); refetches whenever a course is joined, left, bought or refunded.
  */
 export function useMyCourses() {
-  const { t } = useTranslation();
   const [myCourses, setMyCourses] = useState<EnrollmentDto[]>([]);
   const [ownedIds, setOwnedIds] = useState<number[]>([]);
 

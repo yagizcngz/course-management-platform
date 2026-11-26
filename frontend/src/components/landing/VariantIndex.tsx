@@ -6,13 +6,7 @@ import { FieldScene, type FieldRow } from "../effects/three/FieldScene";
 import { CountUp, Reveal, SplitHeadline } from "../motion";
 import { getCourseImage, type CourseData } from "../courseHelpers";
 import { HeroSearch, ListHeader, ListState, type LandingProps } from "./shared";
-import { groupByCategory, price } from "./catalog";
-
-const accent = (text: string) =>
-  text
-    .split(" ")
-    .map((w) => `*${w}`)
-    .join(" ");
+import { accent, groupByCategory, price } from "./catalog";
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
