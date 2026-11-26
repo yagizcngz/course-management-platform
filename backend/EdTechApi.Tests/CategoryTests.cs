@@ -107,5 +107,15 @@ namespace EdTechApi.Tests
             Assert.False(db.Categories.Any(c => c.Name == "Spor"));
             Assert.Equal(BranchOptions.All.Length - 1, db.Categories.Count());
         }
+
+        [Fact]
+        public async Task Names_are_trimmed_and_compared_trimmed()
+        {
+            Assert.IsType<BadRequestObjectResult>(await Categories().CreateCategory(new Category { Name = " fizik " }));
+            Assert.IsType<BadRequestObjectResult>(await Categories().UpdateCategory(_empty.Id, new Category { Id = _empty.Id, Name = " Fizik " }));
+
+            var created = Assert.IsType<CreatedAtActionResult>(await Categories().CreateCategory(new Category { Name = "  Kimya  " }));
+            Assert.Equal("Kimya", ((Category)created.Value!).Name);
+        }
     }
 }

@@ -38,6 +38,7 @@ namespace EdTechApi.API.Controllers
         public async Task<IActionResult> CreateCategory([FromBody] Category request)
         {
             if (string.IsNullOrWhiteSpace(request.Name)) return BadRequest("Kategori adı boş olamaz.");
+            request.Name = request.Name.Trim();
 
             var exists = await _context.Categories.AnyAsync(c => c.Name.ToLower() == request.Name.ToLower());
             if (exists) return BadRequest("Bu kategori adı zaten mevcut.");
@@ -59,12 +60,12 @@ namespace EdTechApi.API.Controllers
             if (category == null) return NotFound("Kategori bulunamadı.");
 
             if (string.IsNullOrWhiteSpace(request.Name)) return BadRequest("Kategori adı boş olamaz.");
+            var newName = request.Name.Trim();
 
-            var exists = await _context.Categories.AnyAsync(c => c.Name.ToLower() == request.Name.ToLower() && c.Id != id);
+            var exists = await _context.Categories.AnyAsync(c => c.Name.ToLower() == newName.ToLower() && c.Id != id);
             if (exists) return BadRequest("Bu kategori adı zaten mevcut.");
 
             var oldName = category.Name;
-            var newName = request.Name.Trim();
             category.Name = newName;
             category.Description = request.Description;
 
