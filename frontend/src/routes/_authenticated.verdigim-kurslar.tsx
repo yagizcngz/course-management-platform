@@ -1,3 +1,4 @@
+import { Modal, ModalTitle } from "@/components/Modal";
 import { authHeaders, readError } from "@/lib/auth";
 import { formatDate, formatTry, pillButton } from "@/lib/utils";
 import { useState, useEffect, useCallback } from "react";
@@ -318,103 +319,93 @@ function TaughtCoursesPage() {
       </div>
 
       {isModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setIsModalOpen(false)}
-        >
-          <div
-            className="bg-card border border-border rounded-xl shadow-lg w-full max-w-md p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-lg font-bold mb-4">{t("courses.newCourse")}</h3>
-            <form onSubmit={handleAddCourse} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  {t("courses.courseName")} *
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={100}
-                  className="w-full border border-border rounded-md px-3 py-2 bg-background focus:ring-2 focus:ring-primary outline-none transition-all"
-                  placeholder={t("courses.courseNamePlaceholder")}
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1 block">{t("courses.category")} *</label>
-                <select
-                  required
-                  className="w-full rounded-md border p-2 text-sm bg-background"
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                >
-                  <option value="" disabled>
-                    {t("courses.selectCategory")}
-                  </option>
-                  {categories.map((b) => (
-                    <option key={b} value={b}>
-                      {i18n.exists(`dynamic.categories.${b}`) ? t(`dynamic.categories.${b}`) : b}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <CourseTaxonomyFields
-                category={newCategory}
-                subCategory={newSubCategory}
-                onSubCategoryChange={setNewSubCategory}
-                level={newLevel}
-                onLevelChange={setNewLevel}
-                extras={newExtras}
-                onExtrasChange={setNewExtras}
-                labelClassName="text-sm font-medium block"
-                selectClassName="w-full rounded-md border p-2 text-sm bg-background"
+        <Modal onClose={() => setIsModalOpen(false)} className="p-6">
+          <ModalTitle className="text-lg font-bold mb-4">{t("courses.newCourse")}</ModalTitle>
+          <form onSubmit={handleAddCourse} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">{t("courses.courseName")} *</label>
+              <input
+                type="text"
+                required
+                maxLength={100}
+                className="w-full border border-border rounded-md px-3 py-2 bg-background focus:ring-2 focus:ring-primary outline-none transition-all"
+                placeholder={t("courses.courseNamePlaceholder")}
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
               />
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium mb-1 block">{t("courses.capacity")}</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="1000"
-                    className="w-full rounded-md border p-2 text-sm bg-background"
-                    value={newCapacity}
-                    onChange={(e) => setNewCapacity(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium mb-1 block">{t("courses.price")}</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    className="w-full rounded-md border p-2 text-sm bg-background"
-                    value={newPrice}
-                    onChange={(e) => setNewPrice(e.target.value)}
-                  />
-                </div>
-              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">{t("courses.category")} *</label>
+              <select
+                required
+                className="w-full rounded-md border p-2 text-sm bg-background"
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+              >
+                <option value="" disabled>
+                  {t("courses.selectCategory")}
+                </option>
+                {categories.map((b) => (
+                  <option key={b} value={b}>
+                    {i18n.exists(`dynamic.categories.${b}`) ? t(`dynamic.categories.${b}`) : b}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <CourseTaxonomyFields
+              category={newCategory}
+              subCategory={newSubCategory}
+              onSubCategoryChange={setNewSubCategory}
+              level={newLevel}
+              onLevelChange={setNewLevel}
+              extras={newExtras}
+              onExtrasChange={setNewExtras}
+              labelClassName="text-sm font-medium block"
+              selectClassName="w-full rounded-md border p-2 text-sm bg-background"
+            />
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-1">{t("courses.description")}</label>
-                <textarea
-                  rows={4}
-                  maxLength={1000}
-                  className="w-full border border-border rounded-md px-3 py-2 bg-background focus:ring-2 focus:ring-primary outline-none transition-all resize-none"
-                  placeholder={t("courses.descriptionPlaceholder")}
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
+                <label className="text-sm font-medium mb-1 block">{t("courses.capacity")}</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="1000"
+                  className="w-full rounded-md border p-2 text-sm bg-background"
+                  value={newCapacity}
+                  onChange={(e) => setNewCapacity(e.target.value)}
                 />
               </div>
-              <div className="flex justify-end gap-3 pt-4 border-t">
-                <Button variant="outline" type="button" onClick={() => setIsModalOpen(false)}>
-                  {t("courses.cancel")}
-                </Button>
-                <Button type="submit">{t("courses.save")}</Button>
+              <div>
+                <label className="text-sm font-medium mb-1 block">{t("courses.price")}</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  className="w-full rounded-md border p-2 text-sm bg-background"
+                  value={newPrice}
+                  onChange={(e) => setNewPrice(e.target.value)}
+                />
               </div>
-            </form>
-          </div>
-        </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">{t("courses.description")}</label>
+              <textarea
+                rows={4}
+                maxLength={1000}
+                className="w-full border border-border rounded-md px-3 py-2 bg-background focus:ring-2 focus:ring-primary outline-none transition-all resize-none"
+                placeholder={t("courses.descriptionPlaceholder")}
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-3 pt-4 border-t">
+              <Button variant="outline" type="button" onClick={() => setIsModalOpen(false)}>
+                {t("courses.cancel")}
+              </Button>
+              <Button type="submit">{t("courses.save")}</Button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {selectedCourse && (

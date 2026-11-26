@@ -1,3 +1,4 @@
+import { Modal, ModalTitle } from "@/components/Modal";
 import { pillButton, chip, formatTry } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "../components/PageHeader";
@@ -676,203 +677,187 @@ function CoursesPage() {
       )}
 
       {isModalOpen && (
-        <div
-          onClick={handleCloseModal}
-          className="fixed inset-0 z-200 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-card border border-border rounded-xl shadow-lg w-full max-w-md p-6 relative animate-in zoom-in-95 duration-200"
+        <Modal onClose={handleCloseModal} className="p-6">
+          <button
+            onClick={handleCloseModal}
+            aria-label={t("common.close")}
+            className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
           >
-            <button
-              onClick={handleCloseModal}
-              aria-label={t("common.close")}
-              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <X className="size-5" />
-            </button>
+            <X className="size-5" />
+          </button>
 
-            <h2 className="text-xl font-bold mb-6 tracking-tight">
-              {t("courses.createCourseTitle")}
-            </h2>
+          <ModalTitle className="text-xl font-bold mb-6 tracking-tight">
+            {t("courses.createCourseTitle")}
+          </ModalTitle>
 
-            <form onSubmit={handleAddCourse} className="space-y-4">
+          <form onSubmit={handleAddCourse} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">{t("courses.courseName")}</label>
+              <input
+                type="text"
+                required
+                className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("courses.courseName")}</label>
+                <label className="text-sm font-medium">{t("courses.category")}</label>
+                <select
+                  required
+                  value={newCategory}
+                  onChange={(e) => {
+                    const category = e.target.value;
+                    setNewCategory(category);
+                    const stillValid = getTeachersInBranch(dbTeachers, category).some(
+                      (t) => String(t.id ?? t.Id) === newTeacherId,
+                    );
+                    if (!stillValid) setNewTeacherId("");
+                  }}
+                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
+                >
+                  <option value="" disabled>
+                    {t("courses.selectCategory")}
+                  </option>
+                  {categories.map((b) => (
+                    <option key={b} value={b}>
+                      {i18n.exists(`dynamic.categories.${b}`) ? t(`dynamic.categories.${b}`) : b}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">{t("courses.instructor")}</label>
+                <select
+                  required
+                  value={newTeacherId}
+                  onChange={(e) => setNewTeacherId(e.target.value)}
+                  disabled={!newCategory}
+                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors disabled:opacity-60"
+                >
+                  <option value="" disabled>
+                    {!newCategory
+                      ? t("courses.selectCategoryFirst")
+                      : t("courses.selectInstructor")}
+                  </option>
+                  {getTeachersInBranch(dbTeachers, newCategory).map((t) => {
+                    const id = t.id ?? t.Id;
+                    return (
+                      <option key={id} value={id}>
+                        {getTeacherFullName(t)}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            </div>
+
+            <CourseTaxonomyFields
+              category={newCategory}
+              subCategory={newSubCategory}
+              onSubCategoryChange={setNewSubCategory}
+              level={newLevel}
+              onLevelChange={setNewLevel}
+              extras={newExtras}
+              onExtrasChange={setNewExtras}
+              selectClassName="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
+            />
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">{t("courses.capacity")}</label>
                 <input
-                  type="text"
+                  type="number"
+                  min="1"
                   required
                   className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
+                  value={newCapacity}
+                  onChange={(e) => setNewCapacity(e.target.value)}
                 />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">{t("courses.category")}</label>
-                  <select
-                    required
-                    value={newCategory}
-                    onChange={(e) => {
-                      const category = e.target.value;
-                      setNewCategory(category);
-                      const stillValid = getTeachersInBranch(dbTeachers, category).some(
-                        (t) => String(t.id ?? t.Id) === newTeacherId,
-                      );
-                      if (!stillValid) setNewTeacherId("");
-                    }}
-                    className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                  >
-                    <option value="" disabled>
-                      {t("courses.selectCategory")}
-                    </option>
-                    {categories.map((b) => (
-                      <option key={b} value={b}>
-                        {i18n.exists(`dynamic.categories.${b}`) ? t(`dynamic.categories.${b}`) : b}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">{t("courses.instructor")}</label>
-                  <select
-                    required
-                    value={newTeacherId}
-                    onChange={(e) => setNewTeacherId(e.target.value)}
-                    disabled={!newCategory}
-                    className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors disabled:opacity-60"
-                  >
-                    <option value="" disabled>
-                      {!newCategory
-                        ? t("courses.selectCategoryFirst")
-                        : t("courses.selectInstructor")}
-                    </option>
-                    {getTeachersInBranch(dbTeachers, newCategory).map((t) => {
-                      const id = t.id ?? t.Id;
-                      return (
-                        <option key={id} value={id}>
-                          {getTeacherFullName(t)}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </div>
-              </div>
-
-              <CourseTaxonomyFields
-                category={newCategory}
-                subCategory={newSubCategory}
-                onSubCategoryChange={setNewSubCategory}
-                level={newLevel}
-                onLevelChange={setNewLevel}
-                extras={newExtras}
-                onExtrasChange={setNewExtras}
-                selectClassName="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-              />
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">{t("courses.capacity")}</label>
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                    value={newCapacity}
-                    onChange={(e) => setNewCapacity(e.target.value)}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">{t("courses.price")}</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    required
-                    className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                    value={newPrice}
-                    onChange={(e) => setNewPrice(e.target.value)}
-                  />
-                </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("courses.description")}</label>
-                <textarea
-                  rows={3}
-                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors resize-none"
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
+                <label className="text-sm font-medium">{t("courses.price")}</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
+                  value={newPrice}
+                  onChange={(e) => setNewPrice(e.target.value)}
                 />
               </div>
+            </div>
 
-              <div className="pt-4 flex gap-3">
-                <button
-                  type="button"
-                  onClick={handleCloseModal}
-                  className="flex-1 py-2.5 px-4 bg-muted text-muted-foreground text-sm font-bold hover:bg-muted/80 rounded-md transition-colors"
-                >
-                  {t("courses.cancel")}
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 py-2.5 px-4 bg-foreground text-background text-sm font-bold hover:opacity-90 rounded-md transition-opacity"
-                >
-                  {t("courses.save")}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">{t("courses.description")}</label>
+              <textarea
+                rows={3}
+                className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors resize-none"
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+              />
+            </div>
+
+            <div className="pt-4 flex gap-3">
+              <button
+                type="button"
+                onClick={handleCloseModal}
+                className="flex-1 py-2.5 px-4 bg-muted text-muted-foreground text-sm font-bold hover:bg-muted/80 rounded-md transition-colors"
+              >
+                {t("courses.cancel")}
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2.5 px-4 bg-foreground text-background text-sm font-bold hover:opacity-90 rounded-md transition-opacity"
+              >
+                {t("courses.save")}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {/* SİLME ONAY MODALI - ÇOKLU SİLME İÇİN GÜNCELLENDİ */}
       {isConfirmOpen && (
-        <div
-          onClick={() => !isDeleting && setIsConfirmOpen(false)}
-          className="fixed inset-0 z-200 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-card border border-border rounded-xl shadow-lg w-full max-w-md p-6 animate-in zoom-in-95 duration-200"
-          >
-            <div className="flex items-start gap-4">
-              <div className="size-10 rounded-full bg-destructive/10 grid place-items-center shrink-0">
-                <Trash2 className="size-5 text-destructive" />
-              </div>
-              <div className="flex-1">
-                <h3 className="font-bold text-lg tracking-tight">
-                  {t("courses.deleteConfirmTitle")}
-                </h3>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {t("courses.deleteConfirmText1")} <strong>{selectedCourseIds.length}</strong>{" "}
-                  {t("courses.deleteConfirmText2")}
-                </p>
-                <p className="text-sm text-muted-foreground mt-3">
-                  {t("courses.deleteConfirmWarning")}
-                </p>
-              </div>
+        <Modal onClose={() => !isDeleting && setIsConfirmOpen(false)} className="p-6">
+          <div className="flex items-start gap-4">
+            <div className="size-10 rounded-full bg-destructive/10 grid place-items-center shrink-0">
+              <Trash2 className="size-5 text-destructive" />
             </div>
-            <div className="flex justify-end gap-2 mt-6">
-              <button
-                onClick={handleConfirmBulkDelete}
-                disabled={isDeleting}
-                className="px-4 py-2 bg-destructive text-white rounded-md text-sm font-bold hover:bg-destructive/90 transition-colors disabled:opacity-60"
-              >
-                {isDeleting ? t("courses.deleting") : t("courses.yes")}
-              </button>
-              <button
-                onClick={() => setIsConfirmOpen(false)}
-                disabled={isDeleting}
-                className="px-4 py-2 text-sm font-semibold border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md transition-colors"
-              >
-                {t("courses.no")}
-              </button>
+            <div className="flex-1">
+              <ModalTitle className="font-bold text-lg tracking-tight">
+                {t("courses.deleteConfirmTitle")}
+              </ModalTitle>
+              <p className="text-sm text-muted-foreground mt-1">
+                {t("courses.deleteConfirmText1")} <strong>{selectedCourseIds.length}</strong>{" "}
+                {t("courses.deleteConfirmText2")}
+              </p>
+              <p className="text-sm text-muted-foreground mt-3">
+                {t("courses.deleteConfirmWarning")}
+              </p>
             </div>
           </div>
-        </div>
+          <div className="flex justify-end gap-2 mt-6">
+            <button
+              onClick={handleConfirmBulkDelete}
+              disabled={isDeleting}
+              className="px-4 py-2 bg-destructive text-white rounded-md text-sm font-bold hover:bg-destructive/90 transition-colors disabled:opacity-60"
+            >
+              {isDeleting ? t("courses.deleting") : t("courses.yes")}
+            </button>
+            <button
+              onClick={() => setIsConfirmOpen(false)}
+              disabled={isDeleting}
+              className="px-4 py-2 text-sm font-semibold border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md transition-colors"
+            >
+              {t("courses.no")}
+            </button>
+          </div>
+        </Modal>
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { Modal, ModalTitle } from "@/components/Modal";
 import { authHeaders, readError } from "@/lib/auth";
 import { deleteEach, formatDate, pillButton } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
@@ -365,141 +366,135 @@ function EnrollmentsPage() {
       </div>
 
       {isModalOpen && (
-        <div
-          onClick={handleCloseModal}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{t("enrollments.createEnrollmentTitle")}</h2>
+        <Modal onClose={handleCloseModal} className="rounded-2xl p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <ModalTitle className="text-lg font-semibold">
+              {t("enrollments.createEnrollmentTitle")}
+            </ModalTitle>
 
+            <button
+              type="button"
+              onClick={handleCloseModal}
+              aria-label={t("common.close")}
+              className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handleEnroll} className="space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium">{t("enrollments.student")}</label>
+
+              <select
+                value={selectedStudent}
+                onChange={(ev) => setSelectedStudent(ev.target.value)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <option value="">{t("enrollments.selectStudent")}</option>
+
+                {students.map((s) => {
+                  const id = pick(s.id, s.Id);
+                  const firstName = pick(s.firstName, s.FirstName) || "";
+                  const lastName = pick(s.lastName, s.LastName) || "";
+                  const studentNumber = pick(s.studentNumber, s.StudentNumber) || "";
+
+                  return (
+                    <option key={id} value={id}>
+                      {firstName} {lastName}
+                      {studentNumber ? ` (${studentNumber})` : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium">{t("enrollments.course")}</label>
+
+              <select
+                value={selectedCourse}
+                onChange={(ev) => setSelectedCourse(ev.target.value)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <option value="">{t("enrollments.selectCourse")}</option>
+
+                {courses.map((c) => {
+                  const id = pick(c.id, c.Id);
+                  const title = pick(c.title, c.Title) || t("enrollments.unnamedCourse");
+
+                  return (
+                    <option key={id} value={id}>
+                      {title !== t("enrollments.unnamedCourse") &&
+                      i18n.exists(`dynamic.courses.${title}`)
+                        ? t(`dynamic.courses.${title}`)
+                        : title}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={handleCloseModal}
-                aria-label={t("common.close")}
-                className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
               >
-                <X className="h-5 w-5" />
+                {t("enrollments.cancel")}
+              </button>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+              >
+                {submitting ? t("enrollments.saving") : t("enrollments.save")}
               </button>
             </div>
-
-            <form onSubmit={handleEnroll} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-medium">{t("enrollments.student")}</label>
-
-                <select
-                  value={selectedStudent}
-                  onChange={(ev) => setSelectedStudent(ev.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                >
-                  <option value="">{t("enrollments.selectStudent")}</option>
-
-                  {students.map((s) => {
-                    const id = pick(s.id, s.Id);
-                    const firstName = pick(s.firstName, s.FirstName) || "";
-                    const lastName = pick(s.lastName, s.LastName) || "";
-                    const studentNumber = pick(s.studentNumber, s.StudentNumber) || "";
-
-                    return (
-                      <option key={id} value={id}>
-                        {firstName} {lastName}
-                        {studentNumber ? ` (${studentNumber})` : ""}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium">{t("enrollments.course")}</label>
-
-                <select
-                  value={selectedCourse}
-                  onChange={(ev) => setSelectedCourse(ev.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                >
-                  <option value="">{t("enrollments.selectCourse")}</option>
-
-                  {courses.map((c) => {
-                    const id = pick(c.id, c.Id);
-                    const title = pick(c.title, c.Title) || t("enrollments.unnamedCourse");
-
-                    return (
-                      <option key={id} value={id}>
-                        {title !== t("enrollments.unnamedCourse") &&
-                        i18n.exists(`dynamic.courses.${title}`)
-                          ? t(`dynamic.courses.${title}`)
-                          : title}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={handleCloseModal}
-                  className="rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
-                >
-                  {t("enrollments.cancel")}
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-                >
-                  {submitting ? t("enrollments.saving") : t("enrollments.save")}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Modal>
       )}
 
       {/* SİLME ONAY MODALI - ÇOKLU SİLME İÇİN GÜNCELLENDİ */}
       {isConfirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="rounded-full bg-destructive/10 p-2 text-destructive">
-                <AlertCircle className="h-6 w-6" />
-              </div>
-
-              <div>
-                <h2 className="text-lg font-semibold">{t("enrollments.deleteConfirmTitle")}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {t("enrollments.deleteConfirmText1")}{" "}
-                  <strong>{selectedEnrollmentIds.length}</strong>{" "}
-                  {t("enrollments.deleteConfirmText2")}
-                </p>
-              </div>
+        <Modal onClose={cancelDeleteEnrollment} className="max-w-sm rounded-2xl p-6">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="rounded-full bg-destructive/10 p-2 text-destructive">
+              <AlertCircle className="h-6 w-6" />
             </div>
 
-            <p className="mb-6 text-sm text-muted-foreground">
-              {t("enrollments.deleteConfirmWarning")}
-            </p>
-
-            <div className="flex justify-end gap-2">
-              <button
-                onClick={confirmDeleteEnrollment}
-                className="px-4 py-2 text-sm font-semibold bg-destructive text-white hover:bg-destructive/90 rounded-md transition-colors"
-              >
-                {t("enrollments.yes")}
-              </button>
-              <button
-                onClick={cancelDeleteEnrollment}
-                className="px-4 py-2 text-sm font-semibold border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md transition-colors"
-              >
-                {t("enrollments.no")}
-              </button>
+            <div>
+              <ModalTitle className="text-lg font-semibold">
+                {t("enrollments.deleteConfirmTitle")}
+              </ModalTitle>
+              <p className="text-sm text-muted-foreground">
+                {t("enrollments.deleteConfirmText1")}{" "}
+                <strong>{selectedEnrollmentIds.length}</strong>{" "}
+                {t("enrollments.deleteConfirmText2")}
+              </p>
             </div>
           </div>
-        </div>
+
+          <p className="mb-6 text-sm text-muted-foreground">
+            {t("enrollments.deleteConfirmWarning")}
+          </p>
+
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={confirmDeleteEnrollment}
+              className="px-4 py-2 text-sm font-semibold bg-destructive text-white hover:bg-destructive/90 rounded-md transition-colors"
+            >
+              {t("enrollments.yes")}
+            </button>
+            <button
+              onClick={cancelDeleteEnrollment}
+              className="px-4 py-2 text-sm font-semibold border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md transition-colors"
+            >
+              {t("enrollments.no")}
+            </button>
+          </div>
+        </Modal>
       )}
     </>
   );

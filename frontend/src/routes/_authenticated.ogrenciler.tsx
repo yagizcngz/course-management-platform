@@ -9,6 +9,8 @@ import { useTranslation } from "react-i18next";
 import { adminOnly } from "../hooks/useAdminGuard";
 
 import { ProfileRecord } from "@/components/ProfileModal";
+import { Modal, ModalTitle } from "@/components/Modal";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { API_BASE } from "@/components/courseHelpers";
 import { matchesSearch } from "@/lib/search";
 export const Route = createFileRoute("/_authenticated/ogrenciler")({
@@ -75,7 +77,6 @@ function StudentsPage() {
   const [newUsername, setNewUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   // ÇOKLU SEÇİM VE DÜZENLEME MODU STATE'LERİ
   const [isEditMode, setIsEditMode] = useState(false);
@@ -188,13 +189,8 @@ function StudentsPage() {
       console.error("Silme hatası:", error);
       showToast(t("students.errors.deleteFailed"), "error");
     }
-    setIsDeleteModalOpen(false);
     // the API deletes all or none; reload either way so the table matches the database
     fetchStudents();
-  };
-
-  const cancelDelete = () => {
-    setIsDeleteModalOpen(false);
   };
 
   const handleAddStudent = async (e: React.FormEvent) => {
@@ -374,10 +370,22 @@ function StudentsPage() {
         action={
           <div className="flex gap-2">
             {isEditMode && selectedStudentIds.length > 0 && (
-              <button onClick={() => setIsDeleteModalOpen(true)} className={pillButton.danger}>
-                <Trash2 className="size-4" />
-                {t("students.deleteSelected", { count: selectedStudentIds.length })}
-              </button>
+              <ConfirmDialog
+                title={t("students.deleteConfirmTitle")}
+                description={
+                  <>
+                    {t("students.deleteConfirmText1")} <strong>{selectedStudentIds.length}</strong>{" "}
+                    {t("students.deleteConfirmText2")} {t("students.deleteConfirmWarning")}
+                  </>
+                }
+                confirmLabel={t("students.yes")}
+                onConfirm={confirmDelete}
+              >
+                <button className={pillButton.danger}>
+                  <Trash2 className="size-4" />
+                  {t("students.deleteSelected", { count: selectedStudentIds.length })}
+                </button>
+              </ConfirmDialog>
             )}
 
             <button onClick={toggleEditMode} className={pillButton.outline}>
@@ -534,289 +542,128 @@ function StudentsPage() {
 
       {/* PROFİL MODALI */}
       {selectedProfileStudent && (
-        <div
-          onClick={() => setSelectedProfileStudent(null)}
-          className="fixed inset-0 z-200 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+        <Modal
+          onClose={() => setSelectedProfileStudent(null)}
+          className="rounded-2xl p-8 flex flex-col items-center"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-card border border-border rounded-2xl shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto p-8 relative flex flex-col items-center animate-in zoom-in-95 duration-200"
+          <button
+            onClick={() => setSelectedProfileStudent(null)}
+            aria-label={t("common.close")}
+            className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
           >
+            <X className="size-5" />
+          </button>
+
+          {!isEditingProfile && (
             <button
-              onClick={() => setSelectedProfileStudent(null)}
-              aria-label={t("common.close")}
-              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
+              onClick={handleStartEditProfile}
+              className="absolute top-4 right-14 flex items-center gap-1.5 text-xs font-bold border border-border rounded-md px-3 py-1.5 hover:bg-foreground/5 transition-colors"
             >
-              <X className="size-5" />
+              <Edit2 className="size-3.5" />
+              {t("students.edit")}
             </button>
+          )}
 
-            {!isEditingProfile && (
-              <button
-                onClick={handleStartEditProfile}
-                className="absolute top-4 right-14 flex items-center gap-1.5 text-xs font-bold border border-border rounded-md px-3 py-1.5 hover:bg-foreground/5 transition-colors"
-              >
-                <Edit2 className="size-3.5" />
-                {t("students.edit")}
-              </button>
-            )}
+          {isEditingProfile ? (
+            <div className="w-full space-y-4">
+              <ModalTitle className="text-lg font-bold text-center mb-2">
+                {t("students.editStudent")}
+              </ModalTitle>
 
-            {isEditingProfile ? (
-              <div className="w-full space-y-4">
-                <h2 className="text-lg font-bold text-center mb-2">{t("students.editStudent")}</h2>
-
-                <div className="flex flex-col items-center gap-3">
-                  {editProfilePictureUrl ? (
-                    <img
-                      src={
-                        editProfilePictureUrl.startsWith("http") ||
-                        editProfilePictureUrl.startsWith("data:")
-                          ? editProfilePictureUrl
-                          : `${API_BASE}${editProfilePictureUrl}`
-                      }
-                      alt={t("common.preview")}
-                      className="size-20 rounded-full object-cover border border-border"
-                    />
-                  ) : (
-                    <div className="size-20 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-2xl font-mono uppercase">
-                      {initialsOf(`${editFirstName || ""} ${editLastName || ""}`) || "?"}
-                    </div>
-                  )}
-
-                  <div className="flex gap-2 w-full">
-                    <button
-                      type="button"
-                      onClick={() => setProfileImageMode("upload")}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-md border transition-colors ${
-                        profileImageMode === "upload"
-                          ? "border-foreground bg-foreground/5"
-                          : "border-border hover:bg-foreground/5"
-                      }`}
-                    >
-                      <Upload className="size-3.5" />
-                      {t("students.uploadFile")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setProfileImageMode("link")}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-md border transition-colors ${
-                        profileImageMode === "link"
-                          ? "border-foreground bg-foreground/5"
-                          : "border-border hover:bg-foreground/5"
-                      }`}
-                    >
-                      <Link2 className="size-3.5" />
-                      {t("students.pasteLink")}
-                    </button>
+              <div className="flex flex-col items-center gap-3">
+                {editProfilePictureUrl ? (
+                  <img
+                    src={
+                      editProfilePictureUrl.startsWith("http") ||
+                      editProfilePictureUrl.startsWith("data:")
+                        ? editProfilePictureUrl
+                        : `${API_BASE}${editProfilePictureUrl}`
+                    }
+                    alt={t("common.preview")}
+                    className="size-20 rounded-full object-cover border border-border"
+                  />
+                ) : (
+                  <div className="size-20 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-2xl font-mono uppercase">
+                    {initialsOf(`${editFirstName || ""} ${editLastName || ""}`) || "?"}
                   </div>
+                )}
 
-                  {profileImageMode === "upload" ? (
-                    <label className="w-full flex items-center justify-center gap-2 py-2 px-3 text-xs font-bold border border-dashed border-border rounded-md cursor-pointer hover:bg-foreground/5 transition-colors">
-                      {isUploadingProfileImage
-                        ? t("students.uploading")
-                        : t("students.chooseFromPc")}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/gif,image/webp"
-                        className="hidden"
-                        disabled={isUploadingProfileImage}
-                        onChange={handleProfileFileChange}
-                      />
-                    </label>
-                  ) : (
-                    <input
-                      type="text"
-                      value={editProfilePictureUrl}
-                      onChange={(e) => setEditProfilePictureUrl(e.target.value)}
-                      placeholder="https://ornek.com/fotograf.jpg"
-                      className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                    />
-                  )}
-
-                  {editProfilePictureUrl && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveProfileImage}
-                      className="text-[11px] font-mono text-muted-foreground hover:text-destructive transition-colors"
-                    >
-                      {t("students.removePhoto")}
-                    </button>
-                  )}
+                <div className="flex gap-2 w-full">
+                  <button
+                    type="button"
+                    onClick={() => setProfileImageMode("upload")}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-md border transition-colors ${
+                      profileImageMode === "upload"
+                        ? "border-foreground bg-foreground/5"
+                        : "border-border hover:bg-foreground/5"
+                    }`}
+                  >
+                    <Upload className="size-3.5" />
+                    {t("students.uploadFile")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProfileImageMode("link")}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-md border transition-colors ${
+                      profileImageMode === "link"
+                        ? "border-foreground bg-foreground/5"
+                        : "border-border hover:bg-foreground/5"
+                    }`}
+                  >
+                    <Link2 className="size-3.5" />
+                    {t("students.pasteLink")}
+                  </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium">{t("students.firstName")}</label>
+                {profileImageMode === "upload" ? (
+                  <label className="w-full flex items-center justify-center gap-2 py-2 px-3 text-xs font-bold border border-dashed border-border rounded-md cursor-pointer hover:bg-foreground/5 transition-colors">
+                    {isUploadingProfileImage ? t("students.uploading") : t("students.chooseFromPc")}
                     <input
-                      type="text"
-                      value={editFirstName}
-                      onChange={(e) => setEditFirstName(e.target.value)}
-                      className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
+                      type="file"
+                      accept="image/jpeg,image/png,image/gif,image/webp"
+                      className="hidden"
+                      disabled={isUploadingProfileImage}
+                      onChange={handleProfileFileChange}
                     />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium">{t("students.lastName")}</label>
-                    <input
-                      type="text"
-                      value={editLastName}
-                      onChange={(e) => setEditLastName(e.target.value)}
-                      className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">{t("students.email")}</label>
+                  </label>
+                ) : (
                   <input
-                    type="email"
-                    value={editEmail}
-                    onChange={(e) => setEditEmail(e.target.value)}
+                    type="text"
+                    value={editProfilePictureUrl}
+                    onChange={(e) => setEditProfilePictureUrl(e.target.value)}
+                    placeholder="https://ornek.com/fotograf.jpg"
                     className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
                   />
-                </div>
+                )}
 
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">{t("students.aboutMe")}</label>
-                  <textarea
-                    rows={3}
-                    value={editAboutMe}
-                    onChange={(e) => setEditAboutMe(e.target.value)}
-                    className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors resize-none"
-                  />
-                </div>
-
-                <div className="flex gap-3 pt-2">
+                {editProfilePictureUrl && (
                   <button
                     type="button"
-                    onClick={handleCancelEditProfile}
-                    disabled={isSavingProfile}
-                    className="flex-1 py-2.5 px-4 bg-muted text-muted-foreground text-sm font-bold hover:bg-muted/80 rounded-md transition-colors disabled:opacity-60"
+                    onClick={handleRemoveProfileImage}
+                    className="text-[11px] font-mono text-muted-foreground hover:text-destructive transition-colors"
                   >
-                    {t("students.cancel")}
+                    {t("students.removePhoto")}
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveStudentEdit}
-                    disabled={isSavingProfile || isUploadingProfileImage}
-                    className="flex-1 py-2.5 px-4 bg-foreground text-background text-sm font-bold hover:opacity-90 rounded-md transition-opacity disabled:opacity-60"
-                  >
-                    {isSavingProfile ? t("students.saving") : t("students.save")}
-                  </button>
-                </div>
+                )}
               </div>
-            ) : (
-              <>
-                <div className="relative mb-4 mt-2">
-                  {selectedProfileStudent.profilePictureUrl ||
-                  selectedProfileStudent.ProfilePictureUrl ? (
-                    <img
-                      src={
-                        selectedProfileStudent.profilePictureUrl ||
-                        selectedProfileStudent.ProfilePictureUrl
-                      }
-                      alt={t("profile.photoAlt")}
-                      className="size-24 rounded-full object-cover shadow-md border border-border"
-                    />
-                  ) : (
-                    <div className="size-24 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-3xl font-mono uppercase shadow-md">
-                      {initialsOf(
-                        selectedProfileStudent.name ||
-                          `${selectedProfileStudent.firstName || selectedProfileStudent.FirstName || ""} ${selectedProfileStudent.lastName || selectedProfileStudent.LastName || ""}`,
-                      )}
-                    </div>
-                  )}
-                </div>
 
-                <h2 className="text-xl font-bold text-foreground mb-1 text-center">
-                  {selectedProfileStudent.name ||
-                    `${selectedProfileStudent.firstName || selectedProfileStudent.FirstName || ""} ${selectedProfileStudent.lastName || selectedProfileStudent.LastName || ""}`.trim() ||
-                    t("students.unnamedStudent")}
-                </h2>
-                <p className="text-[11px] tracking-[0.2em] font-medium uppercase text-muted-foreground mb-8">
-                  {t("students.studentRole")}
-                </p>
-
-                <div className="w-full space-y-6 text-left">
-                  <div>
-                    <h3 className="text-sm font-bold text-foreground/80 mb-2">
-                      {t("students.aboutMe")}
-                    </h3>
-                    <p className="text-sm text-foreground wrap-break-words whitespace-pre-wrap break-all">
-                      {selectedProfileStudent.aboutMe ||
-                        selectedProfileStudent.AboutMe ||
-                        t("students.noBio")}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1 font-mono">
-                      {t("students.studentNo")}{" "}
-                      {selectedProfileStudent.studentNumber ||
-                        selectedProfileStudent.StudentNumber ||
-                        "-"}
-                    </p>
-                  </div>
-
-                  {/* badges, courses in progress and finished: the same record a public profile shows */}
-                  <ProfileRecord
-                    target={{
-                      kind: "student",
-                      id: Number(selectedProfileStudent.id ?? selectedProfileStudent.Id),
-                    }}
-                  />
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* YENİ ÖĞRENCİ EKLEME MODALI */}
-      {isModalOpen && (
-        <div
-          onClick={() => setIsModalOpen(false)}
-          className="fixed inset-0 z-200 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-card border border-border rounded-xl shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto p-6 relative animate-in zoom-in-95 duration-200"
-          >
-            <button
-              onClick={() => setIsModalOpen(false)}
-              aria-label={t("common.close")}
-              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <X className="size-5" />
-            </button>
-
-            <h2 className="text-xl font-bold mb-6 tracking-tight">
-              {t("students.addStudentTitle")}
-            </h2>
-
-            <form onSubmit={handleAddStudent} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium">{t("students.firstName")}</label>
                   <input
                     type="text"
-                    required
-                    onInvalid={(e) =>
-                      (e.target as HTMLInputElement).setCustomValidity(t("validation.required"))
-                    }
-                    onInput={(e) => (e.target as HTMLInputElement).setCustomValidity("")}
+                    value={editFirstName}
+                    onChange={(e) => setEditFirstName(e.target.value)}
                     className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                    value={newFirstName}
-                    onChange={(e) => setNewFirstName(e.target.value)}
                   />
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium">{t("students.lastName")}</label>
                   <input
                     type="text"
-                    required
-                    onInvalid={(e) =>
-                      (e.target as HTMLInputElement).setCustomValidity(t("validation.required"))
-                    }
-                    onInput={(e) => (e.target as HTMLInputElement).setCustomValidity("")}
+                    value={editLastName}
+                    onChange={(e) => setEditLastName(e.target.value)}
                     className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                    value={newLastName}
-                    onChange={(e) => setNewLastName(e.target.value)}
                   />
                 </div>
               </div>
@@ -825,24 +672,123 @@ function StudentsPage() {
                 <label className="text-sm font-medium">{t("students.email")}</label>
                 <input
                   type="email"
-                  required
-                  onInvalid={(e) => {
-                    const input = e.target as HTMLInputElement;
-                    // a malformed address keeps the browser's message plus the title hint
-                    if (input.validity.valueMissing)
-                      input.setCustomValidity(t("validation.required"));
-                  }}
-                  onInput={(e) => (e.target as HTMLInputElement).setCustomValidity("")}
-                  pattern={EMAIL_PATTERN}
-                  title={t("students.emailTitle")}
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
                   className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("students.usernameLabel")}</label>
+                <label className="text-sm font-medium">{t("students.aboutMe")}</label>
+                <textarea
+                  rows={3}
+                  value={editAboutMe}
+                  onChange={(e) => setEditAboutMe(e.target.value)}
+                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors resize-none"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={handleCancelEditProfile}
+                  disabled={isSavingProfile}
+                  className="flex-1 py-2.5 px-4 bg-muted text-muted-foreground text-sm font-bold hover:bg-muted/80 rounded-md transition-colors disabled:opacity-60"
+                >
+                  {t("students.cancel")}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveStudentEdit}
+                  disabled={isSavingProfile || isUploadingProfileImage}
+                  className="flex-1 py-2.5 px-4 bg-foreground text-background text-sm font-bold hover:opacity-90 rounded-md transition-opacity disabled:opacity-60"
+                >
+                  {isSavingProfile ? t("students.saving") : t("students.save")}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="relative mb-4 mt-2">
+                {selectedProfileStudent.profilePictureUrl ||
+                selectedProfileStudent.ProfilePictureUrl ? (
+                  <img
+                    src={
+                      selectedProfileStudent.profilePictureUrl ||
+                      selectedProfileStudent.ProfilePictureUrl
+                    }
+                    alt={t("profile.photoAlt")}
+                    className="size-24 rounded-full object-cover shadow-md border border-border"
+                  />
+                ) : (
+                  <div className="size-24 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-3xl font-mono uppercase shadow-md">
+                    {initialsOf(
+                      selectedProfileStudent.name ||
+                        `${selectedProfileStudent.firstName || selectedProfileStudent.FirstName || ""} ${selectedProfileStudent.lastName || selectedProfileStudent.LastName || ""}`,
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <ModalTitle className="text-xl font-bold text-foreground mb-1 text-center">
+                {selectedProfileStudent.name ||
+                  `${selectedProfileStudent.firstName || selectedProfileStudent.FirstName || ""} ${selectedProfileStudent.lastName || selectedProfileStudent.LastName || ""}`.trim() ||
+                  t("students.unnamedStudent")}
+              </ModalTitle>
+              <p className="text-[11px] tracking-[0.2em] font-medium uppercase text-muted-foreground mb-8">
+                {t("students.studentRole")}
+              </p>
+
+              <div className="w-full space-y-6 text-left">
+                <div>
+                  <h3 className="text-sm font-bold text-foreground/80 mb-2">
+                    {t("students.aboutMe")}
+                  </h3>
+                  <p className="text-sm text-foreground wrap-break-words whitespace-pre-wrap break-all">
+                    {selectedProfileStudent.aboutMe ||
+                      selectedProfileStudent.AboutMe ||
+                      t("students.noBio")}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1 font-mono">
+                    {t("students.studentNo")}{" "}
+                    {selectedProfileStudent.studentNumber ||
+                      selectedProfileStudent.StudentNumber ||
+                      "-"}
+                  </p>
+                </div>
+
+                {/* badges, courses in progress and finished: the same record a public profile shows */}
+                <ProfileRecord
+                  target={{
+                    kind: "student",
+                    id: Number(selectedProfileStudent.id ?? selectedProfileStudent.Id),
+                  }}
+                />
+              </div>
+            </>
+          )}
+        </Modal>
+      )}
+
+      {/* YENİ ÖĞRENCİ EKLEME MODALI */}
+      {isModalOpen && (
+        <Modal onClose={() => setIsModalOpen(false)} className="p-6">
+          <button
+            onClick={() => setIsModalOpen(false)}
+            aria-label={t("common.close")}
+            className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <X className="size-5" />
+          </button>
+
+          <ModalTitle className="text-xl font-bold mb-6 tracking-tight">
+            {t("students.addStudentTitle")}
+          </ModalTitle>
+
+          <form onSubmit={handleAddStudent} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">{t("students.firstName")}</label>
                 <input
                   type="text"
                   required
@@ -851,83 +797,95 @@ function StudentsPage() {
                   }
                   onInput={(e) => (e.target as HTMLInputElement).setCustomValidity("")}
                   className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                  value={newUsername}
-                  onChange={(e) => setNewUsername(e.target.value)}
+                  value={newFirstName}
+                  onChange={(e) => setNewFirstName(e.target.value)}
                 />
               </div>
-
               <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("students.password")}</label>
+                <label className="text-sm font-medium">{t("students.lastName")}</label>
                 <input
-                  type="password"
+                  type="text"
                   required
                   onInvalid={(e) =>
                     (e.target as HTMLInputElement).setCustomValidity(t("validation.required"))
                   }
                   onInput={(e) => (e.target as HTMLInputElement).setCustomValidity("")}
                   className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
+                  value={newLastName}
+                  onChange={(e) => setNewLastName(e.target.value)}
                 />
               </div>
-
-              <div className="pt-4 flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  disabled={isSubmitting}
-                  className="flex-1 py-2.5 px-4 bg-muted text-muted-foreground text-sm font-bold hover:bg-muted/80 rounded-md transition-colors disabled:opacity-50"
-                >
-                  {t("students.cancel")}
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 py-2.5 px-4 bg-foreground text-background text-sm font-bold hover:opacity-90 rounded-md transition-opacity disabled:opacity-50"
-                >
-                  {isSubmitting ? t("students.saving") : t("students.save")}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* SİLME ONAY MODALI */}
-      {isDeleteModalOpen && (
-        <div className="fixed inset-0 z-200 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-card border border-border rounded-xl shadow-lg w-full max-w-md p-6 animate-in zoom-in-95 duration-200">
-            <div className="flex items-start gap-4">
-              <div className="size-10 shrink-0 rounded-full bg-destructive/10 flex items-center justify-center text-destructive">
-                <Trash2 className="size-5" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-bold mb-1">{t("students.deleteConfirmTitle")}</h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  {t("students.deleteConfirmText1")} <strong>{selectedStudentIds.length}</strong>{" "}
-                  {t("students.deleteConfirmText2")}
-                </p>
-                <p className="text-sm text-muted-foreground mb-6">
-                  {t("students.deleteConfirmWarning")}
-                </p>
-                <div className="flex justify-end gap-3">
-                  <button
-                    onClick={confirmDelete}
-                    className="px-4 py-2 text-sm font-semibold bg-destructive text-white hover:bg-destructive/90 rounded-md transition-colors"
-                  >
-                    {t("students.yes")}
-                  </button>
-                  <button
-                    onClick={cancelDelete}
-                    className="px-4 py-2 text-sm font-semibold border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md transition-colors"
-                  >
-                    {t("students.no")}
-                  </button>
-                </div>
-              </div>
             </div>
-          </div>
-        </div>
+
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">{t("students.email")}</label>
+              <input
+                type="email"
+                required
+                onInvalid={(e) => {
+                  const input = e.target as HTMLInputElement;
+                  // a malformed address keeps the browser's message plus the title hint
+                  if (input.validity.valueMissing)
+                    input.setCustomValidity(t("validation.required"));
+                }}
+                onInput={(e) => (e.target as HTMLInputElement).setCustomValidity("")}
+                pattern={EMAIL_PATTERN}
+                title={t("students.emailTitle")}
+                className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">{t("students.usernameLabel")}</label>
+              <input
+                type="text"
+                required
+                onInvalid={(e) =>
+                  (e.target as HTMLInputElement).setCustomValidity(t("validation.required"))
+                }
+                onInput={(e) => (e.target as HTMLInputElement).setCustomValidity("")}
+                className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
+                value={newUsername}
+                onChange={(e) => setNewUsername(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">{t("students.password")}</label>
+              <input
+                type="password"
+                required
+                onInvalid={(e) =>
+                  (e.target as HTMLInputElement).setCustomValidity(t("validation.required"))
+                }
+                onInput={(e) => (e.target as HTMLInputElement).setCustomValidity("")}
+                className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+
+            <div className="pt-4 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                disabled={isSubmitting}
+                className="flex-1 py-2.5 px-4 bg-muted text-muted-foreground text-sm font-bold hover:bg-muted/80 rounded-md transition-colors disabled:opacity-50"
+              >
+                {t("students.cancel")}
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex-1 py-2.5 px-4 bg-foreground text-background text-sm font-bold hover:opacity-90 rounded-md transition-opacity disabled:opacity-50"
+              >
+                {isSubmitting ? t("students.saving") : t("students.save")}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </>
   );

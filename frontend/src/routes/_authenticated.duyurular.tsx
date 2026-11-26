@@ -1,3 +1,4 @@
+import { Modal, ModalTitle } from "@/components/Modal";
 import { readError } from "@/lib/auth";
 import { pillButton } from "@/lib/utils";
 import { formatDate } from "@/lib/utils";
@@ -179,52 +180,44 @@ function AnnouncementsPage() {
       </div>
 
       {isModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
-          onClick={() => setIsModalOpen(false)}
-        >
-          <div
-            className="bg-card border border-border rounded-xl shadow-lg w-full max-w-lg p-6 relative animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-xl font-bold mb-6">
-              {t("dashboard.newAnnouncement", "Yeni Duyuru Oluştur")}
-            </h3>
-            <form onSubmit={handleAddAnnouncement} className="space-y-5">
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">
-                  {t("dashboard.announcementTitle", "Başlık")} *
-                </label>
-                <input
-                  required
-                  type="text"
-                  maxLength={150}
-                  className="w-full rounded-md border border-border px-3 py-2.5 text-sm bg-background focus:ring-2 focus:ring-primary outline-none transition-all"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">
-                  {t("dashboard.announcementContent", "İçerik")} *
-                </label>
-                <textarea
-                  required
-                  maxLength={1000}
-                  className="w-full rounded-md border border-border px-3 py-2.5 text-sm h-32 resize-none bg-background focus:ring-2 focus:ring-primary outline-none transition-all"
-                  value={newContent}
-                  onChange={(e) => setNewContent(e.target.value)}
-                />
-              </div>
-              <div className="flex justify-end gap-3 pt-4 border-t">
-                <Button variant="outline" type="button" onClick={() => setIsModalOpen(false)}>
-                  İptal
-                </Button>
-                <Button type="submit">{t("dashboard.create", "Oluştur")}</Button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <Modal onClose={() => setIsModalOpen(false)} className="max-w-lg p-6">
+          <ModalTitle className="text-xl font-bold mb-6">
+            {t("dashboard.newAnnouncement", "Yeni Duyuru Oluştur")}
+          </ModalTitle>
+          <form onSubmit={handleAddAnnouncement} className="space-y-5">
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">
+                {t("dashboard.announcementTitle", "Başlık")} *
+              </label>
+              <input
+                required
+                type="text"
+                maxLength={150}
+                className="w-full rounded-md border border-border px-3 py-2.5 text-sm bg-background focus:ring-2 focus:ring-primary outline-none transition-all"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">
+                {t("dashboard.announcementContent", "İçerik")} *
+              </label>
+              <textarea
+                required
+                maxLength={1000}
+                className="w-full rounded-md border border-border px-3 py-2.5 text-sm h-32 resize-none bg-background focus:ring-2 focus:ring-primary outline-none transition-all"
+                value={newContent}
+                onChange={(e) => setNewContent(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-3 pt-4 border-t">
+              <Button variant="outline" type="button" onClick={() => setIsModalOpen(false)}>
+                İptal
+              </Button>
+              <Button type="submit">{t("dashboard.create", "Oluştur")}</Button>
+            </div>
+          </form>
+        </Modal>
       )}
     </>
   );
