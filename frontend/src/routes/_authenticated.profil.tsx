@@ -1,3 +1,4 @@
+import { roleLabel } from "@/lib/community";
 import { BranchRequestPanel } from "@/components/BranchRequestPanel";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader, SectionHeader } from "../components/PageHeader";
@@ -56,14 +57,6 @@ interface ProfileDto {
   branch?: string;
   Branch?: string;
 }
-
-const translateRole = (role: string, t: TFunction) => {
-  const r = String(role).toLowerCase();
-  if (r === "user") return t("profile.roles.student");
-  if (r === "teacher") return t("profile.roles.teacher");
-  if (r === "admin") return t("profile.roles.admin");
-  return String(role).toUpperCase();
-};
 
 function ProfilePage() {
   const { t, i18n } = useTranslation();
@@ -392,7 +385,7 @@ function ProfilePage() {
                   {name || t("profile.defaultUser")}
                 </h2>
                 <p className="text-sm text-muted-foreground uppercase tracking-[0.2em]">
-                  {translateRole(role, t)}
+                  {roleLabel(role, t)}
                 </p>
               </div>
             </div>

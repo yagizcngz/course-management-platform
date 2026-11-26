@@ -1,3 +1,4 @@
+import { roleLabel } from "@/lib/community";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -40,14 +41,6 @@ import {
 } from "@/lib/auth";
 import { formatTry, initialsOf } from "@/lib/utils";
 import { API_BASE } from "@/components/courseHelpers";
-const translateRole = (role: string, t: TFunction) => {
-  const r = String(role).toLowerCase();
-  if (r === "user" || r === "student") return t("profile.roles.student");
-  if (r === "teacher") return t("profile.roles.teacher");
-  if (r === "admin") return t("profile.roles.admin");
-  return role;
-};
-
 interface ProfileMeDto {
   profilePictureUrl?: string;
   ProfilePictureUrl?: string;
@@ -156,7 +149,7 @@ export function AppSidebar() {
         const rawRole = getRoleFromToken(token);
 
         currentRawRole = rawRole || "user";
-        currentRole = translateRole(rawRole || "user", t);
+        currentRole = roleLabel(rawRole || "user", t);
 
         if (!storedUsername) {
           currentName = payload.name || payload.unique_name || payload.username || currentName;
@@ -425,7 +418,7 @@ export function AppSidebar() {
               <div className="flex-1 text-left overflow-hidden">
                 <p className="text-sm font-medium truncate">{currentUser.name}</p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {translateRole(currentUser.rawRole || "user", t)}
+                  {roleLabel(currentUser.rawRole || "user", t)}
                   {showBalance && balance !== null && (
                     <span className="tabular-nums"> · {formatTry(balance)}</span>
                   )}
