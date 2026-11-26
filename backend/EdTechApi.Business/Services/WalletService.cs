@@ -68,6 +68,9 @@ namespace EdTechApi.Business.Services
                 ?? throw new ArgumentException("Kurs bulunamadı.");
             if (course.Price <= 0)
                 throw new ArgumentException("Bu kurs ücretsiz; doğrudan katılabilirsiniz.");
+            // the soft-delete filter leaves Teacher null: nobody would receive the teacher's share
+            if (course.TeacherId != null && course.Teacher == null)
+                throw new ArgumentException("Bu kursun eğitmeni artık platformda değil; kurs satın alınamaz.");
             if (course.Teacher?.UserId == buyer.Id)
                 throw new ArgumentException("Kendi kursunuzu satın alamazsınız.");
             // satın alınmış veya bitirilmiş kurs tekrar satın alınmaz; ücretsiz yeniden katılım açık

@@ -133,6 +133,7 @@ const RULES: Rule[] = [
   [/Kurs kapasitesi tamamen dolu/i, "courseFull"],
   [/Kendi kursunuza katılamazsınız/i, "ownCourseJoin"],
   [/Kendi kursunuzu satın alamazsınız/i, "ownCoursePurchase"],
+  [/eğitmeni artık platformda değil/i, "teacherGonePurchase"],
   [/Bu kurs ücretli/i, "paidCourse"],
   [/Bu kurs ücretsiz/i, "freeCourse"],
   [/Bu kursa zaten sahipsiniz/i, "alreadyPurchased"],

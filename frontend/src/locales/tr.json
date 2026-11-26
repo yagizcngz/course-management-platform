@@ -1134,6 +1134,7 @@
       "courseFull": "Kurs kapasitesi tamamen dolu.",
       "ownCourseJoin": "Kendi kursunuza katılamazsınız.",
       "ownCoursePurchase": "Kendi kursunuzu satın alamazsınız.",
+      "teacherGonePurchase": "Bu kursun eğitmeni artık platformda değil; kurs satın alınamaz.",
       "paidCourse": "Bu kurs ücretli. Lütfen satın alın.",
       "freeCourse": "Bu kurs ücretsiz; doğrudan katılabilirsiniz.",
       "alreadyPurchased": "Bu kursa zaten sahipsiniz. Kurs sayfasından ücretsiz olarak tekrar katılabilirsiniz.",

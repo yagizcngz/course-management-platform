@@ -167,6 +167,19 @@ namespace EdTechApi.Tests
         }
 
         [Fact]
+        public async Task A_course_whose_teacher_was_deleted_cannot_be_bought()
+        {
+            await _wallet.TopUpAsync(_studentUser.Id, 100m);
+            await _db.Teachers.ExecuteUpdateAsync(s => s.SetProperty(t => t.IsDeleted, true));
+            _db.ChangeTracker.Clear();
+
+            var refused = await Assert.ThrowsAsync<ArgumentException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
+            Assert.Contains("eğitmeni artık platformda değil", refused.Message);
+            Assert.Equal(100m, BalanceOf(_studentUser));
+            Assert.False(IsEnrolled());
+        }
+
+        [Fact]
         public async Task Teacher_cannot_buy_own_course()
         {
             await _wallet.TopUpAsync(_teacherUser.Id, 100m);
