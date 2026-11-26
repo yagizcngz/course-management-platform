@@ -68,9 +68,6 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  // 2. GÜVENLİK KALKANI — sadece tarayıcıda çalışır (SSR sırasında localStorage yok,
-  // bu yüzden sayfa yenilenince kullanıcı yanlışlıkla /login'e atılıyordu).
-
   head: () => ({
     meta: [
       { charSet: "utf-8" },

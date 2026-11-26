@@ -87,7 +87,6 @@ function ProfilePage() {
           payload.unique_name ||
           payload.username;
 
-        // YENİ KOD BURADA OLMALI (payload tanımlandıktan sonra)
         const tokenRole = getRoleFromToken() || "user";
 
         if (tokenName) {
