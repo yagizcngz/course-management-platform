@@ -126,9 +126,8 @@ function SettingsPage() {
 
   const fetchSettings = async () => {
     try {
-      const token = localStorage.getItem("jwt_token");
       const res = await fetch(`${API_BASE}/api/systemsettings`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: authHeaders(),
       });
       if (res.ok) setSettings(await res.json());
     } catch (err) {
@@ -138,9 +137,8 @@ function SettingsPage() {
 
   const fetchCategoriesList = async () => {
     try {
-      const token = localStorage.getItem("jwt_token");
       const res = await fetch(`${API_BASE}/api/categories`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: authHeaders(),
       });
       if (res.ok) setCategories(await res.json());
     } catch (err) {
@@ -150,9 +148,8 @@ function SettingsPage() {
 
   const fetchProfile = async () => {
     try {
-      const token = localStorage.getItem("jwt_token");
       const res = await fetch(`${API_BASE}/api/profile/me`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: authHeaders(),
       });
       if (res.ok) {
         const data = await res.json();
@@ -179,13 +176,9 @@ function SettingsPage() {
     e.preventDefault();
     setIsSaving(true);
     try {
-      const token = localStorage.getItem("jwt_token");
       const res = await fetch(`${API_BASE}/api/profile/change-password`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: authHeaders(),
         body: JSON.stringify({ currentPassword, newPassword }),
       });
       if (res.ok) {
@@ -244,13 +237,9 @@ function SettingsPage() {
     e.preventDefault();
     setIsSaving(true);
     try {
-      const token = localStorage.getItem("jwt_token");
       const res = await fetch(`${API_BASE}/api/profile/change-username`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: authHeaders(),
         body: JSON.stringify({ newUsername: username }),
       });
       if (res.ok) {

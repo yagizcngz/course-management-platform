@@ -92,7 +92,7 @@ function TaughtCoursesPage() {
         setRequests(await rRes.json());
       }
 
-      const cats = await fetchCategories(token);
+      const cats = await fetchCategories();
       setCategories(cats);
     } catch (error) {
       console.error(error);

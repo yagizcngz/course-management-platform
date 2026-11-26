@@ -127,7 +127,7 @@ function HomePage() {
         if (eRes.ok) setDbEnrollments(await eRes.json());
         if (tRes.ok) setDbTeachers(await tRes.json());
 
-        const cats = await fetchCategories(token || undefined);
+        const cats = await fetchCategories();
         setCategories(cats);
 
         // admins see neither section, and these endpoints are participant-only

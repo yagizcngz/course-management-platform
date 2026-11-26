@@ -16,6 +16,7 @@ import {
   isTeacherRole as isTeacherRoleName,
   parseJwt,
   readError,
+  uploadHeaders,
 } from "@/lib/auth";
 import { API_BASE } from "@/components/courseHelpers";
 import { BadgeShowcase, useBadges } from "@/components/Badges";
@@ -78,8 +79,7 @@ function ProfilePage() {
 
   useEffect(() => {
     const fetchCats = async () => {
-      const token = localStorage.getItem("jwt_token");
-      const cats = await fetchCategories(token || undefined);
+      const cats = await fetchCategories();
       setCategories(cats);
     };
     fetchCats();
@@ -271,14 +271,13 @@ function ProfilePage() {
     if (!file) return;
     setPhotoFileName(file.name);
 
-    const token = localStorage.getItem("jwt_token");
     const formData = new FormData();
     formData.append("file", file);
 
     try {
       const res = await fetch(`${API_BASE}/api/uploads/profile-picture`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: uploadHeaders(),
         body: formData,
       });
 

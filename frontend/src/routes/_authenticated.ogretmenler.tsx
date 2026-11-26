@@ -1,4 +1,4 @@
-import { authHeaders, readError } from "@/lib/auth";
+import { authHeaders, readError, uploadHeaders } from "@/lib/auth";
 import { EMAIL_PATTERN, initialsOf, formatDate, pillButton } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "../components/PageHeader";
@@ -127,8 +127,7 @@ function TeachersPage() {
 
     const fetchCats = async () => {
       try {
-        const token = localStorage.getItem("jwt_token");
-        const cats = await fetchCategories(token || undefined);
+        const cats = await fetchCategories();
         setCategories(cats);
       } catch (error) {
         console.error("Kategoriler yüklenirken hata:", error);
@@ -293,13 +292,12 @@ function TeachersPage() {
 
     setIsUploadingProfileImage(true);
     try {
-      const token = localStorage.getItem("jwt_token");
       const formData = new FormData();
       formData.append("file", file);
 
       const response = await fetch(`${API_BASE}/api/uploads/profile-picture`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: uploadHeaders(),
         body: formData,
       });
 

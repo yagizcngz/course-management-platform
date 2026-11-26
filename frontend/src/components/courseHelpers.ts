@@ -28,12 +28,10 @@ export const fetchSubCategories = async (): Promise<Record<string, string[]>> =>
   }
 };
 
-export const fetchCategories = async (token?: string): Promise<string[]> => {
+// public endpoint: no token needed
+export const fetchCategories = async (): Promise<string[]> => {
   try {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-
-    const res = await fetch(`${API_BASE}/api/categories`, { headers });
+    const res = await fetch(`${API_BASE}/api/categories`);
     if (!res.ok) return [];
     const data: CategoryDto[] = await res.json();
     return data.map((c) => c.name || c.Name || "");

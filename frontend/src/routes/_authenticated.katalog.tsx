@@ -155,7 +155,6 @@ function CoursesPage() {
   // Kurs detay modalında kayıtlı öğrenci sayısını göstermek ve öğretmen seçim
   // dropdown'ını / eğitmen profilini doldurmak için gerekli listeler.
   useEffect(() => {
-    const token = localStorage.getItem("jwt_token");
     const headers = authHeaders();
 
     const fetchEnrollments = async () => {
@@ -188,7 +187,7 @@ function CoursesPage() {
     };
 
     const fetchCats = async () => {
-      const cats = await fetchCategories(token || undefined);
+      const cats = await fetchCategories();
       setCategories(cats);
     };
 

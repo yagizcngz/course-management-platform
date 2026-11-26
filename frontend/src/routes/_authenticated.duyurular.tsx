@@ -1,6 +1,5 @@
 import i18next from "i18next";
 import { Modal, ModalTitle } from "@/components/Modal";
-import { readError } from "@/lib/auth";
 import { pillButton } from "@/lib/utils";
 import { formatDate } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
@@ -11,7 +10,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageHeader";
 
-import { parseJwt, isAdminRole, authHeaders } from "@/lib/auth";
+import { authHeaders, isAdminRole, parseJwt, readError } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { API_BASE } from "@/components/courseHelpers";
 interface AnnouncementData {
@@ -43,8 +42,7 @@ function AnnouncementsPage() {
   const [newContent, setNewContent] = useState("");
 
   const fetchAnnouncements = async () => {
-    const token = localStorage.getItem("jwt_token");
-    const headers = { Authorization: `Bearer ${token}` };
+    const headers = authHeaders();
     try {
       const res = await fetch(`${API_BASE}/api/announcements`, { headers });
       if (res.ok) {
@@ -80,13 +78,9 @@ function AnnouncementsPage() {
     }
 
     try {
-      const token = localStorage.getItem("jwt_token");
       const res = await fetch(`${API_BASE}/api/announcements`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+        headers: authHeaders(),
         body: JSON.stringify({ Title: newTitle, Content: newContent }),
       });
 

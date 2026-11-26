@@ -38,6 +38,7 @@ import {
   isTeacherRole as isTeacher,
   parseJwt,
   readError,
+  uploadHeaders,
 } from "@/lib/auth";
 
 type SyllabusLesson = { id: number; title: string; description?: string | null; order: number };
@@ -331,11 +332,9 @@ export function CourseDetailModal({
       const formData = new FormData();
       formData.append("file", file);
 
-      // without Content-Type, so the browser sets the multipart boundary
-      const { Authorization } = authHeaders();
       const response = await fetch(`${API_BASE}/api/uploads/course-image`, {
         method: "POST",
-        headers: Authorization ? { Authorization } : {},
+        headers: uploadHeaders(),
         body: formData,
       });
 

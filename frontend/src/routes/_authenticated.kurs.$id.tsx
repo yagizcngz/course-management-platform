@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { API_BASE, refundNote, type ActivePurchase } from "@/components/courseHelpers";
 import { CourseProgressBar } from "@/components/CourseProgressBar";
-import { authHeaders, getToken, parseJwt, readError } from "@/lib/auth";
+import { authHeaders, getToken, parseJwt, readError, uploadHeaders } from "@/lib/auth";
 import { TrackedVideo } from "@/components/TrackedVideo";
 import { REQUIRED_SHARE, watchedSeconds, watchedShare, type WatchState } from "@/lib/watchProgress";
 import { formatDate, formatTry } from "@/lib/utils";
@@ -545,7 +545,7 @@ function LessonEditor({
         form.append("file", file);
         const up = await fetch(`${API_BASE}/api/uploads/video`, {
           method: "POST",
-          headers: { Authorization: `Bearer ${getToken()}` },
+          headers: uploadHeaders(),
           body: form,
         });
         if (!up.ok) throw new Error(await readError(up, t("lessons.uploadFailed")));

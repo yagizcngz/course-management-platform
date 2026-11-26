@@ -12,12 +12,16 @@ export const getToken = () =>
 export const clearSession = () =>
   ["jwt_token", "username", "user_profile"].forEach((key) => localStorage.removeItem(key));
 
-export const authHeaders = (): Record<string, string> => {
+/** Only the token, for FormData uploads (the browser sets their Content-Type). */
+export const uploadHeaders = (): Record<string, string> => {
   const token = getToken();
-  return token
-    ? { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }
-    : { "Content-Type": "application/json" };
+  return token ? { Authorization: `Bearer ${token}` } : {};
 };
+
+export const authHeaders = (): Record<string, string> => ({
+  ...uploadHeaders(),
+  "Content-Type": "application/json",
+});
 
 // Backend hata gövdesi düz metin, { error } / { message } ya da doğrulama hatası ({ errors: { Alan: [..] } })
 // olabilir; mesaj arayüz diline çevrilir
