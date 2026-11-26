@@ -2032,6 +2032,8 @@
       "lockedBody": "Reading is open to everyone. Sign in or create a free account to start threads, reply, like posts and add friends.",
       "loadFailed": "Could not load the discussion.",
       "postFailed": "Could not post your message.",
+      "likeFailed": "Could not like the post.",
+      "deleteFailed": "Could not delete the post.",
       "newThread": "New thread",
       "threadTitle": "Thread title",
       "message": "Message",

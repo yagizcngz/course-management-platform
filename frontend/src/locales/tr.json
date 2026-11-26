@@ -1932,6 +1932,8 @@
       "lockedBody": "Okumak herkese açık. Başlık açmak, yanıtlamak, beğenmek ve arkadaş eklemek için giriş yapın ya da ücretsiz hesap oluşturun.",
       "loadFailed": "Tartışma yüklenemedi.",
       "postFailed": "Mesajınız gönderilemedi.",
+      "likeFailed": "Gönderi beğenilemedi.",
+      "deleteFailed": "Gönderi silinemedi.",
       "newThread": "Yeni başlık",
       "threadTitle": "Başlık",
       "message": "Mesaj",

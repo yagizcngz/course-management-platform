@@ -463,8 +463,8 @@ function ThreadView({
       method: "POST",
       headers: authHeaders(),
     }).catch(() => null);
-    if (!res) return toast.error(t("community.postFailed"));
-    if (!res.ok) return toast.error(await readError(res, t("community.postFailed")));
+    if (!res) return toast.error(t("community.likeFailed"));
+    if (!res.ok) return toast.error(await readError(res, t("community.likeFailed")));
     const { liked, likes } = await res.json();
     setThread(
       (th) =>
@@ -480,8 +480,8 @@ function ThreadView({
       method: "DELETE",
       headers: authHeaders(),
     }).catch(() => null);
-    if (!res) return toast.error(t("community.postFailed"));
-    if (!res.ok) return toast.error(await readError(res, t("community.postFailed")));
+    if (!res) return toast.error(t("community.deleteFailed"));
+    if (!res.ok) return toast.error(await readError(res, t("community.deleteFailed")));
     const { threadDeleted } = await res.json();
     onChanged();
     if (threadDeleted) navigate({ to: "/topluluk", search: { konu: thread?.topic } });
