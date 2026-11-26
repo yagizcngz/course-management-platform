@@ -216,6 +216,20 @@ namespace EdTechApi.Tests
         }
 
         [Fact]
+        public async Task A_picture_uploaded_to_this_api_over_http_can_be_saved()
+        {
+            var context = As("ali");
+            context.HttpContext.Request.Scheme = "http";
+            context.HttpContext.Request.Host = new HostString("localhost:5157");
+            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), new NoEmail()) { ControllerContext = context };
+
+            Assert.IsType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://evil.test/uploads/x.png" }));
+            Assert.IsType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://localhost:5157/uploads/../x.png" }));
+            Assert.IsNotType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://localhost:5157/uploads/profile-pictures/a.png" }));
+            Assert.Equal("http://localhost:5157/uploads/profile-pictures/a.png", _db.Users.AsNoTracking().Single(u => u.Id == _ali.Id).ProfilePictureUrl);
+        }
+
+        [Fact]
         public async Task At_most_five_badges_can_be_featured()
         {
             var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), new NoEmail()) { ControllerContext = As("ali") };

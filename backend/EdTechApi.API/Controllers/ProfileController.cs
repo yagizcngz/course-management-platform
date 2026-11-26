@@ -303,7 +303,11 @@ namespace EdTechApi.API.Controllers
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
             if (user == null) return NotFound("Bu hesaba karşılık gelen bir kayıt bulunamadı.");
-            if (!SafeUrl.IsAllowed(request.ProfilePictureUrl, "/uploads/"))
+            // the profile page saves the upload as an absolute URL on this API, which is plain http in development
+            var ownOrigin = $"{Request.Scheme}://{Request.Host}";
+            var picture = request.ProfilePictureUrl;
+            if (picture != null && picture.StartsWith(ownOrigin + "/")) picture = picture[ownOrigin.Length..];
+            if (!SafeUrl.IsAllowed(picture, "/uploads/"))
                 return BadRequest(SafeUrl.Error);
             if (request.AboutMe?.Length > AuthController.MaxTeacherBio)
                 return BadRequest($"Özgeçmiş en fazla {AuthController.MaxTeacherBio} karakter olabilir.");
