@@ -81,5 +81,15 @@ namespace EdTechApi.Tests
             Assert.Equal(2, db.Students.IgnoreQueryFilters().Count(s => s.IsDeleted));
             Assert.Equal(2, db.Users.Count(u => u.Role == AccountRetirement.DeletedRole));
         }
+
+        [Fact]
+        public async Task A_number_held_by_a_deleted_student_is_refused_with_400_not_500()
+        {
+            await Controller().DeleteMultipleStudents([_a]);
+
+            var result = await Controller().CreateStudent(new Student { FirstName = "C", LastName = "C", Email = "c@test", StudentNumber = "S1" });
+
+            Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        }
     }
 }

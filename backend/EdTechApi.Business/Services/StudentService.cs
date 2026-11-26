@@ -26,8 +26,8 @@ namespace EdTechApi.Business.Services
 
         public async Task AddStudentAsync(Student student)
         {
-            // Aynı öğrenci numarasına sahip kayıt var mı kontrolü
-            bool isNumberExist = await _context.Students.AnyAsync(s => s.StudentNumber == student.StudentNumber);
+            // The unique index also covers soft-deleted students, so the check must see them too.
+            bool isNumberExist = await _context.Students.IgnoreQueryFilters().AnyAsync(s => s.StudentNumber == student.StudentNumber);
             
             if (isNumberExist)
             {
