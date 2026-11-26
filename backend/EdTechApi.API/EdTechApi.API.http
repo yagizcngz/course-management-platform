@@ -1,21 +1,40 @@
-@EdTechApi.API_HostAddress = http://localhost:5157
+@host = http://localhost:5157
 
-### Başarılı Kayıt Testi (9 Haneli Doğru Numara)
-POST {{EdTechApi.API_HostAddress}}/api/students
+### Giriş (demo veritabanının yöneticisi, README'deki demo parolasıyla; dönen token aşağıdaki isteklerde kullanılır)
+# @name login
+POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {
-  "firstName": "Yağız",
-  "lastName": "Cengiz",
+  "username": "demo_admin",
+  "password": "Demo-2026!"
+}
+
+### Oturumdaki kullanıcı
+GET {{host}}/api/auth/me
+Authorization: Bearer {{login.response.body.token}}
+
+### Öğrenci ekleme (yalnızca yönetici)
+POST {{host}}/api/students
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{
+  "firstName": "Ahmet",
+  "lastName": "Yılmaz",
   "studentNumber": "123456789"
 }
 
-### Hatalı Kayıt Testi (8 Haneli Eksik Numara)
-POST {{EdTechApi.API_HostAddress}}/api/students
+### Hatalı öğrenci: numara 9 haneli değil, 400 döner
+POST {{host}}/api/students
+Authorization: Bearer {{login.response.body.token}}
 Content-Type: application/json
 
 {
-  "firstName": "Hata",
-  "lastName": "Test",
+  "firstName": "Ayşe",
+  "lastName": "Kaya",
   "studentNumber": "12345678"
 }
+
+### Kurs listesi (herkese açık)
+GET {{host}}/api/courses
