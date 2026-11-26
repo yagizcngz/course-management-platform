@@ -31,6 +31,7 @@ const offenders = (re: RegExp, skip: RegExp = /$^/) =>
 // a fallback hides a missing key and shows Turkish in the English UI
 test("t() calls pass no fallback text", () => {
   assert.deepEqual(offenders(/\bt\(\s*"[\w.]+"\s*,\s*["'`][^]*?\)/g), []);
+  assert.deepEqual(offenders(/readError\([^,()]+,\s*["'`]/g), []);
   assert.deepEqual(offenders(/defaultValue:\s*["'`][^"'`]*[çğıöşüÇĞİÖŞÜ]/g), []);
 });
 

@@ -46,7 +46,7 @@ function WalletPage() {
   const load = async () => {
     try {
       const res = await fetch(`${API_BASE}/api/wallet/me`, { headers: authHeaders() });
-      if (!res.ok) throw new Error(await readError(res, "load failed"));
+      if (!res.ok) throw new Error(`wallet ${res.status}`); // the catch shows the translated load error
       const data = await res.json();
       setBalance(data.balance);
       setTransactions(data.transactions);
