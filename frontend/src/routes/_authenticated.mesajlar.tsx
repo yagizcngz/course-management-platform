@@ -1,3 +1,4 @@
+import { sameMessages } from "@/lib/chat";
 import i18next from "i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -511,15 +512,20 @@ function Chat({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  // last history the server returned, so a poll can tell whether anything changed
+  const shown = useRef<Message[] | null>(null);
   const name = fullName(partner);
 
   const load = useCallback(async () => {
     try {
       const rows = await api<Message[]>(`messages/${partner.id}`, t("community.loadFailed"));
-      setMessages((prev) =>
-        prev && prev.length === rows.length && prev.at(-1)?.id === rows.at(-1)?.id ? prev : rows,
-      );
-      window.dispatchEvent(new Event("messages-read"));
+      const changed = !sameMessages(shown.current, rows);
+      shown.current = rows;
+      if (changed) {
+        setMessages(rows);
+        // the GET marked incoming messages read: let the sidebar refresh its unread count
+        window.dispatchEvent(new Event("messages-read"));
+      }
     } catch (e) {
       toast.error((e as Error).message);
     }
