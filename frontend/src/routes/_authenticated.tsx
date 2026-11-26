@@ -4,20 +4,11 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { AppSidebar } from "../components/AppSidebar";
 
-import { authHeaders, clearSession, parseJwt } from "@/lib/auth";
+import { authHeaders, clearSession, isTokenExpired } from "@/lib/auth";
 import { API_BASE } from "@/components/courseHelpers";
 export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
-
-// Token'ın süresinin dolup dolmadığını kontrol eder.
-// JWT'nin "exp" alanı UNIX timestamp'tir (saniye), Date.now() ise milisaniye döner.
-const isTokenExpired = (token: string) => {
-  const payload = parseJwt(token);
-  if (!payload || !payload.exp) return true; // decode edilemiyorsa güvenli tarafta kal
-  const nowInSeconds = Date.now() / 1000;
-  return payload.exp < nowInSeconds;
-};
 
 // Kontrolü tek bir yerden yapıp gerekirse login'e atan yardımcı fonksiyon
 const checkAndHandleExpiry = (navigate: ReturnType<typeof useNavigate>) => {

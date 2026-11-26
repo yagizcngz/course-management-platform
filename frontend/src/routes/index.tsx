@@ -1,3 +1,4 @@
+import { isTokenExpired } from "@/lib/jwt";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ReactLenis, useLenis } from "lenis/react";
@@ -46,7 +47,9 @@ function Landing({ variant }: { variant: Variant }) {
   const [selected, setSelected] = useState<LandingCourse | null>(null);
 
   useEffect(() => {
-    if (localStorage.getItem("jwt_token")) {
+    // an expired token would bounce through /dashboard to /login instead of showing this page
+    const token = localStorage.getItem("jwt_token");
+    if (token && !isTokenExpired(token)) {
       navigate({ to: "/dashboard", replace: true });
       return;
     }

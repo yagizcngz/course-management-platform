@@ -2,21 +2,8 @@ import { translateBackendError } from "./errorTranslator";
 // JWT çözme ve rol kontrolleri tek yerde. Backend rolleri: "User" (öğrenci), "Teacher", "Admin".
 const ROLE_CLAIM = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
 
-export const parseJwt = (token: string) => {
-  try {
-    const base64Url = token.split(".")[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split("")
-        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-        .join(""),
-    );
-    return JSON.parse(jsonPayload);
-  } catch {
-    return null;
-  }
-};
+export { parseJwt, isTokenExpired } from "./jwt";
+import { parseJwt } from "./jwt";
 
 export const getToken = () =>
   typeof window === "undefined" ? null : localStorage.getItem("jwt_token");
