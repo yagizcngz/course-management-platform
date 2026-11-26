@@ -36,7 +36,7 @@ namespace EdTechApi.API.Controllers
         {
             if (User.IsAdmin() || (t.UserId != null && t.UserId == User.GetUserId())) return;
             t.Email = "";
-            t.TeacherNumber = null;
+            t.TeacherNumber = "";
         }
 
         // --- Branş değişikliği talepleri: öğretmen branşını doğrudan değiştiremez, yönetici onaylar ---
