@@ -51,7 +51,7 @@ import { API_BASE } from "@/components/courseHelpers";
 import { CourseTaxonomyFields } from "@/components/CourseTaxonomyFields";
 import { CourseStatusPill } from "@/components/CourseProgressBar";
 import { rankBy, searchRank } from "@/lib/search";
-import { joinCourse, useMyCourses } from "@/components/useMyCourses";
+import { joinCourse, leaveCourse, useMyCourses } from "@/components/useMyCourses";
 import { useOptimisticSearch } from "@/components/useOptimisticSearch";
 export const Route = createFileRoute("/_authenticated/katalog")({
   component: CoursesPage,
@@ -303,10 +303,15 @@ function CoursesPage() {
   };
 
   // the enrolment counts in the open modal change too, so the full list is refetched
-  const handleJoinCourse = async (courseId: number | string) => {
-    if (!(await joinCourse(courseId, t))) return;
+  const refreshEnrollments = async () => {
     const res = await fetch(`${API_BASE}/api/enrollments`, { headers: authHeaders() });
     if (res.ok) setDbEnrollments(await res.json());
+  };
+  const handleJoinCourse = async (courseId: number | string) => {
+    if (await joinCourse(courseId, t)) await refreshEnrollments();
+  };
+  const handleLeaveCourse = async (courseId: number | string) => {
+    if (await leaveCourse(courseId, t)) await refreshEnrollments();
   };
 
   // YENİ: DÜZENLEME MODU VE SEÇİM FONKSİYONLARI
@@ -669,6 +674,7 @@ function CoursesPage() {
           isStudent={isStudent}
           relation={relation(selectedCourse.id)}
           onJoin={() => handleJoinCourse(selectedCourse.id || "")}
+          onLeave={() => handleLeaveCourse(selectedCourse.id || "")}
         />
       )}
 
