@@ -8,56 +8,42 @@ using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace EdTechApi.Tests
 {
     // Course.Instructor is a copy of the teacher's name; both rename paths must refresh it on every course.
-    public class InstructorNameTests : IDisposable
+    public class InstructorNameTests : SqliteTest
     {
-        private readonly SqliteConnection _connection;
-        private readonly AppDbContext _db;
         private readonly Teacher _teacher;
         private readonly User _user;
 
         public InstructorNameTests()
         {
-            _connection = new SqliteConnection("DataSource=:memory:");
-            _connection.Open();
-            _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
-            _db.Database.EnsureCreated();
-
             _user = new User { Username = "hoca", Role = "Teacher", FirstName = "Eski", LastName = "Ad", Email = "h@test" };
-            _db.Users.Add(_user);
-            _db.SaveChanges();
+            Db.Users.Add(_user);
+            Db.SaveChanges();
             _teacher = new Teacher { FirstName = "Eski", LastName = "Ad", Email = "h@test", TeacherNumber = "T1", Branch = "Genel", UserId = _user.Id };
-            _db.Teachers.Add(_teacher);
-            _db.SaveChanges();
-            _db.Courses.AddRange(
+            Db.Teachers.Add(_teacher);
+            Db.SaveChanges();
+            Db.Courses.AddRange(
                 new Course { Title = "A", Category = "Genel", MaxCapacity = 5, TeacherId = _teacher.Id, Instructor = "Eski Ad" },
                 new Course { Title = "B", Category = "Genel", MaxCapacity = 5, TeacherId = _teacher.Id, Instructor = "Eski Ad", IsDeleted = true },
                 new Course { Title = "C", Category = "Genel", MaxCapacity = 5, Instructor = "Başka Biri" });
-            _db.SaveChanges();
-        }
-
-        public void Dispose()
-        {
-            _db.Dispose();
-            _connection.Dispose();
+            Db.SaveChanges();
         }
 
         private string[] Instructors()
         {
-            using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+            using var db = NewContext();
             return db.Courses.IgnoreQueryFilters().OrderBy(c => c.Title).Select(c => c.Instructor).ToArray();
         }
 
         [Fact]
         public async Task Admin_rename_updates_the_teachers_courses_only()
         {
-            await new TeacherService(_db).UpdateTeacherAsync(_teacher.Id,
+            await new TeacherService(Db).UpdateTeacherAsync(_teacher.Id,
                 new Teacher { FirstName = "Yeni", LastName = "Ad", Email = "h@test", Branch = "Genel" });
 
             Assert.Equal(new[] { "Yeni Ad", "Yeni Ad", "Başka Biri" }, Instructors());
@@ -66,7 +52,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task Teacher_renaming_themselves_updates_their_courses()
         {
-            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), null!, NullLogger<ProfileController>.Instance)
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), null!, NullLogger<ProfileController>.Instance)
             {
                 ControllerContext = new ControllerContext
                 {

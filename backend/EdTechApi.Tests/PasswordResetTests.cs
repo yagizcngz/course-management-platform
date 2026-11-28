@@ -7,37 +7,29 @@ using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 
 namespace EdTechApi.Tests
 {
-    public class PasswordResetTests : IDisposable
+    public class PasswordResetTests : SqliteTest
     {
         private const string Owner = "10.0.0.1", Stranger = "10.0.0.66";
-        private readonly SqliteConnection _connection;
-        private readonly AppDbContext _db;
         private readonly MemoryCache _cache = new(new MemoryCacheOptions());
         private readonly Outbox _outbox = new();
 
         public PasswordResetTests()
         {
-            _connection = new SqliteConnection("DataSource=:memory:");
-            _connection.Open();
-            _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
-            _db.Database.EnsureCreated();
-            _db.Users.Add(new User { Username = "ayse", Email = "ayse@test.example", Password = BCrypt.Net.BCrypt.HashPassword("Old-Pass-1") });
-            _db.Users.Add(new User { Username = "gone", Email = "gone@test.example", Password = "", Role = AccountRetirement.DeletedRole });
-            _db.SaveChanges();
+            Db.Users.Add(new User { Username = "ayse", Email = "ayse@test.example", Password = BCrypt.Net.BCrypt.HashPassword("Old-Pass-1") });
+            Db.Users.Add(new User { Username = "gone", Email = "gone@test.example", Password = "", Role = AccountRetirement.DeletedRole });
+            Db.SaveChanges();
         }
 
-        public void Dispose()
+        public override void Dispose()
         {
-            _db.Dispose();
             _cache.Dispose();
-            _connection.Dispose();
+            base.Dispose();
         }
 
         private sealed class Outbox : IEmailService
@@ -51,7 +43,7 @@ namespace EdTechApi.Tests
             public string LastCode => Regex.Match(Sent[^1].Body, @">([A-Z2-9]{8})<").Groups[1].Value;
         }
 
-        private AuthController Auth(string ip = Owner) => new(new ConfigurationBuilder().Build(), _db, _cache, _outbox)
+        private AuthController Auth(string ip = Owner) => new(new ConfigurationBuilder().Build(), Db, _cache, _outbox)
         {
             ControllerContext = new ControllerContext
             {
@@ -65,7 +57,7 @@ namespace EdTechApi.Tests
         private Task<IActionResult> Reset(string code, string password = "New-Pass-2", string ip = Owner) =>
             Auth(ip).ResetPassword(new ResetPasswordRequest { Email = "ayse@test.example", Code = code, NewPassword = password });
 
-        private string StoredHash() => _db.Users.AsNoTracking().Single(u => u.Username == "ayse").Password;
+        private string StoredHash() => Db.Users.AsNoTracking().Single(u => u.Username == "ayse").Password;
 
         private void PassCooldown() => _cache.Remove("pw-reset-sent:ayse@test.example");
 

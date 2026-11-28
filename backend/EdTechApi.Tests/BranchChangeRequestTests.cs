@@ -1,43 +1,29 @@
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.Tests
 {
     // Teacher branch changes only with admin approval; in-memory SQLite.
-    public class BranchChangeRequestTests : IDisposable
+    public class BranchChangeRequestTests : SqliteTest
     {
-        private readonly SqliteConnection _connection;
-        private readonly AppDbContext _db;
         private readonly TeacherService _teachers;
         private readonly Teacher _teacher;
 
         public BranchChangeRequestTests()
         {
-            _connection = new SqliteConnection("DataSource=:memory:");
-            _connection.Open();
-            _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
-            _db.Database.EnsureCreated();
-
-            _db.Categories.AddRange(new Category { Name = "Genel" }, new Category { Name = "Yazılım" }, new Category { Name = "Müzik" });
+            Db.Categories.AddRange(new Category { Name = "Genel" }, new Category { Name = "Yazılım" }, new Category { Name = "Müzik" });
             var user = new User { Username = "t", Role = "Teacher", FirstName = "T", Email = "t@test" };
-            _db.Users.Add(user);
-            _db.SaveChanges();
+            Db.Users.Add(user);
+            Db.SaveChanges();
             _teacher = new Teacher { FirstName = "T", LastName = "T", Email = "t@test", TeacherNumber = "T1", Branch = "Genel", UserId = user.Id };
-            _db.Teachers.Add(_teacher);
-            _db.SaveChanges();
-            _db.Courses.Add(new Course { Title = "C", MaxCapacity = 10, Category = "Genel", TeacherId = _teacher.Id });
-            _db.SaveChanges();
+            Db.Teachers.Add(_teacher);
+            Db.SaveChanges();
+            Db.Courses.Add(new Course { Title = "C", MaxCapacity = 10, Category = "Genel", TeacherId = _teacher.Id });
+            Db.SaveChanges();
 
-            _teachers = new TeacherService(_db);
-        }
-
-        public void Dispose()
-        {
-            _db.Dispose();
-            _connection.Dispose();
+            _teachers = new TeacherService(Db);
         }
 
         [Fact]
@@ -45,14 +31,14 @@ namespace EdTechApi.Tests
         {
             var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, "genel, yazılım");
             Assert.Equal(("Genel, Yazılım", "Pending"), (request.RequestedBranch, request.Status));
-            Assert.Equal("Genel", _db.Teachers.AsNoTracking().Single().Branch);
+            Assert.Equal("Genel", Db.Teachers.AsNoTracking().Single().Branch);
 
             // a second request replaces the pending one
             var second = await _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Müzik");
-            Assert.Equal(["Cancelled", "Pending"], _db.BranchChangeRequests.OrderBy(r => r.Id).Select(r => r.Status).ToArray());
+            Assert.Equal(["Cancelled", "Pending"], Db.BranchChangeRequests.OrderBy(r => r.Id).Select(r => r.Status).ToArray());
 
             await _teachers.ReviewBranchRequestAsync(second.Id, approve: true);
-            Assert.Equal("Genel, Müzik", _db.Teachers.AsNoTracking().Single().Branch);
+            Assert.Equal("Genel, Müzik", Db.Teachers.AsNoTracking().Single().Branch);
             await Assert.ThrowsAsync<InvalidOperationException>(() => _teachers.ReviewBranchRequestAsync(second.Id, approve: false));
         }
 
@@ -66,7 +52,7 @@ namespace EdTechApi.Tests
 
             var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Müzik");
             await _teachers.ReviewBranchRequestAsync(request.Id, approve: false);
-            Assert.Equal("Genel", _db.Teachers.AsNoTracking().Single().Branch);
+            Assert.Equal("Genel", Db.Teachers.AsNoTracking().Single().Branch);
             Assert.Equal("Rejected", (await _teachers.GetLatestBranchRequestAsync(_teacher.Id))!.Status);
         }
     }

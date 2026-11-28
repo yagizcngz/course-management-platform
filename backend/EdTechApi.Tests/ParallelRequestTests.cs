@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Mvc;
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -14,12 +13,9 @@ namespace EdTechApi.Tests
 {
     // A double click sends two requests; the second one's insert hits the unique index. The interceptor lets the
     // "other" request save its row after this one checked for it but before this one saves.
-    public class ParallelRequestTests : IDisposable
+    public class ParallelRequestTests : SqliteTest
     {
-        private readonly SqliteConnection _connection;
-        private readonly DbContextOptions<AppDbContext> _plain;
-        private readonly OtherRequestFirst _race = new();
-        private readonly AppDbContext _db;
+        private readonly OtherRequestFirst _race;
         private readonly int _userId, _studentId, _courseId, _lessonId;
 
         private sealed class OtherRequestFirst : SaveChangesInterceptor
@@ -35,41 +31,32 @@ namespace EdTechApi.Tests
             }
         }
 
-        public ParallelRequestTests()
-        {
-            _connection = new SqliteConnection("DataSource=:memory:");
-            _connection.Open();
-            _plain = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options;
-            _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).AddInterceptors(_race).Options);
-            _db.Database.EnsureCreated();
+        public ParallelRequestTests() : this(new OtherRequestFirst()) { }
 
+        private ParallelRequestTests(OtherRequestFirst race) : base(race)
+        {
+            _race = race;
             var user = new User { Username = "s", Role = "User", FirstName = "S", Email = "s@test" };
-            _db.Users.Add(user);
-            _db.SaveChanges();
+            Db.Users.Add(user);
+            Db.SaveChanges();
             var student = new Student { FirstName = "S", LastName = "S", Email = "s@test", StudentNumber = "S1", UserId = user.Id };
             var course = new Course { Title = "C", Price = 0m, MaxCapacity = 10, Category = "Genel" };
-            _db.AddRange(student, course);
-            _db.SaveChanges();
+            Db.AddRange(student, course);
+            Db.SaveChanges();
             var lessons = new[]
             {
                 new Lesson { CourseId = course.Id, Title = "L1", Order = 1, DurationSeconds = 60 },
                 new Lesson { CourseId = course.Id, Title = "L2", Order = 2, DurationSeconds = 60 }
             };
-            _db.Lessons.AddRange(lessons);
-            _db.Enrollments.Add(new Enrollment { StudentId = student.Id, CourseId = course.Id });
-            _db.SaveChanges();
+            Db.Lessons.AddRange(lessons);
+            Db.Enrollments.Add(new Enrollment { StudentId = student.Id, CourseId = course.Id });
+            Db.SaveChanges();
             (_userId, _studentId, _courseId, _lessonId) = (user.Id, student.Id, course.Id, lessons[0].Id);
-        }
-
-        public void Dispose()
-        {
-            _db.Dispose();
-            _connection.Dispose();
         }
 
         private Task OtherRequestSaves(object row) => Task.Run(async () =>
         {
-            await using var other = new AppDbContext(_plain);
+            await using var other = NewContext();
             other.Add(row);
             await other.SaveChangesAsync();
         });
@@ -79,10 +66,10 @@ namespace EdTechApi.Tests
         {
             _race.Next = () => OtherRequestSaves(new LessonCompletion { StudentId = _studentId, LessonId = _lessonId });
 
-            var progress = await new EnrollmentService(_db).CompleteLessonAsync(_studentId, _courseId, _lessonId);
+            var progress = await new EnrollmentService(Db).CompleteLessonAsync(_studentId, _courseId, _lessonId);
 
             Assert.Equal(1, progress.Done);
-            Assert.Equal(1, await _db.LessonCompletions.CountAsync());
+            Assert.Equal(1, await Db.LessonCompletions.CountAsync());
         }
 
         [Fact]
@@ -90,29 +77,29 @@ namespace EdTechApi.Tests
         {
             _race.Next = () => OtherRequestSaves(new CourseRating { StudentId = _studentId, CourseId = _courseId, Stars = 2 });
 
-            var summary = await new CourseService(_db).RateAsync(_studentId, _courseId, 5);
+            var summary = await new CourseService(Db).RateAsync(_studentId, _courseId, 5);
 
             Assert.Equal(5, summary.Mine);
-            Assert.Equal(1, await _db.CourseRatings.CountAsync());
+            Assert.Equal(1, await Db.CourseRatings.CountAsync());
         }
 
         [Fact]
         public async Task Friend_requests_sent_both_ways_at_once_become_one_friendship()
         {
             var other = new User { Username = "o", Role = "User", FirstName = "O", Email = "o@test" };
-            _db.Users.Add(other);
-            _db.SaveChanges();
+            Db.Users.Add(other);
+            Db.SaveChanges();
             // the other user's request to us is saved between our duplicate check and our insert
             _race.Next = () => OtherRequestSaves(new Friendship { RequesterId = other.Id, AddresseeId = _userId });
             var me = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(JwtRegisteredClaimNames.Sub, _userId.ToString()) }, "test"));
 
-            await new FriendsController(_db) { ControllerContext = new() { HttpContext = new DefaultHttpContext { User = me } } }.Send(other.Id);
+            await new FriendsController(Db) { ControllerContext = new() { HttpContext = new DefaultHttpContext { User = me } } }.Send(other.Id);
 
-            Assert.Equal("Accepted", Assert.Single(_db.Friendships.AsNoTracking()).Status);
+            Assert.Equal("Accepted", Assert.Single(Db.Friendships.AsNoTracking()).Status);
         }
 
-        private WalletService Wallet() => new(_db, new EnrollmentService(_db));
-        private decimal Balance() => _db.Users.AsNoTracking().Single(u => u.Id == _userId).Balance;
+        private WalletService Wallet() => new(Db, new EnrollmentService(Db));
+        private decimal Balance() => Db.Users.AsNoTracking().Single(u => u.Id == _userId).Balance;
 
         // The duplicate-key path of a top-up can't be raced here: its transaction would swallow the other request's
         // writes on the shared SQLite connection. WalletServiceTests covers the sequential repeat.

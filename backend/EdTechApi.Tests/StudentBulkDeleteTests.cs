@@ -2,18 +2,15 @@ using EdTechApi.API.Controllers;
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace EdTechApi.Tests
 {
     // Bulk student deletion deletes all or none: if one cannot be saved, previous ones do not remain deleted. In-memory SQLite.
-    public class StudentBulkDeleteTests : IDisposable
+    public class StudentBulkDeleteTests : SqliteTest
     {
-        private readonly SqliteConnection _connection;
-        private readonly AppDbContext _db;
-        private readonly FailOnStudent _fail = new();
+        private readonly FailOnStudent _fail;
         private readonly int _a, _b;
 
         // if there is a student with FailId among changes to save, database error is simulated
@@ -29,36 +26,28 @@ namespace EdTechApi.Tests
             }
         }
 
-        public StudentBulkDeleteTests()
-        {
-            _connection = new SqliteConnection("DataSource=:memory:");
-            _connection.Open();
-            _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).AddInterceptors(_fail).Options);
-            _db.Database.EnsureCreated();
+        public StudentBulkDeleteTests() : this(new FailOnStudent()) { }
 
+        private StudentBulkDeleteTests(FailOnStudent fail) : base(fail)
+        {
+            _fail = fail;
             var users = new[]
             {
                 new User { Username = "a", Role = "User", FirstName = "A", Email = "a@test" },
                 new User { Username = "b", Role = "User", FirstName = "B", Email = "b@test" },
             };
-            _db.Users.AddRange(users);
-            _db.SaveChanges();
+            Db.Users.AddRange(users);
+            Db.SaveChanges();
             var a = new Student { FirstName = "A", LastName = "A", Email = "a@test", StudentNumber = "S1", UserId = users[0].Id };
             var b = new Student { FirstName = "B", LastName = "B", Email = "b@test", StudentNumber = "S2", UserId = users[1].Id };
-            _db.Students.AddRange(a, b);
-            _db.SaveChanges();
+            Db.Students.AddRange(a, b);
+            Db.SaveChanges();
             (_a, _b) = (a.Id, b.Id);
         }
 
-        public void Dispose()
-        {
-            _db.Dispose();
-            _connection.Dispose();
-        }
+        private StudentsController Controller() => new(new StudentService(Db), Db);
 
-        private StudentsController Controller() => new(new StudentService(_db), _db);
-
-        private AppDbContext Fresh() => new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+        private AppDbContext Fresh() => NewContext();
 
         [Fact]
         public async Task A_failure_on_one_student_leaves_all_of_them_in_place()

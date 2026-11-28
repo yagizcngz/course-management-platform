@@ -1,16 +1,13 @@
 ﻿using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.Tests
 {
     // In-memory SQLite for real relational behavior (ExecuteUpdate, transaction, filtered unique index).
-    public class WalletServiceTests : IDisposable
+    public class WalletServiceTests : SqliteTest
     {
-        private readonly SqliteConnection _connection;
-        private readonly AppDbContext _db;
         private readonly WalletService _wallet;
         private readonly User _studentUser;
         private readonly User _teacherUser;
@@ -18,51 +15,40 @@ namespace EdTechApi.Tests
 
         public WalletServiceTests()
         {
-            _connection = new SqliteConnection("DataSource=:memory:");
-            _connection.Open();
-            _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
-            _db.Database.EnsureCreated();
-
             _studentUser = new User { Username = "s", Role = "User", FirstName = "S", Email = "s@test" };
             _teacherUser = new User { Username = "t", Role = "Teacher", FirstName = "T", Email = "t@test" };
-            _db.Users.AddRange(_studentUser, _teacherUser);
-            _db.SaveChanges();
+            Db.Users.AddRange(_studentUser, _teacherUser);
+            Db.SaveChanges();
 
             var teacher = new Teacher { FirstName = "T", LastName = "T", Email = "t@test", TeacherNumber = "T1", Branch = "Genel", UserId = _teacherUser.Id };
-            _db.Teachers.Add(teacher);
-            _db.Students.Add(new Student { FirstName = "S", LastName = "S", Email = "s@test", StudentNumber = "S1", UserId = _studentUser.Id });
-            _db.SaveChanges();
+            Db.Teachers.Add(teacher);
+            Db.Students.Add(new Student { FirstName = "S", LastName = "S", Email = "s@test", StudentNumber = "S1", UserId = _studentUser.Id });
+            Db.SaveChanges();
 
             _course = new Course { Title = "C", Price = 100m, MaxCapacity = 10, Category = "Genel", TeacherId = teacher.Id };
-            _db.Courses.Add(_course);
-            _db.SaveChanges();
+            Db.Courses.Add(_course);
+            Db.SaveChanges();
 
-            _wallet = new WalletService(_db, new EnrollmentService(_db));
+            _wallet = new WalletService(Db, new EnrollmentService(Db));
         }
 
-        public void Dispose()
-        {
-            _db.Dispose();
-            _connection.Dispose();
-        }
-
-        private decimal BalanceOf(User u) => _db.Users.AsNoTracking().Single(x => x.Id == u.Id).Balance;
-        private bool IsEnrolled() => _db.Enrollments.Any(e => e.CourseId == _course.Id);
+        private decimal BalanceOf(User u) => Db.Users.AsNoTracking().Single(x => x.Id == u.Id).Balance;
+        private bool IsEnrolled() => Db.Enrollments.Any(e => e.CourseId == _course.Id);
 
         [Fact]
         public async Task A_purchase_cannot_be_refunded_twice_even_concurrently()
         {
             await _wallet.TopUpAsync(_studentUser.Id, 200m);
             await _wallet.PurchaseCourseAsync(_studentUser, _course.Id);
-            var purchase = _db.WalletTransactions.Single(t => t.Type == "Purchase");
+            var purchase = Db.WalletTransactions.Single(t => t.Type == "Purchase");
             await _wallet.RefundCourseAsync(_studentUser, _course.Id);
 
             // a racing request that slipped past the service checks writes the same refund row
-            _db.WalletTransactions.Add(new WalletTransaction
+            Db.WalletTransactions.Add(new WalletTransaction
             {
                 UserId = _studentUser.Id, Amount = 100m, Type = "Refund", CourseId = _course.Id, RelatedTransactionId = purchase.Id
             });
-            await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
+            await Assert.ThrowsAsync<DbUpdateException>(() => Db.SaveChangesAsync());
         }
 
         [Fact]
@@ -70,13 +56,13 @@ namespace EdTechApi.Tests
         {
             await _wallet.TopUpAsync(_studentUser.Id, 200m);
             await _wallet.PurchaseCourseAsync(_studentUser, _course.Id);
-            var student = _db.Students.Single(s => s.UserId == _studentUser.Id);
+            var student = Db.Students.Single(s => s.UserId == _studentUser.Id);
 
-            await new StudentService(_db).DeleteStudentsAsync(student.Id);
+            await new StudentService(Db).DeleteStudentsAsync(student.Id);
 
-            Assert.Equal(3, _db.WalletTransactions.Count()); // top-up, purchase, teacher earning
-            Assert.False(_db.Users.Any(u => u.Username == "s" || u.Email == "s@test"));
-            Assert.Equal(AccountRetirement.DeletedRole, _db.Users.Single(u => u.Id == _studentUser.Id).Role);
+            Assert.Equal(3, Db.WalletTransactions.Count()); // top-up, purchase, teacher earning
+            Assert.False(Db.Users.Any(u => u.Username == "s" || u.Email == "s@test"));
+            Assert.Equal(AccountRetirement.DeletedRole, Db.Users.Single(u => u.Id == _studentUser.Id).Role);
         }
 
         [Theory]
@@ -97,14 +83,14 @@ namespace EdTechApi.Tests
             Assert.Equal(100m, await _wallet.TopUpAsync(_studentUser.Id, 100m, "pay_123"));
             Assert.Equal(100m, await _wallet.TopUpAsync(_studentUser.Id, 100m, "pay_123"));
             Assert.Equal(150m, await _wallet.TopUpAsync(_studentUser.Id, 50m, "pay_124"));
-            Assert.Equal(2, _db.WalletTransactions.Count(t => t.UserId == _studentUser.Id && t.Type == "TopUp"));
+            Assert.Equal(2, Db.WalletTransactions.Count(t => t.UserId == _studentUser.Id && t.Type == "TopUp"));
         }
 
         [Fact]
         public async Task TopUp_adds_balance_and_logs_transaction()
         {
             Assert.Equal(250m, await _wallet.TopUpAsync(_studentUser.Id, 250m));
-            Assert.Single(_db.WalletTransactions.Where(t => t.UserId == _studentUser.Id && t.Type == "TopUp"));
+            Assert.Single(Db.WalletTransactions.Where(t => t.UserId == _studentUser.Id && t.Type == "TopUp"));
         }
 
         [Fact]
@@ -122,8 +108,8 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task Purchase_uses_teacher_share_setting()
         {
-            _db.SystemSettings.Add(new SystemSetting { SettingKey = "TEACHER_SHARE_PERCENT", SettingValue = "50" });
-            _db.SaveChanges();
+            Db.SystemSettings.Add(new SystemSetting { SettingKey = "TEACHER_SHARE_PERCENT", SettingValue = "50" });
+            Db.SaveChanges();
             await _wallet.TopUpAsync(_studentUser.Id, 100m);
 
             await _wallet.PurchaseCourseAsync(_studentUser, _course.Id);
@@ -157,21 +143,21 @@ namespace EdTechApi.Tests
         public async Task Purchase_rolls_back_when_course_is_full()
         {
             _course.MaxCapacity = 0;
-            _db.SaveChanges();
+            Db.SaveChanges();
             await _wallet.TopUpAsync(_studentUser.Id, 100m);
 
             await Assert.ThrowsAsync<ArgumentException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
 
             Assert.Equal(100m, BalanceOf(_studentUser));
-            Assert.Empty(_db.WalletTransactions.Where(t => t.Type == "Purchase"));
+            Assert.Empty(Db.WalletTransactions.Where(t => t.Type == "Purchase"));
         }
 
         [Fact]
         public async Task A_course_whose_teacher_was_deleted_cannot_be_bought()
         {
             await _wallet.TopUpAsync(_studentUser.Id, 100m);
-            await _db.Teachers.ExecuteUpdateAsync(s => s.SetProperty(t => t.IsDeleted, true));
-            _db.ChangeTracker.Clear();
+            await Db.Teachers.ExecuteUpdateAsync(s => s.SetProperty(t => t.IsDeleted, true));
+            Db.ChangeTracker.Clear();
 
             var refused = await Assert.ThrowsAsync<ArgumentException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
             Assert.Contains("eğitmeni artık platformda değil", refused.Message);
@@ -209,9 +195,9 @@ namespace EdTechApi.Tests
         {
             await _wallet.TopUpAsync(_studentUser.Id, 100m);
             await _wallet.PurchaseCourseAsync(_studentUser, _course.Id);
-            var purchase = _db.WalletTransactions.Single(t => t.Type == "Purchase");
+            var purchase = Db.WalletTransactions.Single(t => t.Type == "Purchase");
             purchase.CreatedAt = DateTime.UtcNow.AddDays(-8);
-            _db.SaveChanges();
+            Db.SaveChanges();
 
             await Assert.ThrowsAsync<ArgumentException>(() => _wallet.RefundCourseAsync(_studentUser, _course.Id));
             Assert.Equal(0m, BalanceOf(_studentUser));
@@ -232,18 +218,18 @@ namespace EdTechApi.Tests
         private async Task CompleteCourseAsync()
         {
             var lesson = new Lesson { CourseId = _course.Id, Title = "L1", Order = 1 };
-            _db.Lessons.Add(lesson);
-            await _db.SaveChangesAsync();
-            var student = _db.Students.Single(s => s.UserId == _studentUser.Id);
-            await new EnrollmentService(_db).CompleteLessonAsync(student.Id, _course.Id, lesson.Id);
+            Db.Lessons.Add(lesson);
+            await Db.SaveChangesAsync();
+            var student = Db.Students.Single(s => s.UserId == _studentUser.Id);
+            await new EnrollmentService(Db).CompleteLessonAsync(student.Id, _course.Id, lesson.Id);
         }
 
         [Fact]
         public async Task A_completed_course_left_without_a_purchase_stays_owned_and_cannot_be_bought_again()
         {
             // course enrolled and completed while free was later monetized, and student left the course
-            var student = _db.Students.Single(s => s.UserId == _studentUser.Id);
-            var enrollments = new EnrollmentService(_db);
+            var student = Db.Students.Single(s => s.UserId == _studentUser.Id);
+            var enrollments = new EnrollmentService(Db);
             await enrollments.EnrollStudentAsync(student.Id, _course.Id);
             await CompleteCourseAsync();
             await enrollments.LeaveCourseAsync(student.Id, _course.Id);
@@ -257,13 +243,13 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task Purchase_while_already_enrolled_is_rejected_without_charging()
         {
-            var student = _db.Students.Single(s => s.UserId == _studentUser.Id);
-            await new EnrollmentService(_db).EnrollStudentAsync(student.Id, _course.Id);
+            var student = Db.Students.Single(s => s.UserId == _studentUser.Id);
+            await new EnrollmentService(Db).EnrollStudentAsync(student.Id, _course.Id);
             await _wallet.TopUpAsync(_studentUser.Id, 200m);
 
             await Assert.ThrowsAsync<ArgumentException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
             Assert.Equal(200m, BalanceOf(_studentUser));
-            Assert.False(_db.WalletTransactions.Any(t => t.Type == "Purchase"));
+            Assert.False(Db.WalletTransactions.Any(t => t.Type == "Purchase"));
         }
 
         [Fact]
@@ -280,8 +266,8 @@ namespace EdTechApi.Tests
             Assert.False(IsEnrolled());
             // money back means no ownership; the finished course still counts for badges
             Assert.False(await _wallet.OwnsCourseAsync(_studentUser.Id, _course.Id));
-            var student = _db.Students.Single(s => s.UserId == _studentUser.Id);
-            Assert.Equal(new[] { _course.Id }, await new EnrollmentService(_db).GetCompletedCourseIdsAsync(student.Id));
+            var student = Db.Students.Single(s => s.UserId == _studentUser.Id);
+            Assert.Equal(new[] { _course.Id }, await new EnrollmentService(Db).GetCompletedCourseIdsAsync(student.Id));
         }
 
         [Fact]
@@ -301,20 +287,20 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task A_completion_is_recorded_once_and_survives_new_lessons_and_rejoining()
         {
-            var student = _db.Students.Single(s => s.UserId == _studentUser.Id);
-            var enrollments = new EnrollmentService(_db);
+            var student = Db.Students.Single(s => s.UserId == _studentUser.Id);
+            var enrollments = new EnrollmentService(Db);
             await enrollments.EnrollStudentAsync(student.Id, _course.Id);
             await CompleteCourseAsync();
             await enrollments.LeaveCourseAsync(student.Id, _course.Id);
             await enrollments.EnrollStudentAsync(student.Id, _course.Id);
             var l2 = new Lesson { CourseId = _course.Id, Title = "L2", Order = 2 };
-            _db.Lessons.Add(l2);
-            await _db.SaveChangesAsync();
+            Db.Lessons.Add(l2);
+            await Db.SaveChangesAsync();
             // the new lesson drops progress below 100% but the completion stays
             Assert.Equal(new[] { _course.Id }, await enrollments.GetCompletedCourseIdsAsync(student.Id));
             await enrollments.CompleteLessonAsync(student.Id, _course.Id, l2.Id); // finished again: still one record
 
-            Assert.Single(_db.CourseCompletions);
+            Assert.Single(Db.CourseCompletions);
             Assert.Equal(new[] { _course.Id }, await enrollments.GetCompletedCourseIdsAsync(student.Id));
         }
 
@@ -324,7 +310,7 @@ namespace EdTechApi.Tests
             await _wallet.TopUpAsync(_studentUser.Id, 200m);
             await _wallet.PurchaseCourseAsync(_studentUser, _course.Id);
             await CompleteCourseAsync();
-            var teachers = new TeacherService(_db);
+            var teachers = new TeacherService(Db);
 
             var row = (await teachers.GetAnalyticsForUserAsync(_teacherUser.Id))!.Single();
             Assert.Equal((1, 1, 1, 0, 70m, 1), (row.Students, row.Sales, row.Graduates, row.Refunds, row.Earned, row.Lessons));

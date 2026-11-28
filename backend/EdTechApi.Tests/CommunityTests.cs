@@ -10,7 +10,6 @@ using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.AspNetCore.Hosting;
@@ -21,33 +20,21 @@ using Microsoft.Extensions.Hosting;
 namespace EdTechApi.Tests
 {
     // Removal of registration codes, account closure/cleanup, featured badges, forum, friendship, messages, and viewing requirement
-    public class CommunityTests : IDisposable
+    public class CommunityTests : SqliteTest
     {
-        private readonly SqliteConnection _connection;
-        private readonly AppDbContext _db;
         private readonly User _ali;
         private readonly User _ayse;
         private readonly Student _aliStudent;
 
         public CommunityTests()
         {
-            _connection = new SqliteConnection("DataSource=:memory:");
-            _connection.Open();
-            _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
-            _db.Database.EnsureCreated();
             _ali = new User { Username = "ali", Email = "ali@test", FirstName = "Ali", Role = "User" };
             _ayse = new User { Username = "ayse", Email = "ayse@test", FirstName = "Ayşe", Role = "Teacher" };
-            _db.Users.AddRange(_ali, _ayse);
-            _db.SaveChanges();
+            Db.Users.AddRange(_ali, _ayse);
+            Db.SaveChanges();
             _aliStudent = new Student { FirstName = "Ali", Email = "ali@test", StudentNumber = "S1", UserId = _ali.Id };
-            _db.Students.Add(_aliStudent);
-            _db.SaveChanges();
-        }
-
-        public void Dispose()
-        {
-            _db.Dispose();
-            _connection.Dispose();
+            Db.Students.Add(_aliStudent);
+            Db.SaveChanges();
         }
 
         // Principal produced by OnTokenValidated: sub = Id, current username from database
@@ -57,7 +44,7 @@ namespace EdTechApi.Tests
             {
                 User = new ClaimsPrincipal(new ClaimsIdentity(new[]
                 {
-                    new Claim(JwtRegisteredClaimNames.Sub, (_db.Users.FirstOrDefault(u => u.Username == username)?.Id ?? 0).ToString()),
+                    new Claim(JwtRegisteredClaimNames.Sub, (Db.Users.FirstOrDefault(u => u.Username == username)?.Id ?? 0).ToString()),
                     new Claim(ClaimsPrincipalExtensions.UsernameClaim, username), new Claim(ClaimTypes.Role, role)
                 }, "test"))
             }
@@ -70,27 +57,27 @@ namespace EdTechApi.Tests
         public async Task Token_identity_is_the_user_id_not_a_reusable_username()
         {
             // ali renames; a newcomer takes "ali": ali's token still resolves to ali, never to the newcomer
-            _db.Users.Single(u => u.Id == _ali.Id).Username = "ali2";
+            Db.Users.Single(u => u.Id == _ali.Id).Username = "ali2";
             var newcomer = new User { Username = "ali", Email = "new@test", FirstName = "N", Role = "User" };
-            _db.Users.Add(newcomer);
-            _db.SaveChanges();
+            Db.Users.Add(newcomer);
+            Db.SaveChanges();
             var stamp = ClaimsPrincipalExtensions.SecurityStamp(_ali.Password);
             var aliToken = Token((ClaimTypes.NameIdentifier, _ali.Id.ToString()), ("username", "ali"), ("sst", stamp), (ClaimTypes.Role, "User"));
-            Assert.True(await aliToken.AttachCurrentUserAsync(_db));
+            Assert.True(await aliToken.AttachCurrentUserAsync(Db));
             Assert.Equal(_ali.Id, aliToken.GetUserId());
             Assert.Equal("ali2", aliToken.GetUsername());
 
             // an old-format token (sub = username) is refused, even when the username looks like an id
             var legacy = Token((ClaimTypes.NameIdentifier, newcomer.Id.ToString()), ("sst", stamp), (ClaimTypes.Role, "User"));
-            Assert.False(await legacy.AttachCurrentUserAsync(_db));
+            Assert.False(await legacy.AttachCurrentUserAsync(Db));
             // a role the database no longer grants is refused
             var demoted = Token((ClaimTypes.NameIdentifier, _ali.Id.ToString()), ("username", "ali"), ("sst", stamp), (ClaimTypes.Role, "Admin"));
-            Assert.False(await demoted.AttachCurrentUserAsync(_db));
+            Assert.False(await demoted.AttachCurrentUserAsync(Db));
             // a password change ends every token issued before it
-            _db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("new-password");
-            _db.SaveChanges();
+            Db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("new-password");
+            Db.SaveChanges();
             var beforeChange = Token((ClaimTypes.NameIdentifier, _ali.Id.ToString()), ("username", "ali"), ("sst", stamp), (ClaimTypes.Role, "User"));
-            Assert.False(await beforeChange.AttachCurrentUserAsync(_db));
+            Assert.False(await beforeChange.AttachCurrentUserAsync(Db));
         }
 
         private sealed class CapturingEmail : IEmailService
@@ -108,10 +95,10 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task Email_changes_only_with_the_code_sent_to_the_new_address()
         {
-            _db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
-            _db.SaveChanges();
+            Db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
+            Db.SaveChanges();
             var mail = new CapturingEmail();
-            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), mail, NullLogger<ProfileController>.Instance)
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), mail, NullLogger<ProfileController>.Instance)
                 { ControllerContext = As("ali") };
 
             Assert.IsType<BadRequestObjectResult>(await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "wrong" }));
@@ -121,10 +108,10 @@ namespace EdTechApi.Tests
 
             // the code is bound to the address it was sent to
             Assert.IsType<BadRequestObjectResult>(await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "other@test", VerificationCode = code }));
-            Assert.Equal("ali@test", _db.Users.Single(u => u.Id == _ali.Id).Email);
+            Assert.Equal("ali@test", Db.Users.Single(u => u.Id == _ali.Id).Email);
             Assert.IsType<OkObjectResult>(await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code }));
-            Assert.Equal("new@test", _db.Users.Single(u => u.Id == _ali.Id).Email);
-            Assert.Equal("new@test", _db.Students.Single(s => s.UserId == _ali.Id).Email);
+            Assert.Equal("new@test", Db.Users.Single(u => u.Id == _ali.Id).Email);
+            Assert.Equal("new@test", Db.Students.Single(s => s.UserId == _ali.Id).Email);
             Assert.Contains(mail.Sent, m => m.To == "ali@test"); // the old address is told
             // single use
             Assert.IsType<BadRequestObjectResult>(await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code }));
@@ -133,27 +120,27 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task A_failed_notice_to_the_old_address_is_logged_and_the_change_stays()
         {
-            _db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
-            _db.SaveChanges();
+            Db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
+            Db.SaveChanges();
             var mail = new CapturingEmail { FailFor = "ali@test" };
             var logger = new ListLogger<ProfileController>();
-            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), mail, logger)
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), mail, logger)
                 { ControllerContext = As("ali") };
             await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "secret-pass" });
             var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single().Body, @"\d{6}").Value;
 
             Assert.IsType<OkObjectResult>(await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code }));
-            Assert.Equal("new@test", _db.Users.Single(u => u.Id == _ali.Id).Email);
+            Assert.Equal("new@test", Db.Users.Single(u => u.Id == _ali.Id).Email);
             Assert.Contains(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning && e.Error?.Message == "smtp down");
         }
 
         [Fact]
         public async Task Email_change_code_dies_after_five_wrong_tries()
         {
-            _db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
-            _db.SaveChanges();
+            Db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
+            Db.SaveChanges();
             var mail = new CapturingEmail();
-            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), mail, NullLogger<ProfileController>.Instance)
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), mail, NullLogger<ProfileController>.Instance)
                 { ControllerContext = As("ali") };
             await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "secret-pass" });
             var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single().Body, @"\d{6}").Value;
@@ -161,7 +148,7 @@ namespace EdTechApi.Tests
             for (var i = 0; i < ProfileController.MaxEmailCodeAttempts; i++)
                 await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = wrong });
             Assert.IsType<BadRequestObjectResult>(await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code }));
-            Assert.Equal("ali@test", _db.Users.Single(u => u.Id == _ali.Id).Email);
+            Assert.Equal("ali@test", Db.Users.Single(u => u.Id == _ali.Id).Email);
         }
 
         private sealed class NoEmail : IEmailService
@@ -173,7 +160,7 @@ namespace EdTechApi.Tests
         public async Task Public_signup_never_grants_a_staff_role_but_admins_can_create_one()
         {
             var mail = new CapturingEmail();
-            var auth = new AuthController(new ConfigurationBuilder().Build(), _db, new MemoryCache(new MemoryCacheOptions()), mail)
+            var auth = new AuthController(new ConfigurationBuilder().Build(), Db, new MemoryCache(new MemoryCacheOptions()), mail)
                 { ControllerContext = As("root", "Admin") };
             Assert.IsType<OkObjectResult>(await auth.SendVerificationEmail(new SendVerificationEmailRequest { Email = "x@test" }));
             var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single().Body, @">([A-Z2-9]{8})<").Groups[1].Value;
@@ -183,7 +170,7 @@ namespace EdTechApi.Tests
             {
                 FirstName = "X", LastName = "Y", Username = "xavier", Email = "x@test", Password = "Pass-2026", VerificationCode = code
             }));
-            Assert.Equal("User", _db.Users.Single(u => u.Username == "xavier").Role);
+            Assert.Equal("User", Db.Users.Single(u => u.Username == "xavier").Role);
 
             Assert.IsType<BadRequestObjectResult>(await auth.AdminCreate(new AdminCreateUserRequest
             {
@@ -197,46 +184,46 @@ namespace EdTechApi.Tests
             {
                 FirstName = "N", LastName = "T", Username = "newteacher", Email = "nt@test", Password = "Pass-2026", Role = "Teacher", Branch = "Matematik"
             }));
-            Assert.Equal("Admin", _db.Users.Single(u => u.Username == "newadmin").Role);
-            Assert.Equal("Matematik", _db.Teachers.Single(t => t.User!.Username == "newteacher").Branch);
+            Assert.Equal("Admin", Db.Users.Single(u => u.Username == "newadmin").Role);
+            Assert.Equal("Matematik", Db.Teachers.Single(t => t.User!.Username == "newteacher").Branch);
         }
 
         [Fact]
         public async Task Retiring_an_account_clears_transient_data_and_the_purge_keeps_financial_history()
         {
             var course = new Course { Title = "C", Category = "Genel", MaxCapacity = 5 };
-            _db.Courses.Add(course);
-            _db.SaveChanges();
+            Db.Courses.Add(course);
+            Db.SaveChanges();
             var lesson = new Lesson { CourseId = course.Id, Title = "L1", Order = 1 };
-            _db.Lessons.Add(lesson);
-            _db.SaveChanges();
-            _db.LessonCompletions.Add(new LessonCompletion { StudentId = _aliStudent.Id, LessonId = lesson.Id });
-            _db.Friendships.Add(new Friendship { RequesterId = _ali.Id, AddresseeId = _ayse.Id, Status = "Accepted" });
-            _db.TeacherApplications.Add(new TeacherApplication { UserId = _ali.Id, Branch = "Genel", AboutMe = "x" });
-            _db.SaveChanges();
+            Db.Lessons.Add(lesson);
+            Db.SaveChanges();
+            Db.LessonCompletions.Add(new LessonCompletion { StudentId = _aliStudent.Id, LessonId = lesson.Id });
+            Db.Friendships.Add(new Friendship { RequesterId = _ali.Id, AddresseeId = _ayse.Id, Status = "Accepted" });
+            Db.TeacherApplications.Add(new TeacherApplication { UserId = _ali.Id, Branch = "Genel", AboutMe = "x" });
+            Db.SaveChanges();
 
-            await new StudentService(_db).DeleteStudentsAsync(_aliStudent.Id);
+            await new StudentService(Db).DeleteStudentsAsync(_aliStudent.Id);
 
-            var retired = _db.Users.Single(u => u.Id == _ali.Id);
+            var retired = Db.Users.Single(u => u.Id == _ali.Id);
             Assert.Equal(AccountRetirement.DeletedRole, retired.Role);
             Assert.NotNull(retired.DeletedAt);
-            Assert.Empty(_db.LessonCompletions);
-            Assert.Empty(_db.Friendships);
-            Assert.Empty(_db.TeacherApplications);
+            Assert.Empty(Db.LessonCompletions);
+            Assert.Empty(Db.Friendships);
+            Assert.Empty(Db.TeacherApplications);
 
             // within retention nothing is purged; after it, the account without wallet history goes
-            Assert.Equal(0, await SoftDeleteCleanupService.PurgeAsync(_db, DateTime.UtcNow.AddDays(-30)));
-            _db.Users.Add(new User { Username = "paid", Email = "p@test", Role = AccountRetirement.DeletedRole, DeletedAt = DateTime.UtcNow.AddDays(-60) });
-            _db.SaveChanges();
-            var paid = _db.Users.Single(u => u.Username == "paid");
-            _db.WalletTransactions.Add(new WalletTransaction { UserId = paid.Id, Amount = 10, Type = "TopUp" });
-            _db.SaveChanges();
+            Assert.Equal(0, await SoftDeleteCleanupService.PurgeAsync(Db, DateTime.UtcNow.AddDays(-30)));
+            Db.Users.Add(new User { Username = "paid", Email = "p@test", Role = AccountRetirement.DeletedRole, DeletedAt = DateTime.UtcNow.AddDays(-60) });
+            Db.SaveChanges();
+            var paid = Db.Users.Single(u => u.Username == "paid");
+            Db.WalletTransactions.Add(new WalletTransaction { UserId = paid.Id, Amount = 10, Type = "TopUp" });
+            Db.SaveChanges();
 
-            await SoftDeleteCleanupService.PurgeAsync(_db, DateTime.UtcNow.AddMinutes(1));
-            _db.ChangeTracker.Clear();
-            Assert.False(_db.Users.Any(u => u.Id == _ali.Id));
-            Assert.True(_db.Users.Any(u => u.Username == "paid"));
-            Assert.False(_db.Students.IgnoreQueryFilters().Any(s => s.Id == _aliStudent.Id));
+            await SoftDeleteCleanupService.PurgeAsync(Db, DateTime.UtcNow.AddMinutes(1));
+            Db.ChangeTracker.Clear();
+            Assert.False(Db.Users.Any(u => u.Id == _ali.Id));
+            Assert.True(Db.Users.Any(u => u.Username == "paid"));
+            Assert.False(Db.Students.IgnoreQueryFilters().Any(s => s.Id == _aliStudent.Id));
         }
 
         [Fact]
@@ -245,18 +232,18 @@ namespace EdTechApi.Tests
             var context = As("ali");
             context.HttpContext.Request.Scheme = "http";
             context.HttpContext.Request.Host = new HostString("localhost:5157");
-            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = context };
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = context };
 
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://evil.test/uploads/x.png" }));
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://localhost:5157/uploads/../x.png" }));
             Assert.IsNotType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://localhost:5157/uploads/profile-pictures/a.png" }));
-            Assert.Equal("http://localhost:5157/uploads/profile-pictures/a.png", _db.Users.AsNoTracking().Single(u => u.Id == _ali.Id).ProfilePictureUrl);
+            Assert.Equal("http://localhost:5157/uploads/profile-pictures/a.png", Db.Users.AsNoTracking().Single(u => u.Id == _ali.Id).ProfilePictureUrl);
         }
 
         [Fact]
         public async Task At_most_five_badges_can_be_featured()
         {
-            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = As("ali") };
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = As("ali") };
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateFeaturedBadges(new FeaturedBadgesRequest
             {
                 BadgeIds = new() { "a", "b", "c", "d", "e", "f" }
@@ -265,56 +252,56 @@ namespace EdTechApi.Tests
             {
                 BadgeIds = new() { "graduate", "specialist-Yazılım", "graduate" }
             }));
-            Assert.Equal("graduate,specialist-Yazılım", _db.Users.Single(u => u.Id == _ali.Id).FeaturedBadges);
+            Assert.Equal("graduate,specialist-Yazılım", Db.Users.Single(u => u.Id == _ali.Id).FeaturedBadges);
         }
 
         [Fact]
         public async Task Forum_threads_replies_and_likes_work_for_members()
         {
-            var forum = new ForumController(_db) { ControllerContext = As("ali") };
+            var forum = new ForumController(Db) { ControllerContext = As("ali") };
             Assert.IsType<NotFoundResult>(await forum.CreateThread("nope", new NewThreadRequest { Title = "Hello", Body = "World" }));
             Assert.IsType<OkObjectResult>(await forum.CreateThread("math", new NewThreadRequest { Title = "Limits", Body = "How do I start?" }));
-            var thread = _db.ForumThreads.Single();
+            var thread = Db.ForumThreads.Single();
 
-            var other = new ForumController(_db) { ControllerContext = As("ayse", "Teacher") };
+            var other = new ForumController(Db) { ControllerContext = As("ayse", "Teacher") };
             Assert.IsType<OkObjectResult>(await other.Reply(thread.Id, new NewPostRequest { Body = "With sequences." }));
-            var reply = _db.ForumPosts.OrderBy(p => p.Id).Last();
+            var reply = Db.ForumPosts.OrderBy(p => p.Id).Last();
             await forum.Like(reply.Id);
-            Assert.Equal(1, _db.ForumPostLikes.Count());
+            Assert.Equal(1, Db.ForumPostLikes.Count());
             await forum.Like(reply.Id);
-            Assert.Equal(0, _db.ForumPostLikes.Count());
+            Assert.Equal(0, Db.ForumPostLikes.Count());
 
             // only the author (or an admin) deletes; deleting the opening post removes the thread
-            Assert.IsType<ObjectResult>(await other.DeletePost(_db.ForumPosts.OrderBy(p => p.Id).First().Id));
-            Assert.IsType<OkObjectResult>(await forum.DeletePost(_db.ForumPosts.OrderBy(p => p.Id).First().Id));
-            Assert.Empty(_db.ForumThreads);
+            Assert.IsType<ObjectResult>(await other.DeletePost(Db.ForumPosts.OrderBy(p => p.Id).First().Id));
+            Assert.IsType<OkObjectResult>(await forum.DeletePost(Db.ForumPosts.OrderBy(p => p.Id).First().Id));
+            Assert.Empty(Db.ForumThreads);
         }
 
         [Fact]
         public async Task Only_friends_can_message_each_other()
         {
-            var aliMessages = new MessagesController(_db) { ControllerContext = As("ali") };
+            var aliMessages = new MessagesController(Db) { ControllerContext = As("ali") };
             var send = await aliMessages.Send(_ayse.Id, new NewPostRequest { Body = "Merhaba" });
             Assert.Equal(403, Assert.IsType<ObjectResult>(send).StatusCode);
 
-            await new FriendsController(_db) { ControllerContext = As("ali") }.Send(_ayse.Id);
+            await new FriendsController(Db) { ControllerContext = As("ali") }.Send(_ayse.Id);
             // the addressee sending back accepts the pending request
-            await new FriendsController(_db) { ControllerContext = As("ayse", "Teacher") }.Send(_ali.Id);
-            Assert.Equal("Accepted", _db.Friendships.Single().Status);
+            await new FriendsController(Db) { ControllerContext = As("ayse", "Teacher") }.Send(_ali.Id);
+            Assert.Equal("Accepted", Db.Friendships.Single().Status);
 
             Assert.IsType<OkObjectResult>(await aliMessages.Send(_ayse.Id, new NewPostRequest { Body = "Merhaba" }));
-            var ayseMessages = new MessagesController(_db) { ControllerContext = As("ayse", "Teacher") };
+            var ayseMessages = new MessagesController(Db) { ControllerContext = As("ayse", "Teacher") };
             Assert.IsType<OkObjectResult>(await ayseMessages.Conversations());
             await ayseMessages.History(_ali.Id);
-            Assert.NotNull(_db.DirectMessages.AsNoTracking().Single().ReadAt);
+            Assert.NotNull(Db.DirectMessages.AsNoTracking().Single().ReadAt);
         }
 
         [Fact]
         public async Task Unread_count_skips_messages_from_closed_accounts()
         {
-            _db.DirectMessages.Add(new DirectMessage { SenderId = _ali.Id, RecipientId = _ayse.Id, Body = "x" });
-            _db.SaveChanges();
-            var ayseMessages = new MessagesController(_db) { ControllerContext = As("ayse", "Teacher") };
+            Db.DirectMessages.Add(new DirectMessage { SenderId = _ali.Id, RecipientId = _ayse.Id, Body = "x" });
+            Db.SaveChanges();
+            var ayseMessages = new MessagesController(Db) { ControllerContext = As("ayse", "Teacher") };
             async Task<int> Unread()
             {
                 var value = ((OkObjectResult)await ayseMessages.UnreadCount()).Value!;
@@ -323,19 +310,19 @@ namespace EdTechApi.Tests
 
             Assert.Equal(1, await Unread());
             _ali.Role = AccountRetirement.DeletedRole;
-            _db.SaveChanges();
+            Db.SaveChanges();
             Assert.Equal(0, await Unread());
         }
 
         [Fact]
         public async Task Admins_have_no_wallet_to_top_up()
         {
-            _db.Users.Add(new User { Username = "boss", Email = "b@test", Role = "Admin" });
-            _db.SaveChanges();
-            var wallet = new WalletService(_db, new EnrollmentService(_db));
+            Db.Users.Add(new User { Username = "boss", Email = "b@test", Role = "Admin" });
+            Db.SaveChanges();
+            var wallet = new WalletService(Db, new EnrollmentService(Db));
             var config = new ConfigurationBuilder().Build();
-            var asAdmin = new WalletController(wallet, _db, config, new TestEnv("Development")) { ControllerContext = As("boss", "Admin") };
-            var asStudent = new WalletController(wallet, _db, config, new TestEnv("Development")) { ControllerContext = As("ali") };
+            var asAdmin = new WalletController(wallet, Db, config, new TestEnv("Development")) { ControllerContext = As("boss", "Admin") };
+            var asStudent = new WalletController(wallet, Db, config, new TestEnv("Development")) { ControllerContext = As("ali") };
 
             Assert.Equal(403, Assert.IsType<ObjectResult>(await asAdmin.TopUp(new(50))).StatusCode);
             Assert.IsType<OkObjectResult>(await asStudent.TopUp(new(50)));
@@ -345,15 +332,15 @@ namespace EdTechApi.Tests
         public async Task A_video_lesson_needs_most_of_the_video_watched()
         {
             var course = new Course { Title = "C", Category = "Genel", MaxCapacity = 5 };
-            _db.Courses.Add(course);
-            _db.SaveChanges();
-            _db.Enrollments.Add(new Enrollment { StudentId = _aliStudent.Id, CourseId = course.Id });
+            Db.Courses.Add(course);
+            Db.SaveChanges();
+            Db.Enrollments.Add(new Enrollment { StudentId = _aliStudent.Id, CourseId = course.Id });
             var video = new Lesson { CourseId = course.Id, Title = "Video", VideoUrl = "https://example.test/v.mp4", Order = 1 };
             var text = new Lesson { CourseId = course.Id, Title = "Text", Order = 2 };
-            _db.Lessons.AddRange(video, text);
-            _db.SaveChanges();
+            Db.Lessons.AddRange(video, text);
+            Db.SaveChanges();
 
-            var lessons = new LessonsController(_db, new ConfigurationBuilder().Build(), null!, new EnrollmentService(_db)) { ControllerContext = As("ali") };
+            var lessons = new LessonsController(Db, new ConfigurationBuilder().Build(), null!, new EnrollmentService(Db)) { ControllerContext = As("ali") };
             Assert.IsType<BadRequestObjectResult>(await lessons.Complete(course.Id, video.Id, null));
             Assert.IsType<BadRequestObjectResult>(await lessons.Complete(course.Id, video.Id, new CompleteLessonRequest { WatchedSeconds = 50, DurationSeconds = 100 }));
             Assert.IsType<OkObjectResult>(await lessons.Complete(course.Id, video.Id, new CompleteLessonRequest { WatchedSeconds = 86, DurationSeconds = 100 }));
@@ -364,16 +351,16 @@ namespace EdTechApi.Tests
         public async Task The_dev_override_completes_a_video_lesson_only_in_development()
         {
             var course = new Course { Title = "C", Category = "Genel", MaxCapacity = 5 };
-            _db.Courses.Add(course);
-            _db.SaveChanges();
-            _db.Enrollments.Add(new Enrollment { StudentId = _aliStudent.Id, CourseId = course.Id });
+            Db.Courses.Add(course);
+            Db.SaveChanges();
+            Db.Enrollments.Add(new Enrollment { StudentId = _aliStudent.Id, CourseId = course.Id });
             var video = new Lesson { CourseId = course.Id, Title = "Video", VideoUrl = "https://example.test/v.mp4", Order = 1 };
-            _db.Lessons.Add(video);
-            _db.SaveChanges();
+            Db.Lessons.Add(video);
+            Db.SaveChanges();
 
             var forced = new CompleteLessonRequest { DevOverride = true };
             LessonsController In(string environment) =>
-                new(_db, new ConfigurationBuilder().Build(), new TestEnv(environment), new EnrollmentService(_db)) { ControllerContext = As("ali") };
+                new(Db, new ConfigurationBuilder().Build(), new TestEnv(environment), new EnrollmentService(Db)) { ControllerContext = As("ali") };
             Assert.IsType<BadRequestObjectResult>(await In(Environments.Production).Complete(course.Id, video.Id, forced));
             Assert.IsType<OkObjectResult>(await In(Environments.Development).Complete(course.Id, video.Id, forced));
         }
