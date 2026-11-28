@@ -76,7 +76,6 @@ const RULES: Rule[] = [
   [/Kullanıcı adı zorunludur/i, "usernameRequired"],
   [/Çok fazla hatalı kod/i, "tooManyCodeAttempts"],
   [/(geçersiz|hatalı).*doğrulama kodu|doğrulama kodu.*(hatalı|geçersiz)/i, "invalidCode"],
-  [/listeden bir branş/i, "branchRequired"],
   [/Çok fazla hatalı giriş/i, "tooManyAttempts"],
   [/Geçersiz kullanıcı adı veya şifre/i, "invalidCredentials"],
   [/Mevcut şifre hatalı/i, "wrongCurrentPassword"],

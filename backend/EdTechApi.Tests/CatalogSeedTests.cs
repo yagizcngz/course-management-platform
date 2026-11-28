@@ -17,7 +17,7 @@ namespace EdTechApi.Tests
         {
             Db.Categories.Add(new Category { Name = "Yazılım", Description = "Yazılım ve Programlama Eğitimleri" });
             Db.Categories.Add(new Category { Name = "Spor", Description = "Elle yazılmış açıklama" });
-            Db.Teachers.Add(new Teacher { FirstName = "Eski", LastName = "Hoca", Email = "eski@test", TeacherNumber = "1", Branch = "Spor" });
+            Db.Teachers.Add(new Teacher { FirstName = "Eski", LastName = "Hoca", Email = "eski@test", TeacherNumber = "1", Categories = Cats("Spor") });
             Db.SaveChanges();
 
             for (var i = 0; i < 2; i++)
@@ -30,33 +30,32 @@ namespace EdTechApi.Tests
             Assert.Equal("Elle yazılmış açıklama", Db.Categories.Single(c => c.Name == "Spor").Description);
             Assert.NotEqual("Yazılım ve Programlama Eğitimleri", Db.Categories.Single(c => c.Name == "Yazılım").Description);
 
-            var courses = Db.Courses.ToList();
+            var courses = Db.Courses.Include(c => c.Category).ToList();
             Assert.True(courses.Count >= 18);
             Assert.Equal(courses.Count, courses.Select(c => c.Title).Distinct().Count());
-            Assert.Contains(courses, c => c.Category == "Coğrafya");
+            Assert.Contains(courses, c => c.Category.Name == "Coğrafya");
             Assert.All(courses, c => Assert.True(Db.Lessons.Count(l => l.CourseId == c.Id) >= 3));
 
-            var teachers = Db.Teachers.ToList();
+            var teachers = Db.Teachers.Include(t => t.Categories).ToList();
             Assert.All(teachers, t => Assert.False(string.IsNullOrWhiteSpace(t.AboutMe)));
             // teacher of each course has a branch in that course's category
-            Assert.All(courses, c => Assert.Contains(c.Category,
-                teachers.Single(t => t.Id == c.TeacherId).Branch!.Split(", ")));
+            Assert.All(courses, c => Assert.Contains(c.Category, teachers.Single(t => t.Id == c.TeacherId).Categories));
 
             Assert.True(Db.Enrollments.Any());
-            Assert.True(courses.Count(c => c.Category == "Matematik") >= 6);
+            Assert.True(courses.Count(c => c.Category.Name == "Matematik") >= 6);
             Assert.All(courses, c => Assert.Contains(c.Level, new[] { "Beginner", "Intermediate", "Advanced" }));
             // at least four courses in each category; Turkish-language courses are in the catalogue too
-            Assert.All(courses.GroupBy(c => c.Category), g => Assert.True(g.Count() >= 4, g.Key));
-            Assert.True(courses.Count(c => c.Category == "Türk Dili ve Edebiyatı") >= 5);
+            Assert.All(courses.GroupBy(c => c.Category.Name), g => Assert.True(g.Count() >= 4, g.Key));
+            Assert.True(courses.Count(c => c.Category.Name == "Türk Dili ve Edebiyatı") >= 5);
             // subcategories from the course's own category; new categories also populated
             Assert.All(courses.Where(c => c.SubCategory != null),
-                c => Assert.Contains(c.SubCategory!, BranchOptions.SubCategoriesOf(c.Category)));
+                c => Assert.Contains(c.SubCategory!, BranchOptions.SubCategoriesOf(c.Category.Name)));
             Assert.True(courses.Count(c => c.SubCategory != null) >= courses.Count - 1);
             // at least one course in every subcategory in the taxonomy
             Assert.All(BranchOptions.SubCategories.SelectMany(kv => kv.Value),
                 sub => Assert.True(courses.Any(c => c.SubCategory == sub), sub));
-            Assert.True(courses.Count(c => c.Category == "Hukuk & Kamu Yönetimi") >= 4);
-            Assert.True(courses.Count(c => c.Category == "Mühendislik & Robotik") >= 4);
+            Assert.True(courses.Count(c => c.Category.Name == "Hukuk & Kamu Yönetimi") >= 4);
+            Assert.True(courses.Count(c => c.Category.Name == "Mühendislik & Robotik") >= 4);
         }
 
         [Fact]
@@ -205,18 +204,18 @@ namespace EdTechApi.Tests
         public void Seed_restores_soft_deleted_and_miscategorised_courses()
         {
             CatalogSeed.SeedCategories(Db);
-            Db.Teachers.Add(new Teacher { FirstName = "Fen", LastName = "Hoca", Email = "fen@test", TeacherNumber = "9", Branch = "Fen Bilimleri" });
+            Db.Teachers.Add(new Teacher { FirstName = "Fen", LastName = "Hoca", Email = "fen@test", TeacherNumber = "9", Categories = Cats("Fen Bilimleri") });
             Db.SaveChanges();
             var fen = Db.Teachers.Single(t => t.Email == "fen@test");
-            Db.Courses.Add(new Course { Title = "Matematik", Category = "Fen Bilimleri", Description = "merhaba", TeacherId = fen.Id, MaxCapacity = 20, IsDeleted = true, DeletedAt = DateTime.UtcNow });
+            Db.Courses.Add(new Course { Title = "Matematik", Category = Cat("Fen Bilimleri"), Description = "merhaba", TeacherId = fen.Id, MaxCapacity = 20, IsDeleted = true, DeletedAt = DateTime.UtcNow });
             Db.SaveChanges();
 
             CatalogSeed.SeedCatalog(Db);
 
-            var math = Db.Courses.Include(c => c.Teacher).Single(c => c.Title == "Matematik");
-            Assert.Equal("Matematik", math.Category);
+            var math = Db.Courses.Include(c => c.Teacher).Include(c => c.Category).Single(c => c.Title == "Matematik");
+            Assert.Equal("Matematik", math.Category.Name);
             Assert.NotEqual("merhaba", math.Description);
-            Assert.Contains("Matematik", math.Teacher!.Branch!);
+            Assert.Contains("Matematik", BranchOf(math.Teacher!.Id));
             Assert.True(Db.Lessons.Count(l => l.CourseId == math.Id) >= 4);
         }
 
@@ -241,7 +240,7 @@ namespace EdTechApi.Tests
             {
                 Assert.False(string.IsNullOrWhiteSpace(t.ProfilePictureUrl));
                 Assert.False(string.IsNullOrWhiteSpace(t.AboutMe));
-                Assert.False(string.IsNullOrWhiteSpace(t.Branch));
+                Assert.False(string.IsNullOrWhiteSpace(BranchOf(t.Id)));
             });
             Assert.All(Db.Students.ToList(), s =>
                 Assert.False(string.IsNullOrWhiteSpace(s.ProfilePictureUrl) || string.IsNullOrWhiteSpace(s.AboutMe)));

@@ -18,11 +18,11 @@ namespace EdTechApi.Tests
             var user = new User { Username = "t", Role = UserRoles.Teacher, FirstName = "T", Email = "t@test" };
             Db.Users.Add(user);
             Db.SaveChanges();
-            var teacher = new Teacher { FirstName = "T", LastName = "T", Email = "t@test", TeacherNumber = "T1", Branch = "Genel", UserId = user.Id };
+            var teacher = new Teacher { FirstName = "T", LastName = "T", Email = "t@test", TeacherNumber = "T1", Categories = Cats("Genel"), UserId = user.Id };
             Db.Teachers.Add(teacher);
             Db.SaveChanges();
-            var live = new Course { Title = "A", MaxCapacity = 10, Category = "Genel", TeacherId = teacher.Id };
-            var gone = new Course { Title = "B", MaxCapacity = 10, Category = "Genel", TeacherId = teacher.Id, IsDeleted = true };
+            var live = new Course { Title = "A", MaxCapacity = 10, Category = Cat("Genel"), TeacherId = teacher.Id };
+            var gone = new Course { Title = "B", MaxCapacity = 10, Category = Cat("Genel"), TeacherId = teacher.Id, IsDeleted = true };
             Db.Courses.AddRange(live, gone);
             Db.SaveChanges();
 
@@ -33,9 +33,9 @@ namespace EdTechApi.Tests
                 // the Requests page hides requests for deleted courses, so the badge does too
                 new TeachingRequest { CourseId = gone.Id, TeacherId = teacher.Id });
             Db.TeacherApplications.AddRange(
-                new TeacherApplication { UserId = user.Id, Branch = "Genel" },
-                new TeacherApplication { UserId = user.Id, Branch = "Genel", Status = "Rejected" });
-            Db.BranchChangeRequests.Add(new BranchChangeRequest { TeacherId = teacher.Id, RequestedBranch = "Genel, Müzik" });
+                new TeacherApplication { UserId = user.Id, CategoryIds = Ids("Genel") },
+                new TeacherApplication { UserId = user.Id, CategoryIds = Ids("Genel"), Status = "Rejected" });
+            Db.BranchChangeRequests.Add(new BranchChangeRequest { TeacherId = teacher.Id, RequestedCategoryIds = Ids("Genel, Müzik") });
             Db.SupportRequests.AddRange(
                 new SupportRequest { Name = "G", Email = "g@test", Message = "?" },
                 new SupportRequest { Name = "G", Email = "g@test", Message = "?", IsResolved = true },

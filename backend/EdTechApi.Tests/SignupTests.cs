@@ -108,7 +108,7 @@ namespace EdTechApi.Tests
 
             Assert.Equal("Teacher", Db.Users.Single(u => u.Id == user.Id).Role);
             var teacher = Db.Teachers.Single(t => t.UserId == user.Id);
-            Assert.Equal("Matematik", teacher.Branch);
+            Assert.Equal("Matematik", BranchOf(teacher.Id));
             Assert.False(Db.Students.IgnoreQueryFilters().Any(s => s.UserId == user.Id));
 
             await new TeacherService(Db).DeleteTeacherAsync(teacher.Id);

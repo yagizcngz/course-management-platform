@@ -60,7 +60,7 @@ namespace EdTechApi.API.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAll(int courseId)
         {
-            var course = await _context.Courses.Include(c => c.Teacher).FirstOrDefaultAsync(c => c.Id == courseId);
+            var course = await _context.Courses.Include(c => c.Teacher).Include(c => c.Category).FirstOrDefaultAsync(c => c.Id == courseId);
             if (course == null) return NotFound("Kurs bulunamadı.");
 
             var canEdit = await CanEditAsync(course);
@@ -93,7 +93,7 @@ namespace EdTechApi.API.Controllers
                 progressPercent = progress?.Percent ?? 0,
                 course = new
                 {
-                    course.Id, course.Title, course.Description, course.ImageUrl, course.Price, course.Category,
+                    course.Id, course.Title, course.Description, course.ImageUrl, course.Price, Category = course.Category.Name,
                     teacherName = course.Teacher == null ? null : $"{course.Teacher.FirstName} {course.Teacher.LastName}".Trim()
                 },
                 lessons

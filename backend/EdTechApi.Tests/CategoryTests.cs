@@ -13,7 +13,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace EdTechApi.Tests
 {
-    // Courses, branches and applications store a category by name: renaming must move them, deleting must not orphan them.
+    // Courses, branches and applications reference a category by id: a rename shows everywhere, a delete must not orphan them.
     public class CategoryTests : SqliteTest
     {
         private readonly Category _math, _empty;
@@ -26,33 +26,35 @@ namespace EdTechApi.Tests
             Db.AddRange(_math, _empty, new Category { Name = "Fizik" }, user);
             Db.SaveChanges();
             Db.Teachers.AddRange(
-                new Teacher { FirstName = "A", LastName = "A", Email = "a@test", TeacherNumber = "T1", Branch = "Matematik, Fizik" },
-                new Teacher { FirstName = "B", LastName = "B", Email = "b@test", TeacherNumber = "T2", Branch = "Matematik Tarihi" });
+                new Teacher { FirstName = "A", LastName = "A", Email = "a@test", TeacherNumber = "T1", Categories = Cats("Matematik, Fizik") },
+                new Teacher { FirstName = "B", LastName = "B", Email = "b@test", TeacherNumber = "T2", Categories = Cats("Matematik Tarihi") });
             Db.Courses.AddRange(
-                new Course { Title = "Live", Category = "Matematik", MaxCapacity = 5 },
-                new Course { Title = "Deleted", Category = "Matematik", MaxCapacity = 5, IsDeleted = true });
-            Db.TeacherApplications.Add(new TeacherApplication { UserId = user.Id, Branch = "Matematik", AboutMe = "x" });
+                new Course { Title = "Live", Category = Cat("Matematik"), MaxCapacity = 5 },
+                new Course { Title = "Deleted", Category = Cat("Matematik"), MaxCapacity = 5, IsDeleted = true });
+            Db.TeacherApplications.Add(new TeacherApplication { UserId = user.Id, CategoryIds = Ids("Matematik"), AboutMe = "x" });
             Db.SaveChanges();
         }
 
         private CategoriesController Categories() => new(new CategoryService(Db), Db);
 
         [Fact]
-        public async Task Renaming_moves_courses_branches_and_applications()
+        public async Task Renaming_shows_on_courses_branches_and_applications()
         {
             Assert.IsType<OkObjectResult>(await Categories().UpdateCategory(_math.Id, new CategoryRequest { Name = "Sayısal" }));
 
             var db = NewContext();
-            Assert.All(db.Courses.IgnoreQueryFilters().ToList(), c => Assert.Equal("Sayısal", c.Category));
-            Assert.Equal(new[] { "Matematik Tarihi", "Sayısal, Fizik" }, db.Teachers.Select(t => t.Branch).OrderBy(b => b).ToArray());
-            Assert.Equal("Sayısal", db.TeacherApplications.Single().Branch);
+            Assert.Equal("Sayısal", Assert.Single(await new CourseService(db).GetAllCoursesAsync()).Category);
+            Assert.Equal(new[] { "Fizik, Sayısal", "Matematik Tarihi" },
+                (await new TeacherService(db).GetAllTeachersAsync()).Select(t => t.Branch).OrderBy(b => b).ToArray());
+            Assert.Equal("Sayısal", Assert.Single(await new TeacherApplicationService(db).GetAllAsync()).Branch);
         }
 
         [Fact]
         public async Task A_category_in_use_cannot_be_deleted()
         {
             var refused = await Assert.ThrowsAsync<DomainException>(() => Categories().DeleteCategory(_math.Id));
-            Assert.Contains("1 kurs, 1 eğitmen", refused.Message);
+            // the deleted course counts: it keeps the category until the cleanup removes it
+            Assert.Contains("2 kurs, 1 eğitmen", refused.Message);
             Assert.True(Db.Categories.Any(c => c.Id == _math.Id));
 
             Assert.IsType<OkObjectResult>(await Categories().DeleteCategory(_empty.Id));

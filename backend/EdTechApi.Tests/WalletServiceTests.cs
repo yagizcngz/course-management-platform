@@ -22,12 +22,12 @@ namespace EdTechApi.Tests
             Db.Users.AddRange(_studentUser, _teacherUser);
             Db.SaveChanges();
 
-            var teacher = new Teacher { FirstName = "T", LastName = "T", Email = "t@test", TeacherNumber = "T1", Branch = "Genel", UserId = _teacherUser.Id };
+            var teacher = new Teacher { FirstName = "T", LastName = "T", Email = "t@test", TeacherNumber = "T1", Categories = Cats("Genel"), UserId = _teacherUser.Id };
             Db.Teachers.Add(teacher);
             Db.Students.Add(new Student { FirstName = "S", LastName = "S", Email = "s@test", StudentNumber = "S1", UserId = _studentUser.Id });
             Db.SaveChanges();
 
-            _course = new Course { Title = "C", Price = 100m, MaxCapacity = 10, Category = "Genel", TeacherId = teacher.Id };
+            _course = new Course { Title = "C", Price = 100m, MaxCapacity = 10, Category = Cat("Genel"), TeacherId = teacher.Id };
             Db.Courses.Add(_course);
             Db.SaveChanges();
 

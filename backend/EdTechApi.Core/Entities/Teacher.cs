@@ -7,7 +7,8 @@ namespace EdTechApi.Core.Entities
         public string LastName { get; set; } = string.Empty;
         public string TeacherNumber { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
-        public string? Branch { get; set; } // Area of expertise / branch (optional)
+        // Branches: the categories this teacher may teach (join table TeacherCategories)
+        public ICollection<Category> Categories { get; set; } = new List<Category>();
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public string? ProfilePictureUrl { get; set; }
         public string? AboutMe { get; set; }

@@ -27,11 +27,11 @@ namespace EdTechApi.Tests
             Db.Users.Add(_user);
             Db.Categories.Add(new Category { Name = "Genel" });
             Db.SaveChanges();
-            _teacher = new Teacher { FirstName = "Eski", LastName = "Ad", Email = "h@test", TeacherNumber = "T1", Branch = "Genel", UserId = _user.Id };
+            _teacher = new Teacher { FirstName = "Eski", LastName = "Ad", Email = "h@test", TeacherNumber = "T1", Categories = Cats("Genel"), UserId = _user.Id };
             Db.Teachers.Add(_teacher);
             Db.SaveChanges();
-            _taught = new Course { Title = "A", Category = "Genel", MaxCapacity = 5, TeacherId = _teacher.Id };
-            _orphan = new Course { Title = "C", Category = "Genel", MaxCapacity = 5 };
+            _taught = new Course { Title = "A", Category = Cat("Genel"), MaxCapacity = 5, TeacherId = _teacher.Id };
+            _orphan = new Course { Title = "C", Category = Cat("Genel"), MaxCapacity = 5 };
             Db.Courses.AddRange(_taught, _orphan);
             Db.SaveChanges();
         }

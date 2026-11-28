@@ -32,11 +32,11 @@ namespace EdTechApi.Tests
             Db.SaveChanges();
             var ayse = new Student { FirstName = "Ayşe", LastName = "A", Email = "a@test", StudentNumber = "S1", UserId = users[0].Id };
             var mehmet = new Student { FirstName = "Mehmet", LastName = "M", Email = "m@test", StudentNumber = "S2", UserId = users[1].Id };
-            var teacher = new Teacher { FirstName = "Hoca", LastName = "H", Email = "h@test", TeacherNumber = "T1", Branch = "Genel", UserId = users[2].Id };
+            var teacher = new Teacher { FirstName = "Hoca", LastName = "H", Email = "h@test", TeacherNumber = "T1", Categories = Cats("Genel"), UserId = users[2].Id };
             Db.AddRange(ayse, mehmet, teacher);
             Db.SaveChanges();
-            var taught = new Course { Title = "Taught", Category = "Genel", MaxCapacity = 10, TeacherId = teacher.Id };
-            var other = new Course { Title = "Other", Category = "Genel", MaxCapacity = 10 };
+            var taught = new Course { Title = "Taught", Category = Cat("Genel"), MaxCapacity = 10, TeacherId = teacher.Id };
+            var other = new Course { Title = "Other", Category = Cat("Genel"), MaxCapacity = 10 };
             Db.AddRange(taught, other);
             Db.SaveChanges();
             Db.Enrollments.AddRange(

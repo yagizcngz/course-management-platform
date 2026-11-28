@@ -204,18 +204,25 @@ namespace EdTechApi.Tests
             {
                 FirstName = "N", LastName = "A", Username = "newadmin", Email = "na@test", Password = "Pass-2026", Role = "Admin"
             })));
+            // a teacher's branch must be a category
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(auth.AdminCreate(new AdminCreateUserRequest
+            {
+                FirstName = "N", LastName = "T", Username = "newteacher", Email = "nt@test", Password = "Pass-2026", Role = UserRoles.Teacher, Branch = "Matematik"
+            })));
+            Cat("Matematik");
+            Db.SaveChanges();
             Assert.IsType<OkObjectResult>(await Mapped.Run(auth.AdminCreate(new AdminCreateUserRequest
             {
                 FirstName = "N", LastName = "T", Username = "newteacher", Email = "nt@test", Password = "Pass-2026", Role = UserRoles.Teacher, Branch = "Matematik"
             })));
             Assert.Equal("Admin", Db.Users.Single(u => u.Username == "newadmin").Role);
-            Assert.Equal("Matematik", Db.Teachers.Single(t => t.User!.Username == "newteacher").Branch);
+            Assert.Equal("Matematik", BranchOf(Db.Teachers.Single(t => t.User!.Username == "newteacher").Id));
         }
 
         [Fact]
         public async Task Retiring_an_account_clears_transient_data_and_the_purge_keeps_financial_history()
         {
-            var course = new Course { Title = "C", Category = "Genel", MaxCapacity = 5 };
+            var course = new Course { Title = "C", Category = Cat("Genel"), MaxCapacity = 5 };
             Db.Courses.Add(course);
             Db.SaveChanges();
             var lesson = new Lesson { CourseId = course.Id, Title = "L1", Order = 1 };
@@ -223,7 +230,7 @@ namespace EdTechApi.Tests
             Db.SaveChanges();
             Db.LessonCompletions.Add(new LessonCompletion { StudentId = _aliStudent.Id, LessonId = lesson.Id });
             Db.Friendships.Add(new Friendship { RequesterId = _ali.Id, AddresseeId = _ayse.Id, Status = "Accepted" });
-            Db.TeacherApplications.Add(new TeacherApplication { UserId = _ali.Id, Branch = "Genel", AboutMe = "x" });
+            Db.TeacherApplications.Add(new TeacherApplication { UserId = _ali.Id, CategoryIds = Ids("Genel"), AboutMe = "x" });
             Db.SaveChanges();
 
             await new StudentService(Db).DeleteStudentsAsync(_aliStudent.Id);
@@ -355,7 +362,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task A_video_lesson_needs_most_of_the_video_watched()
         {
-            var course = new Course { Title = "C", Category = "Genel", MaxCapacity = 5 };
+            var course = new Course { Title = "C", Category = Cat("Genel"), MaxCapacity = 5 };
             Db.Courses.Add(course);
             Db.SaveChanges();
             Db.Enrollments.Add(new Enrollment { StudentId = _aliStudent.Id, CourseId = course.Id });
@@ -377,7 +384,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task The_dev_override_completes_a_video_lesson_only_in_development()
         {
-            var course = new Course { Title = "C", Category = "Genel", MaxCapacity = 5 };
+            var course = new Course { Title = "C", Category = Cat("Genel"), MaxCapacity = 5 };
             Db.Courses.Add(course);
             Db.SaveChanges();
             Db.Enrollments.Add(new Enrollment { StudentId = _aliStudent.Id, CourseId = course.Id });

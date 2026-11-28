@@ -72,7 +72,8 @@ namespace EdTechApi.API.Helpers
         {
             var now = DateTime.UtcNow;
             var users = db.Users.ToList();
-            var teachers = db.Teachers.IgnoreQueryFilters().ToList();
+            var categories = db.Categories.ToList();
+            var teachers = db.Teachers.IgnoreQueryFilters().Include(t => t.Categories).ToList();
             for (var i = 0; i < Teachers.Length; i++)
             {
                 var s = Teachers[i];
@@ -83,7 +84,7 @@ namespace EdTechApi.API.Helpers
                 {
                     t = new Teacher
                     {
-                        FirstName = s.First, LastName = s.Last, Email = s.Email, Branch = s.Branch,
+                        FirstName = s.First, LastName = s.Last, Email = s.Email,
                         AboutMe = s.About, ProfilePictureUrl = Avatar(s.Email), CreatedAt = joined
                     };
                     db.Teachers.Add(t);
@@ -96,7 +97,11 @@ namespace EdTechApi.API.Helpers
                 t.IsDeleted = false;
                 t.DeletedAt = null;
                 // seed branches are preserved, branches added later by teacher are not deleted
-                t.Branch = string.Join(", ", Split(t.Branch).Union(Split(s.Branch), StringComparer.OrdinalIgnoreCase));
+                foreach (var name in Split(s.Branch))
+                {
+                    var category = Named(db, categories, name);
+                    if (!t.Categories.Contains(category)) t.Categories.Add(category);
+                }
                 if (IsBlankBio(t.AboutMe)) t.AboutMe = s.About;
                 if (string.IsNullOrWhiteSpace(t.ProfilePictureUrl)) t.ProfilePictureUrl = Avatar(s.Email);
             }
@@ -118,7 +123,7 @@ namespace EdTechApi.API.Helpers
                 {
                     c = new Course
                     {
-                        Title = s.Title, Category = s.Category, Price = s.Price, MaxCapacity = s.Capacity,
+                        Title = s.Title, Category = Named(db, categories, s.Category), Price = s.Price, MaxCapacity = s.Capacity,
                         Description = s.Description, TeacherId = teacher.Id,
                         CreatedAt = opened
                     };
@@ -130,18 +135,18 @@ namespace EdTechApi.API.Helpers
                 {
                     c.IsDeleted = false;
                     c.DeletedAt = null;
-                    c.Category = s.Category;
+                    c.Category = Named(db, categories, s.Category);
                     if (IsPlaceholder(c.Description, c.Title)) c.Description = s.Description;
                     if (c.MaxCapacity <= 0) c.MaxCapacity = s.Capacity;
                     // teacher can only be assigned to course in their own branch (same as TeachersController rule)
                     var current = teachers.FirstOrDefault(x => x.Id == c.TeacherId);
-                    if (current == null || current.IsDeleted || !Split(current.Branch).Contains(c.Category, StringComparer.OrdinalIgnoreCase))
+                    if (current == null || current.IsDeleted || !current.Categories.Contains(c.Category))
                         c.TeacherId = teacher.Id;
                 }
                 if (c.CreatedAt > opened) c.CreatedAt = opened;
                 if (string.IsNullOrWhiteSpace(c.Level) && Levels.TryGetValue(s.Title, out var level)) c.Level = level;
                 // if subcategory is empty or no longer belongs to its category, filled from seed; valid selection is preserved
-                if (BranchOptions.NormalizeSubCategory(c.Category, c.SubCategory) == null)
+                if (BranchOptions.NormalizeSubCategory(c.Category.Name, c.SubCategory) == null)
                     c.SubCategory = SubCategoryOf.TryGetValue(s.Title, out var sub) ? sub : null;
                 if (c.Topic == null) c.Topic = TopicByTitle.TryGetValue(s.Title, out var topic) ? topic : TopicOf(s.Title);
                 // language and subtitle are written once: since every seed course has subtitles, empty subtitle means "hiç ayarlanmamış"
@@ -404,11 +409,12 @@ namespace EdTechApi.API.Helpers
         /// </summary>
         public static void SeedDemoLearning(AppDbContext db)
         {
-            var teacher = db.Teachers.Include(t => t.Courses).FirstOrDefault(t => t.User != null && t.User.Username == "demo_teacher");
+            var teacher = db.Teachers.Include(t => t.Courses).Include(t => t.Categories)
+                .FirstOrDefault(t => t.User != null && t.User.Username == "demo_teacher");
             if (teacher != null && teacher.Courses.Count < 3)
             {
-                var branches = Branches(teacher);
-                foreach (var c in db.Courses.Where(c => branches.Contains(c.Category) && c.TeacherId != teacher.Id)
+                var branches = teacher.Categories.Select(c => c.Id).ToList();
+                foreach (var c in db.Courses.Where(c => branches.Contains(c.CategoryId) && c.TeacherId != teacher.Id)
                              .OrderBy(c => c.Id).Take(3 - teacher.Courses.Count).ToList())
                     c.TeacherId = teacher.Id;
                 db.SaveChanges();
@@ -427,7 +433,7 @@ namespace EdTechApi.API.Helpers
             {
                 var ever = db.Enrollments.IgnoreQueryFilters().Where(e => e.StudentId == student.Id).Select(e => e.CourseId).ToList();
                 var pool = courses.Where(c => c.Price > 0 && c.TeacherId != teacher?.Id && !ever.Contains(c.Id)).OrderBy(c => c.Id)
-                    .GroupBy(c => c.Category).OrderByDescending(g => g.Count()).ToList();
+                    .GroupBy(c => c.CategoryId).OrderByDescending(g => g.Count()).ToList();
                 // three courses in one field (close to expertise badge), one course each in two different fields
                 var picks = pool.Take(1).SelectMany(g => g.Take(3)).Concat(pool.Skip(1).Take(2).Select(g => g.First()))
                     .Take(5 - active.Count).ToList();
@@ -572,9 +578,10 @@ namespace EdTechApi.API.Helpers
         {
             var descriptions = db.Categories.ToList()
                 .ToDictionary(c => c.Name, c => c.Description ?? "", StringComparer.OrdinalIgnoreCase);
-            foreach (var t in db.Teachers.IgnoreQueryFilters().Include(x => x.User).ToList().Where(x => IsBlankBio(x.AboutMe)))
+            foreach (var t in db.Teachers.IgnoreQueryFilters().Include(x => x.User).Include(x => x.Categories).ToList()
+                         .Where(x => IsBlankBio(x.AboutMe)))
             {
-                var branches = Branches(t);
+                var branches = t.Categories.Select(c => c.Name).ToArray();
                 var area = branches.Length > 0 ? string.Join(" ve ", branches) : "genel eğitim";
                 var detail = branches.Select(b => descriptions.GetValueOrDefault(b)).FirstOrDefault(d => !string.IsNullOrWhiteSpace(d));
                 t.AboutMe = $"{FullName(t)}, platformumuzda {area} alanında ders veren eğitmenimizdir. "
@@ -591,11 +598,13 @@ namespace EdTechApi.API.Helpers
         /// </summary>
         public static void BackfillProfiles(AppDbContext db)
         {
-            var teachers = db.Teachers.IgnoreQueryFilters().Include(t => t.Courses).ToList();
-            foreach (var t in teachers.Where(t => string.IsNullOrWhiteSpace(t.Branch)))
+            var teachers = db.Teachers.IgnoreQueryFilters().Include(t => t.Categories)
+                .Include(t => t.Courses).ThenInclude(c => c.Category).ToList();
+            var first = db.Categories.OrderBy(c => c.Id).FirstOrDefault();
+            foreach (var t in teachers.Where(t => t.Categories.Count == 0))
             {
-                var fromCourses = t.Courses.Select(c => c.Category).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().ToList();
-                t.Branch = fromCourses.Count > 0 ? string.Join(", ", fromCourses) : "Genel";
+                var fromCourses = t.Courses.Select(c => c.Category).Distinct().ToList();
+                t.Categories = fromCourses.Count > 0 ? fromCourses : first == null ? new List<Category>() : new List<Category> { first };
             }
             db.SaveChanges();
             FillMissingTeacherBios(db);
@@ -604,7 +613,7 @@ namespace EdTechApi.API.Helpers
 
             var students = db.Students.IgnoreQueryFilters().ToList();
             var studentAreas = db.Enrollments
-                .Select(e => new { e.StudentId, e.Course.Category }).ToList()
+                .Select(e => new { e.StudentId, Category = e.Course.Category.Name }).ToList()
                 .GroupBy(x => x.StudentId)
                 .ToDictionary(g => g.Key, g => g.GroupBy(x => x.Category).OrderByDescending(c => c.Count()).Select(c => c.Key).Take(2).ToList());
             foreach (var s in students)
@@ -643,7 +652,16 @@ namespace EdTechApi.API.Helpers
                 : $"{name}, E-Kurs kullanıcısı. Platformdaki kursları ve eğitmenleri inceleyerek kendine uygun bir öğrenme yolu seçiyor.";
         }
 
-        private static string[] Branches(Teacher t) => Split(t.Branch);
+        // a seed category the admin renamed or deleted is added again under its seed name
+        private static Category Named(AppDbContext db, List<Category> categories, string name)
+        {
+            var category = categories.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (category != null) return category;
+            category = new Category { Name = name, Description = BranchOptions.Defaults.FirstOrDefault(x => x.Name == name).Description };
+            db.Categories.Add(category);
+            categories.Add(category);
+            return category;
+        }
 
         private static string[] Split(string? branch) =>
             (branch ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);

@@ -40,7 +40,7 @@ namespace EdTechApi.Tests
             Db.Users.Add(user);
             Db.SaveChanges();
             var student = new Student { FirstName = "S", LastName = "S", Email = "s@test", StudentNumber = "S1", UserId = user.Id };
-            var course = new Course { Title = "C", Price = 0m, MaxCapacity = 10, Category = "Genel" };
+            var course = new Course { Title = "C", Price = 0m, MaxCapacity = 10, Category = Cat("Genel") };
             Db.AddRange(student, course);
             Db.SaveChanges();
             var lessons = new[]

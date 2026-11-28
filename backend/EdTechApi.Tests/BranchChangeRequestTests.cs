@@ -19,10 +19,10 @@ namespace EdTechApi.Tests
             var user = new User { Username = "t", Role = UserRoles.Teacher, FirstName = "T", Email = "t@test" };
             Db.Users.Add(user);
             Db.SaveChanges();
-            _teacher = new Teacher { FirstName = "T", LastName = "T", Email = "t@test", TeacherNumber = "T1", Branch = "Genel", UserId = user.Id };
+            _teacher = new Teacher { FirstName = "T", LastName = "T", Email = "t@test", TeacherNumber = "T1", Categories = Cats("Genel"), UserId = user.Id };
             Db.Teachers.Add(_teacher);
             Db.SaveChanges();
-            Db.Courses.Add(new Course { Title = "C", MaxCapacity = 10, Category = "Genel", TeacherId = _teacher.Id });
+            Db.Courses.Add(new Course { Title = "C", MaxCapacity = 10, Category = Cat("Genel"), TeacherId = _teacher.Id });
             Db.SaveChanges();
 
             _teachers = new TeacherService(Db);
@@ -33,14 +33,14 @@ namespace EdTechApi.Tests
         {
             var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, "genel, yazılım");
             Assert.Equal(("Genel, Yazılım", "Pending"), (request.RequestedBranch, request.Status));
-            Assert.Equal("Genel", Db.Teachers.AsNoTracking().Single().Branch);
+            Assert.Equal("Genel", BranchOf(_teacher.Id));
 
             // a second request replaces the pending one
             var second = await _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Müzik");
             Assert.Equal(["Cancelled", "Pending"], Db.BranchChangeRequests.OrderBy(r => r.Id).Select(r => r.Status).ToArray());
 
             await _teachers.ReviewBranchRequestAsync(second.Id, approve: true);
-            Assert.Equal("Genel, Müzik", Db.Teachers.AsNoTracking().Single().Branch);
+            Assert.Equal("Genel, Müzik", BranchOf(_teacher.Id));
             await Assert.ThrowsAsync<ConflictException>(() => _teachers.ReviewBranchRequestAsync(second.Id, approve: false));
         }
 
@@ -54,8 +54,23 @@ namespace EdTechApi.Tests
 
             var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Müzik");
             await _teachers.ReviewBranchRequestAsync(request.Id, approve: false);
-            Assert.Equal("Genel", Db.Teachers.AsNoTracking().Single().Branch);
+            Assert.Equal("Genel", BranchOf(_teacher.Id));
             Assert.Equal("Rejected", (await _teachers.GetLatestBranchRequestAsync(_teacher.Id))!.Status);
+        }
+
+        [Fact]
+        public async Task A_request_holds_category_ids_so_renames_show_and_deleted_categories_are_refused()
+        {
+            var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Müzik");
+            var music = Db.Categories.Single(c => c.Name == "Müzik");
+            await new CategoryService(Db).UpdateAsync(music.Id, new EdTechApi.Core.DTOs.CategoryRequest { Name = "Sanat" });
+            var view = (await _teachers.GetLatestBranchRequestAsync(_teacher.Id))!;
+            Assert.Equal(("Genel", "Genel, Sanat"), (view.CurrentBranch, view.RequestedBranch));
+
+            // nothing uses the category yet (the request is pending), so the admin may delete it; approval then refuses
+            await new CategoryService(Db).DeleteAsync(music.Id);
+            await Assert.ThrowsAsync<DomainException>(() => _teachers.ReviewBranchRequestAsync(request.Id, approve: true));
+            Assert.Equal("Genel", BranchOf(_teacher.Id));
         }
     }
 }

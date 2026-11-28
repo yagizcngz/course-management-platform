@@ -62,11 +62,12 @@ namespace EdTechApi.API.Helpers
                 var user = NewUser("demo_teacher", demoPass, UserRoles.Teacher, "Demo", "Teacher", "demo_teacher@example.test");
                 db.Users.Add(user);
                 db.SaveChanges();
-                var branch = db.Categories.Select(c => c.Name).FirstOrDefault() ?? "Genel";
+                var branch = db.Categories.OrderBy(c => c.Id).FirstOrDefault();
                 var teacher = new Teacher
                 {
                     FirstName = user.FirstName, LastName = user.LastName, Email = user.Email,
-                    Branch = branch, UserId = user.Id, CreatedAt = DateTime.UtcNow
+                    Categories = branch == null ? new List<Category>() : new List<Category> { branch },
+                    UserId = user.Id, CreatedAt = DateTime.UtcNow
                 };
                 db.Teachers.Add(teacher);
                 db.SaveChanges();

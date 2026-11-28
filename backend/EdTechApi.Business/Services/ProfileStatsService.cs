@@ -25,7 +25,7 @@ namespace EdTechApi.Business.Services
             if (studentId == null) return null;
             var sid = studentId.Value;
             var enrolled = await _context.Enrollments.AsNoTracking().Where(e => e.StudentId == sid)
-                .Select(e => new { e.CourseId, e.Course.Category, e.Course.Title, e.Course.ImageUrl, e.Course.Level }).ToListAsync();
+                .Select(e => new { e.CourseId, Category = e.Course.Category.Name, e.Course.Title, e.Course.ImageUrl, e.Course.Level }).ToListAsync();
             var completions = (await _enrollments.GetCompletionsAsync(sid)).ToDictionary(c => c.CourseId);
             var progress = await _enrollments.GetProgressAsync(sid, enrolled.Select(c => c.CourseId).ToList());
             var lessonTimes = await _context.LessonCompletions.Where(c => c.StudentId == sid && c.Lesson != null)
@@ -65,7 +65,7 @@ namespace EdTechApi.Business.Services
         public async Task<TeachingStats?> TeachingAsync(Teacher? teacher)
         {
             if (teacher == null) return null;
-            var courses = await _context.Courses.Where(c => c.TeacherId == teacher.Id).Select(c => new { c.Id, c.Category }).ToListAsync();
+            var courses = await _context.Courses.Where(c => c.TeacherId == teacher.Id).Select(c => new { c.Id, c.CategoryId }).ToListAsync();
             var courseIds = courses.Select(c => c.Id).ToList();
             var userId = teacher.UserId ?? 0;
             return new TeachingStats(
@@ -73,7 +73,7 @@ namespace EdTechApi.Business.Services
                 courseIds.Count,
                 await _context.Enrollments.Where(e => courseIds.Contains(e.CourseId)).Select(e => e.StudentId).Distinct().CountAsync(),
                 await _context.Lessons.CountAsync(l => courseIds.Contains(l.CourseId)),
-                courses.Select(c => c.Category).Distinct().Count(),
+                courses.Select(c => c.CategoryId).Distinct().Count(),
                 // each refund records a share clawback
                 await _context.WalletTransactions.CountAsync(t => t.UserId == userId && t.Type == WalletTransactionTypes.Earning)
                     - await _context.WalletTransactions.CountAsync(t => t.UserId == userId && t.Type == WalletTransactionTypes.EarningReversal),

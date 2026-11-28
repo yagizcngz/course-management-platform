@@ -8,7 +8,8 @@ namespace EdTechApi.Core.Entities
         public int Id { get; set; }
         public int UserId { get; set; }
         public User User { get; set; } = null!;
-        public string Branch { get; set; } = string.Empty;
+        // requested branches as a JSON list of category ids, checked again on approval
+        public List<int> CategoryIds { get; set; } = new();
         public string AboutMe { get; set; } = string.Empty;
         // Pending, Approved, Rejected
         public string Status { get; set; } = RequestStatus.Pending;

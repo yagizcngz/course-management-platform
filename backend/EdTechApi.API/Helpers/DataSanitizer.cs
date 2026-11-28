@@ -33,11 +33,13 @@ namespace EdTechApi.API.Helpers
                 Number();
             }
             // teacher account cannot create courses without a teacher profile
-            var branch = db.Categories.Select(c => c.Name).FirstOrDefault() ?? "Genel";
+            // first category as a starting branch (none while the list is empty); the admin changes it later
+            var branch = db.Categories.OrderBy(c => c.Id).FirstOrDefault();
             foreach (var u in db.Users.Where(u => u.Role == UserRoles.Teacher
                          && !db.Teachers.IgnoreQueryFilters().Any(t => t.UserId == u.Id)).ToList())
             {
-                db.Teachers.Add(new Teacher { FirstName = u.FirstName, LastName = u.LastName, Email = u.Email, Branch = branch, UserId = u.Id });
+                db.Teachers.Add(new Teacher { FirstName = u.FirstName, LastName = u.LastName, Email = u.Email, UserId = u.Id,
+                    Categories = branch == null ? new List<Category>() : new List<Category> { branch } });
                 db.SaveChanges();
                 changed++;
                 Number();
@@ -64,7 +66,7 @@ namespace EdTechApi.API.Helpers
                 .Select(c => (c.StudentId, c.CourseId)).ToHashSet();
             var courseIds = done.Select(d => d.CourseId).Distinct().ToList();
             var courses = db.Courses.IgnoreQueryFilters().Where(c => courseIds.Contains(c.Id))
-                .Select(c => new { c.Id, c.Category, c.Title }).ToDictionary(c => c.Id);
+                .Select(c => new { c.Id, Category = c.Category.Name, c.Title }).ToDictionary(c => c.Id);
             var added = 0;
             foreach (var d in done.Where(d => !have.Contains((d.StudentId, d.CourseId)) && courses.ContainsKey(d.CourseId)))
             {

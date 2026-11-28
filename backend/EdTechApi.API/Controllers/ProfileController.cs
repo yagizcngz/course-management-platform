@@ -72,7 +72,7 @@ namespace EdTechApi.API.Controllers
                     (studentId, userId) = (s.Id, s.UserId);
                     break;
                 case "teacher":
-                    teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+                    teacher = await _context.Teachers.AsNoTracking().Include(x => x.Categories).FirstOrDefaultAsync(x => x.Id == id);
                     if (teacher == null) return NotFound();
                     userId = teacher.UserId;
                     break;
@@ -86,7 +86,7 @@ namespace EdTechApi.API.Controllers
             if (user != null)
             {
                 studentId ??= await _context.Students.Where(x => x.UserId == user.Id).Select(x => (int?)x.Id).FirstOrDefaultAsync();
-                teacher ??= await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == user.Id);
+                teacher ??= await _context.Teachers.AsNoTracking().Include(x => x.Categories).FirstOrDefaultAsync(x => x.UserId == user.Id);
             }
             // a student without an account (added by admin) is not public; instructor is already visible at /egitmenler
             if (user == null && teacher == null && !User.IsAdmin()) return NotFound();
@@ -94,7 +94,7 @@ namespace EdTechApi.API.Controllers
             var full = User.IsAdmin() || (user != null && (user.IsProfilePublic || user.Id == User.GetUserId()));
             var studentRow = studentId == null ? null : await _context.Students.AsNoTracking().FirstOrDefaultAsync(x => x.Id == studentId);
             var taught = teacher == null ? null : await _context.Courses.AsNoTracking().Where(c => c.TeacherId == teacher.Id)
-                .Select(c => new { c.Id, c.Title, c.Category, c.ImageUrl }).ToListAsync();
+                .Select(c => new { c.Id, c.Title, Category = c.Category.Name, c.ImageUrl }).ToListAsync();
 
             return Ok(new
             {
@@ -105,7 +105,7 @@ namespace EdTechApi.API.Controllers
                 role = user?.Role ?? (teacher != null ? UserRoles.Teacher : UserRoles.Student),
                 aboutMe = user?.AboutMe ?? teacher?.AboutMe ?? studentRow?.AboutMe,
                 profilePictureUrl = user?.ProfilePictureUrl ?? teacher?.ProfilePictureUrl ?? studentRow?.ProfilePictureUrl,
-                branch = teacher?.Branch,
+                branch = teacher == null ? null : CategoryLookup.Names(teacher.Categories),
                 joinedAt = teacher?.CreatedAt ?? studentRow?.CreatedAt,
                 isPrivate = !full,
                 featuredBadges = full ? SplitBadges(user?.FeaturedBadges) : null,
@@ -186,10 +186,10 @@ namespace EdTechApi.API.Controllers
             int? teacherId = null; // the same row the course endpoints treat as "my teacher profile"
             if (user.Role == UserRoles.Teacher || user.Role == "Eğitmen")
             {
-                var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.UserId == user.Id);
+                var teacher = await _context.Teachers.Include(t => t.Categories).FirstOrDefaultAsync(t => t.UserId == user.Id);
                 if (teacher != null)
                 {
-                    branch = teacher.Branch;
+                    branch = CategoryLookup.Names(teacher.Categories);
                     teacherId = teacher.Id;
                 }
             }

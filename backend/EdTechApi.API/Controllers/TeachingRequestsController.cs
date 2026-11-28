@@ -33,10 +33,10 @@ namespace EdTechApi.API.Controllers
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
             if (user == null || !UserRoles.IsTeacher(user.Role)) return StatusCode(403, "Only teachers can request to teach.");
             
-            var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.UserId == user.Id);
+            var teacher = await _context.Teachers.Include(t => t.Categories).FirstOrDefaultAsync(t => t.UserId == user.Id);
             if (teacher == null) return NotFound("Teacher profile not found.");
             
-            var course = await _context.Courses.FindAsync(dto.CourseId);
+            var course = await _context.Courses.Include(c => c.Category).FirstOrDefaultAsync(c => c.Id == dto.CourseId);
             if (course == null) return NotFound("Course not found.");
             
             if (course.TeacherId == teacher.Id) return BadRequest("You are already teaching this course.");
@@ -46,11 +46,10 @@ namespace EdTechApi.API.Controllers
                 
             if (existingRequest != null) return BadRequest("You already have a pending request for this course.");
 
-            if (string.IsNullOrEmpty(teacher.Branch)) return BadRequest("Profilinize kayıtlı hiçbir branş yok. Önce profilinize branş ekleyiniz.");
+            if (teacher.Categories.Count == 0) return BadRequest("Profilinize kayıtlı hiçbir branş yok. Önce profilinize branş ekleyiniz.");
             
-            var teacherBranches = teacher.Branch.Split(",").Select(b => b.Trim()).ToList();
-            if (!teacherBranches.Any(b => string.Equals(b, course.Category, StringComparison.OrdinalIgnoreCase))) 
-                return BadRequest($"Bu kursa ders verme isteği atamazsınız. {course.Category} branşına sahip değilsiniz.");
+            if (teacher.Categories.All(c => c.Id != course.CategoryId))
+                return BadRequest($"Bu kursa ders verme isteği atamazsınız. {course.Category.Name} branşına sahip değilsiniz.");
 
 
             var request = new TeachingRequest

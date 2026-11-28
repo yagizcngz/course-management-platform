@@ -111,8 +111,9 @@ namespace EdTechApi.DataAccess.Context
             modelBuilder.Entity<CourseRating>().HasOne<Course>().WithMany().HasForeignKey(r => r.CourseId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<CourseRating>().ToTable(t => t.HasCheckConstraint("CK_CourseRatings_Stars", "[Stars] BETWEEN 1 AND 5"));
 
-            modelBuilder.Entity<BranchChangeRequest>().Property(r => r.RequestedBranch).HasMaxLength(400);
-            modelBuilder.Entity<BranchChangeRequest>().Property(r => r.CurrentBranch).HasMaxLength(400);
+            modelBuilder.Entity<BranchChangeRequest>().Property(r => r.RequestedCategoryIds).HasMaxLength(400);
+            modelBuilder.Entity<BranchChangeRequest>().Property(r => r.CurrentCategoryIds).HasMaxLength(400);
+            modelBuilder.Entity<TeacherApplication>().Property(a => a.CategoryIds).HasMaxLength(400);
             modelBuilder.Entity<BranchChangeRequest>().Property(r => r.Status).HasMaxLength(16);
             modelBuilder.Entity<BranchChangeRequest>().HasIndex(r => new { r.Status, r.CreatedAt });
             modelBuilder.Entity<BranchChangeRequest>().HasOne(r => r.Teacher).WithMany().HasForeignKey(r => r.TeacherId).OnDelete(DeleteBehavior.Cascade);
@@ -122,6 +123,21 @@ namespace EdTechApi.DataAccess.Context
                 .WithMany(t => t.Courses)
                 .HasForeignKey(c => c.TeacherId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // A category in use by a course (deleted ones included) cannot be removed; CategoryService says why first.
+            modelBuilder.Entity<Course>()
+                .HasOne(c => c.Category)
+                .WithMany()
+                .HasForeignKey(c => c.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Teacher branches: removing a teacher or a category removes only the link rows.
+            modelBuilder.Entity<Teacher>()
+                .HasMany(t => t.Categories)
+                .WithMany()
+                .UsingEntity<Dictionary<string, object>>("TeacherCategories",
+                    r => r.HasOne<Category>().WithMany().HasForeignKey("CategoryId"),
+                    l => l.HasOne<Teacher>().WithMany().HasForeignKey("TeacherId"));
 
             // Community: none of the FKs pointing to user cascade delete (SQL Server rejects multiple cascade paths);
             // permanent cleanup (SoftDeleteCleanupService) purges these rows itself

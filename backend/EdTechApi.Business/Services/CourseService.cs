@@ -23,12 +23,12 @@ namespace EdTechApi.Business.Services
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                query = query.Where(c => c.Title.Contains(search) || c.Description.Contains(search) || c.Category.Contains(search) || (c.SubCategory != null && c.SubCategory.Contains(search)) || (c.Teacher != null && (c.Teacher.FirstName + " " + c.Teacher.LastName).Contains(search)));
+                query = query.Where(c => c.Title.Contains(search) || c.Description.Contains(search) || c.Category.Name.Contains(search) || (c.SubCategory != null && c.SubCategory.Contains(search)) || (c.Teacher != null && (c.Teacher.FirstName + " " + c.Teacher.LastName).Contains(search)));
             }
 
             if (!string.IsNullOrWhiteSpace(category))
             {
-                query = query.Where(c => c.Category.ToLower() == category.ToLower());
+                query = query.Where(c => c.Category.Name.ToLower() == category.ToLower());
             }
 
             if (isFeatured.HasValue)
@@ -166,31 +166,23 @@ namespace EdTechApi.Business.Services
             return true;
         }
 
-        // Copies the form onto the course after the rules that need the database: the category must be in the list
-        // (stored in its canonical casing), subcategory and languages are normalised, and the teacher must teach that
-        // category (Teacher.Branch may hold several comma-separated branches).
+        // Copies the form onto the course after the rules that need the database: the category must be in the list,
+        // subcategory and languages are normalised, and the category must be one of the teacher's branches.
         private async Task ApplyAsync(Course course, CourseRequest request)
         {
-            var category = await _context.Categories.AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Name.ToLower() == request.Category.ToLower());
-            if (category == null)
-            {
-                var all = await _context.Categories.Select(c => c.Name).ToListAsync();
-                throw new DomainException($"Geçersiz kategori. Lütfen şu değerlerden birini seçin: {string.Join(", ", all)}");
-            }
+            var category = await CategoryLookup.ByNameAsync(_context, request.Category);
             if (request.TeacherId == null) throw new DomainException("Lütfen bir eğitmen seçin.");
-            var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.Id == request.TeacherId)
+            var teacher = await _context.Teachers.AsNoTracking().Include(t => t.Categories).FirstOrDefaultAsync(t => t.Id == request.TeacherId)
                 ?? throw new DomainException("Seçilen öğretmen bulunamadı.");
-            var branches = (teacher.Branch ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (!branches.Contains(category.Name, StringComparer.OrdinalIgnoreCase))
+            if (teacher.Categories.All(c => c.Id != category.Id))
             {
-                var teacherBranch = string.IsNullOrWhiteSpace(teacher.Branch) ? "belirtilmemiş" : teacher.Branch;
+                var teacherBranch = teacher.Categories.Count == 0 ? "belirtilmemiş" : CategoryLookup.Names(teacher.Categories);
                 throw new DomainException($"Bu öğretmenin branşı ('{teacherBranch}') kursun kategorisiyle ('{category.Name}') eşleşmiyor.");
             }
 
             course.Title = request.Title;
             course.Description = request.Description;
-            course.Category = category.Name;
+            course.Category = category;
             course.SubCategory = BranchOptions.NormalizeSubCategory(category.Name, request.SubCategory);
             course.Topic = string.IsNullOrWhiteSpace(request.Topic) ? null : request.Topic.Trim();
             course.Level = string.IsNullOrWhiteSpace(request.Level) ? null : request.Level;

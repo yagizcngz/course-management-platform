@@ -25,7 +25,7 @@ namespace EdTechApi.Business.Services
 
         public async Task<TeacherDto> AddTeacherAsync(TeacherRequest request)
         {
-            var teacher = new Teacher { Branch = await NormalizeBranchesAsync(request.Branch) };
+            var teacher = new Teacher { Categories = await CategoryLookup.BranchesAsync(_context, request.Branch) };
             Copy(request, teacher);
             _context.Teachers.Add(teacher);
             await _context.SaveChangesAsync();
@@ -37,12 +37,12 @@ namespace EdTechApi.Business.Services
         // Branches must be categories, and a branch the teacher still has courses in cannot be dropped.
         public async Task<bool> UpdateTeacherAsync(int id, TeacherRequest request)
         {
-            var teacher = await _context.Teachers.FindAsync(id);
+            var teacher = await _context.Teachers.Include(t => t.Categories).FirstOrDefaultAsync(t => t.Id == id);
             if (teacher == null) return false;
 
-            var branch = await NormalizeBranchesAsync(request.Branch);
-            await EnsureNoOrphanedCoursesAsync(teacher, branch);
-            teacher.Branch = branch;
+            var branches = await CategoryLookup.BranchesAsync(_context, request.Branch);
+            await EnsureNoOrphanedCoursesAsync(teacher, branches);
+            teacher.Categories = branches;
             Copy(request, teacher);
             await _context.SaveChangesAsync();
             return true;
@@ -80,28 +80,30 @@ namespace EdTechApi.Business.Services
         // --- Branch change: teacher requests, admin approves ---
 
         public async Task<BranchRequestView?> GetLatestBranchRequestAsync(int teacherId) =>
-            await View(_context.BranchChangeRequests.Where(r => r.TeacherId == teacherId)
-                .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)).FirstOrDefaultAsync();
+            (await ViewsAsync(_context.BranchChangeRequests.Where(r => r.TeacherId == teacherId)
+                .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).Take(1))).FirstOrDefault();
 
-        public async Task<List<BranchRequestView>> GetBranchRequestsAsync(bool pendingOnly) =>
-            await View(_context.BranchChangeRequests.Where(r => !pendingOnly || r.Status == RequestStatus.Pending)
+        public Task<List<BranchRequestView>> GetBranchRequestsAsync(bool pendingOnly) =>
+            ViewsAsync(_context.BranchChangeRequests.Where(r => !pendingOnly || r.Status == RequestStatus.Pending)
                 .OrderBy(r => r.Status == RequestStatus.Pending ? 0 : 1).ThenByDescending(r => r.CreatedAt)
-                .Take(200)).ToListAsync();
+                .Take(200));
 
         public async Task<BranchRequestView> RequestBranchChangeAsync(int teacherId, string? requested)
         {
-            var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.Id == teacherId)
+            var teacher = await _context.Teachers.Include(t => t.Categories).FirstOrDefaultAsync(t => t.Id == teacherId)
                 ?? throw new NotFoundException("Öğretmen bulunamadı.");
-            var branch = await NormalizeBranchesAsync(requested);
-            if (SameBranches(branch, teacher.Branch))
+            var branches = await CategoryLookup.BranchesAsync(_context, requested);
+            if (branches.Select(c => c.Id).ToHashSet().SetEquals(teacher.Categories.Select(c => c.Id)))
                 throw new DomainException("Seçtiğiniz branşlar zaten mevcut branşlarınız.");
-            await EnsureNoOrphanedCoursesAsync(teacher, branch);
+            await EnsureNoOrphanedCoursesAsync(teacher, branches);
 
             // new request replaces the pending previous one
             await CancelBranchRequestAsync(teacherId);
             _context.BranchChangeRequests.Add(new BranchChangeRequest
             {
-                TeacherId = teacherId, CurrentBranch = teacher.Branch, RequestedBranch = branch
+                TeacherId = teacherId,
+                CurrentCategoryIds = teacher.Categories.Select(c => c.Id).ToList(),
+                RequestedCategoryIds = branches.Select(c => c.Id).ToList()
             });
             await _context.SaveChangesAsync();
             return (await GetLatestBranchRequestAsync(teacherId))!;
@@ -122,64 +124,52 @@ namespace EdTechApi.Business.Services
 
         public async Task ReviewBranchRequestAsync(int requestId, bool approve)
         {
-            var request = await _context.BranchChangeRequests.Include(r => r.Teacher)
+            var request = await _context.BranchChangeRequests.Include(r => r.Teacher).ThenInclude(t => t.Categories)
                 .FirstOrDefaultAsync(r => r.Id == requestId) ?? throw new NotFoundException("Talep bulunamadı.");
             if (request.Status != RequestStatus.Pending) throw new ConflictException("Bu talep zaten sonuçlandırılmış.");
             if (approve)
             {
-                // a course may have been created in the old branch after request: re-checked at approval time
-                var branch = await NormalizeBranchesAsync(request.RequestedBranch);
-                await EnsureNoOrphanedCoursesAsync(request.Teacher, branch);
-                request.Teacher.Branch = branch;
+                // a category may have been deleted, or a course created in an old branch, since the request: checked again
+                var branches = await CategoryLookup.ByIdsAsync(_context, request.RequestedCategoryIds);
+                await EnsureNoOrphanedCoursesAsync(request.Teacher, branches);
+                request.Teacher.Categories = branches;
             }
             request.Status = approve ? RequestStatus.Approved : RequestStatus.Rejected;
             request.ReviewedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
         }
 
-        // sorting and filtering are done on the entity; record projection is at the very end
-        private static IQueryable<BranchRequestView> View(IQueryable<BranchChangeRequest> q) =>
-            q.AsNoTracking().Select(r => new BranchRequestView(
-                r.Id, r.TeacherId, r.Teacher.FirstName + " " + r.Teacher.LastName, r.CurrentBranch, r.RequestedBranch,
-                r.Status, r.CreatedAt, r.ReviewedAt));
-
-        // Each branch must be from the category list; returned in canonical casing, deduplicated, and joined with ", "
-        private async Task<string> NormalizeBranchesAsync(string? csv)
+        // sorting, filtering and paging happen in SQL; the id lists become names afterwards
+        private async Task<List<BranchRequestView>> ViewsAsync(IQueryable<BranchChangeRequest> q)
         {
-            var names = await _context.Categories.AsNoTracking().Select(c => c.Name).ToListAsync();
-            var picked = SplitBranches(csv)
-                .Select(b => names.FirstOrDefault(n => string.Equals(n, b, StringComparison.OrdinalIgnoreCase))).ToList();
-            if (picked.Count == 0) throw new DomainException("En az bir branş seçin.");
-            if (picked.Any(n => n == null))
-                throw new DomainException($"Geçersiz branş. Lütfen şu değerlerden birini seçin: {string.Join(", ", names)}");
-            return string.Join(", ", picked.Distinct(StringComparer.OrdinalIgnoreCase));
+            var rows = await q.AsNoTracking().Select(r => new
+            {
+                r.Id, r.TeacherId, TeacherName = r.Teacher.FirstName + " " + r.Teacher.LastName,
+                r.CurrentCategoryIds, r.RequestedCategoryIds, r.Status, r.CreatedAt, r.ReviewedAt
+            }).ToListAsync();
+            var names = await _context.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name);
+            return rows.Select(r => new BranchRequestView(r.Id, r.TeacherId, r.TeacherName,
+                CategoryLookup.Names(r.CurrentCategoryIds, names), CategoryLookup.Names(r.RequestedCategoryIds, names),
+                r.Status, r.CreatedAt, r.ReviewedAt)).ToList();
         }
 
-        // If there are still courses taught in the abandoned branch, the change would leave those courses branchless
-        private async Task EnsureNoOrphanedCoursesAsync(Teacher teacher, string branch)
+        // Dropping a branch the teacher still has courses in would leave those courses outside the teacher's branches
+        private async Task EnsureNoOrphanedCoursesAsync(Teacher teacher, List<Category> branches)
         {
-            var kept = SplitBranches(branch);
-            var removed = SplitBranches(teacher.Branch).Where(b => !kept.Contains(b, StringComparer.OrdinalIgnoreCase)).ToList();
-            if (removed.Count == 0) return;
-            var blocking = await _context.Courses.Where(c => c.TeacherId == teacher.Id && removed.Contains(c.Category))
-                .Select(c => c.Category).Distinct().ToListAsync();
+            var kept = branches.Select(c => c.Id).ToList();
+            var blocking = await _context.Courses.Where(c => c.TeacherId == teacher.Id && !kept.Contains(c.CategoryId))
+                .Select(c => c.Category.Name).Distinct().ToListAsync();
             var list = string.Join(", ", blocking);
             if (blocking.Count > 0)
                 throw new DomainException($"Şu branşta verdiğiniz kurslar var: {list}. Önce o kursları silmeli veya devretmelisiniz.");
         }
-
-        private static List<string> SplitBranches(string? csv) =>
-            (csv ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
-
-        private static bool SameBranches(string a, string? b) =>
-            SplitBranches(a).ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(SplitBranches(b));
 
         public async Task<List<CourseAnalytics>?> GetAnalyticsForUserAsync(int userId)
         {
             var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.UserId == userId);
             if (teacher == null) return null;
             var courses = await _context.Courses.AsNoTracking().Where(c => c.TeacherId == teacher.Id)
-                .Select(c => new { c.Id, c.Title, c.Category, c.Price }).ToListAsync();
+                .Select(c => new { c.Id, c.Title, Category = c.Category.Name, c.Price }).ToListAsync();
             var ids = courses.Select(c => c.Id).ToList();
             var since = DateTime.UtcNow.AddDays(-30);
 
@@ -280,7 +270,7 @@ namespace EdTechApi.Business.Services
         }
     }
 
-    public record BranchRequestView(int Id, int TeacherId, string TeacherName, string? CurrentBranch, string RequestedBranch,
+    public record BranchRequestView(int Id, int TeacherId, string TeacherName, string CurrentBranch, string RequestedBranch,
         string Status, DateTime CreatedAt, DateTime? ReviewedAt);
 
     // A course row in instructor panel. EverEnrolled also counts dropped/refunded; Earned is share net of refunds.

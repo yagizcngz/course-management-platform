@@ -37,27 +37,29 @@ namespace EdTechApi.Business.Services
             account = account with
             {
                 FirstName = account.FirstName.Trim(), LastName = account.LastName.Trim(), Username = (account.Username ?? "").Trim(),
-                Email = (account.Email ?? "").Trim(), Branch = account.Branch?.Trim()
+                Email = (account.Email ?? "").Trim()
             };
-            return await SaveAsync(account, null, null);
+            // a teacher's branches are optional here, but each one named must be a category
+            var branches = account.Role == UserRoles.Teacher && !string.IsNullOrWhiteSpace(account.Branch)
+                ? await CategoryLookup.BranchesAsync(_context, account.Branch)
+                : new List<Category>();
+            return await SaveAsync(account, null, null, branches);
         }
 
         public async Task<User> RegisterAsync(NewAccount account, bool applyAsTeacher, string? branch, string? aboutMe)
         {
             account = account with { Role = UserRoles.Student, Branch = null };
             await ValidateAsync(account);
-            if (!applyAsTeacher) return await SaveAsync(account, null, null);
+            if (!applyAsTeacher) return await SaveAsync(account, null, null, null);
 
-            // the branch must be an existing category, the bio as long as a short resume
-            branch = branch?.Trim();
+            // the branches must be existing categories, the bio as long as a short resume
+            var branches = await CategoryLookup.BranchesAsync(_context, branch);
             aboutMe = aboutMe?.Trim();
-            if (string.IsNullOrEmpty(branch) || !await _context.Categories.AnyAsync(c => c.Name == branch))
-                throw new DomainException("Lütfen listeden bir branş seçin.");
             if (string.IsNullOrEmpty(aboutMe) || aboutMe.Length < MinTeacherBio)
                 throw new DomainException($"Eğitmen başvurusu için en az {MinTeacherBio} karakterlik bir özgeçmiş yazın.");
             if (aboutMe.Length > MaxTeacherBio)
                 throw new DomainException($"Özgeçmiş en fazla {MaxTeacherBio} karakter olabilir.");
-            return await SaveAsync(account, aboutMe, new TeacherApplication { Branch = branch, AboutMe = aboutMe });
+            return await SaveAsync(account, aboutMe, new TeacherApplication { CategoryIds = branches.Select(c => c.Id).ToList(), AboutMe = aboutMe }, null);
         }
 
         private async Task ValidateAsync(NewAccount account)
@@ -77,7 +79,7 @@ namespace EdTechApi.Business.Services
         }
 
         // The login and its role's profile (student or teacher) are created in a single transaction
-        private async Task<User> SaveAsync(NewAccount account, string? aboutMe, TeacherApplication? application)
+        private async Task<User> SaveAsync(NewAccount account, string? aboutMe, TeacherApplication? application, List<Category>? branches)
         {
             using var transaction = await _context.Database.BeginTransactionAsync();
             var user = new User
@@ -110,7 +112,8 @@ namespace EdTechApi.Business.Services
             {
                 var teacher = new Teacher
                 {
-                    FirstName = account.FirstName, LastName = account.LastName, Email = account.Email, UserId = user.Id, Branch = account.Branch
+                    FirstName = account.FirstName, LastName = account.LastName, Email = account.Email, UserId = user.Id,
+                    Categories = branches ?? new List<Category>()
                 };
                 _context.Teachers.Add(teacher);
                 await _context.SaveChangesAsync();

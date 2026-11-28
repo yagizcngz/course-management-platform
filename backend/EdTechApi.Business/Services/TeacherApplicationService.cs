@@ -17,12 +17,17 @@ namespace EdTechApi.Business.Services
             _context = context;
         }
 
-        public async Task<List<TeacherApplicationDto>> GetAllAsync() =>
-            await _context.TeacherApplications.AsNoTracking()
+        public async Task<List<TeacherApplicationDto>> GetAllAsync()
+        {
+            var rows = await _context.TeacherApplications.AsNoTracking()
                 .OrderBy(a => a.Status != RequestStatus.Pending).ThenByDescending(a => a.CreatedAt)
-                .Select(a => new TeacherApplicationDto(a.Id, a.UserId, a.User.Username, a.User.FirstName + " " + a.User.LastName,
-                    a.User.Email, a.Branch, a.AboutMe, a.Status, a.CreatedAt))
+                .Select(a => new { a.Id, a.UserId, a.User.Username, FullName = a.User.FirstName + " " + a.User.LastName,
+                    a.User.Email, a.CategoryIds, a.AboutMe, a.Status, a.CreatedAt })
                 .ToListAsync();
+            var names = await _context.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name);
+            return rows.Select(a => new TeacherApplicationDto(a.Id, a.UserId, a.Username, a.FullName, a.Email,
+                CategoryLookup.Names(a.CategoryIds, names), a.AboutMe, a.Status, a.CreatedAt)).ToList();
+        }
 
         public async Task ApproveAsync(int id)
         {
@@ -31,17 +36,19 @@ namespace EdTechApi.Business.Services
             // two saves are needed for the new profile number; a failure in between leaves no partial approval
             await using var tx = await _context.Database.BeginTransactionAsync();
             var user = app.User;
+            // a category deleted since the application was sent is refused here
+            var branches = await CategoryLookup.ByIdsAsync(_context, app.CategoryIds);
             if (user.Role == UserRoles.Student) user.Role = UserRoles.Teacher;
             if (string.IsNullOrWhiteSpace(user.AboutMe)) user.AboutMe = app.AboutMe;
 
             // a previously deleted teacher profile is restored, otherwise one is created from the application
-            var teacher = await _context.Teachers.IgnoreQueryFilters().FirstOrDefaultAsync(t => t.UserId == user.Id);
+            var teacher = await _context.Teachers.IgnoreQueryFilters().Include(t => t.Categories).FirstOrDefaultAsync(t => t.UserId == user.Id);
             if (teacher == null)
             {
                 teacher = new Teacher
                 {
                     FirstName = user.FirstName, LastName = user.LastName, Email = user.Email, UserId = user.Id,
-                    Branch = app.Branch, AboutMe = app.AboutMe, ProfilePictureUrl = user.ProfilePictureUrl,
+                    Categories = branches, AboutMe = app.AboutMe, ProfilePictureUrl = user.ProfilePictureUrl,
                     CreatedAt = DateTime.UtcNow
                 };
                 _context.Teachers.Add(teacher);
@@ -52,7 +59,7 @@ namespace EdTechApi.Business.Services
             {
                 teacher.IsDeleted = false;
                 teacher.DeletedAt = null;
-                if (string.IsNullOrWhiteSpace(teacher.Branch)) teacher.Branch = app.Branch;
+                if (teacher.Categories.Count == 0) teacher.Categories = branches;
                 if (string.IsNullOrWhiteSpace(teacher.AboutMe)) teacher.AboutMe = app.AboutMe;
             }
 

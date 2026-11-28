@@ -3,11 +3,13 @@ using EdTechApi.Core.Entities;
 
 namespace EdTechApi.Core.DTOs
 {
-    public record TeacherDto(int Id, string FirstName, string LastName, string TeacherNumber, string Email, string? Branch,
-        DateTime CreatedAt, string? ProfilePictureUrl, string? AboutMe, int? UserId, bool IsDeleted, DateTime? DeletedAt)
+    // Branch is the display form of the branch list ("A, B", by name); CategoryIds are the same branches by id.
+    public record TeacherDto(int Id, string FirstName, string LastName, string TeacherNumber, string Email, string Branch,
+        List<int> CategoryIds, DateTime CreatedAt, string? ProfilePictureUrl, string? AboutMe, int? UserId, bool IsDeleted, DateTime? DeletedAt)
     {
         public static readonly Expression<Func<Teacher, TeacherDto>> FromEntity = t => new TeacherDto(t.Id, t.FirstName, t.LastName,
-            t.TeacherNumber, t.Email, t.Branch, t.CreatedAt, t.ProfilePictureUrl, t.AboutMe, t.UserId, t.IsDeleted, t.DeletedAt);
+            t.TeacherNumber, t.Email, string.Join(", ", t.Categories.OrderBy(c => c.Name).Select(c => c.Name)),
+            t.Categories.Select(c => c.Id).ToList(), t.CreatedAt, t.ProfilePictureUrl, t.AboutMe, t.UserId, t.IsDeleted, t.DeletedAt);
 
         private static readonly Func<Teacher, TeacherDto> Map = FromEntity.Compile();
         public static TeacherDto From(Teacher t) => Map(t);

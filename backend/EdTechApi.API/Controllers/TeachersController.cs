@@ -131,10 +131,10 @@ namespace EdTechApi.API.Controllers
                     t.Id,
                     t.FirstName,
                     t.LastName,
-                    t.Branch,
+                    Branch = string.Join(", ", t.Categories.OrderBy(c => c.Name).Select(c => c.Name)),
                     AboutMe = t.User == null || t.User.IsProfilePublic ? t.AboutMe : null,
                     ProfilePictureUrl = t.User == null || t.User.IsProfilePublic ? t.ProfilePictureUrl : null,
-                    Courses = t.Courses.Select(c => new { c.Id, c.Title, c.Category }).ToList()
+                    Courses = t.Courses.Select(c => new { c.Id, c.Title, Category = c.Category.Name }).ToList()
                 })
                 .ToListAsync();
             return Ok(teachers);

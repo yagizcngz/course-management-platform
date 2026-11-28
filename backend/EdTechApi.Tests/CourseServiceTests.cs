@@ -17,8 +17,8 @@ namespace EdTechApi.Tests
         public CourseServiceTests()
         {
             Db.Categories.AddRange(new Category { Name = "Yazılım" }, new Category { Name = "Müzik" });
-            _ali = new Teacher { FirstName = "Ali", LastName = "Kaya", Email = "ali@test", TeacherNumber = "T1", Branch = "Yazılım" };
-            _ece = new Teacher { FirstName = "Ece", LastName = "Er", Email = "ece@test", TeacherNumber = "T2", Branch = "Müzik, Yazılım" };
+            _ali = new Teacher { FirstName = "Ali", LastName = "Kaya", Email = "ali@test", TeacherNumber = "T1", Categories = Cats("Yazılım") };
+            _ece = new Teacher { FirstName = "Ece", LastName = "Er", Email = "ece@test", TeacherNumber = "T2", Categories = Cats("Müzik, Yazılım") };
             Db.Teachers.AddRange(_ali, _ece);
             Db.SaveChanges();
             _courses = new CourseService(Db);

@@ -150,7 +150,7 @@ namespace EdTechApi.Business.Services
         {
             if (await _context.CourseCompletions.AnyAsync(c => c.StudentId == studentId && c.CourseId == courseId)) return;
             var course = await _context.Courses.IgnoreQueryFilters().Where(c => c.Id == courseId)
-                .Select(c => new { c.Category, c.Title }).FirstOrDefaultAsync();
+                .Select(c => new { Category = c.Category.Name, c.Title }).FirstOrDefaultAsync();
             if (course == null) return;
             var row = new CourseCompletion
             {

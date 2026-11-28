@@ -19,10 +19,10 @@ namespace EdTechApi.Tests
         public TeacherServiceTests()
         {
             Db.Categories.AddRange(new Category { Name = "Yazılım" }, new Category { Name = "Müzik" });
-            _hoca = new Teacher { FirstName = "Ali", LastName = "Kaya", Email = "ali@test", TeacherNumber = "260000001", Branch = "Yazılım, Müzik" };
+            _hoca = new Teacher { FirstName = "Ali", LastName = "Kaya", Email = "ali@test", TeacherNumber = "260000001", Categories = Cats("Yazılım, Müzik") };
             Db.Teachers.Add(_hoca);
             Db.SaveChanges();
-            Db.Courses.Add(new Course { Title = "Gitar", Category = "Müzik", MaxCapacity = 5, TeacherId = _hoca.Id });
+            Db.Courses.Add(new Course { Title = "Gitar", Category = Cat("Müzik"), MaxCapacity = 5, TeacherId = _hoca.Id });
             Db.SaveChanges();
             _teachers = new TeacherService(Db);
         }
@@ -39,7 +39,7 @@ namespace EdTechApi.Tests
             var added = await _teachers.AddTeacherAsync(Request("yazılım"));
 
             var row = NewContext().Teachers.Single(t => t.Id == added.Id);
-            Assert.Equal(("Ece", "Er", "Yazılım", MemberNumber.For(row.Id)), (row.FirstName, row.LastName, row.Branch, row.TeacherNumber));
+            Assert.Equal(("Ece", "Er", "Yazılım", MemberNumber.For(row.Id)), (row.FirstName, row.LastName, BranchOf(row.Id), row.TeacherNumber));
             await Assert.ThrowsAsync<DomainException>(() => _teachers.AddTeacherAsync(Request("Astroloji")));
         }
 
@@ -49,8 +49,7 @@ namespace EdTechApi.Tests
             await Assert.ThrowsAsync<DomainException>(() => _teachers.UpdateTeacherAsync(_hoca.Id, Request("Yazılım")));
 
             Assert.True(await _teachers.UpdateTeacherAsync(_hoca.Id, Request("müzik")));
-            Assert.Equal(("Ece", "Müzik"), NewContext().Teachers.Select(t => new { t.FirstName, t.Branch }).AsEnumerable()
-                .Select(t => (t.FirstName, t.Branch!)).Single());
+            Assert.Equal(("Ece", "Müzik"), (NewContext().Teachers.Single(t => t.Id == _hoca.Id).FirstName, BranchOf(_hoca.Id)));
             Assert.False(await _teachers.UpdateTeacherAsync(9999, Request("Müzik")));
         }
 

@@ -14,6 +14,8 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task A_token_for_a_new_teacher_identifies_the_account_and_passes_the_request_check()
         {
+            Cat("Müzik");
+            Db.SaveChanges();
             var user = await new AccountService(Db).CreateAsync(
                 new NewAccount(" Ece ", "Er", "ece", "ece@test.example", "Pass-2026", "Teacher", "Müzik"));
             var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -27,7 +29,7 @@ namespace EdTechApi.Tests
             Assert.Equal(("Teacher", "Ece Er", "edtech"),
                 (token.Claims.Single(c => c.Type == ClaimTypes.Role || c.Type == "role").Value,
                  token.Claims.Single(c => c.Type == ClaimTypes.Name || c.Type == "unique_name").Value, token.Issuer));
-            Assert.Equal("Müzik", Db.Teachers.Single(t => t.UserId == user.Id).Branch);
+            Assert.Equal("Müzik", BranchOf(Db.Teachers.Single(t => t.UserId == user.Id).Id));
 
             // what Program.cs OnTokenValidated does with the validated token
             var principal = new ClaimsPrincipal(new ClaimsIdentity(token.Claims.Select(c => c.Type == "role" ? new Claim(ClaimTypes.Role, c.Value) : c), "jwt"));
