@@ -8,7 +8,7 @@ import { getCourseImage, courseRelation, courseStatus } from "@/lib/courses";
 import { toast } from "sonner";
 import { CourseProgressBar, CourseStatusPill } from "@/components/CourseProgressBar";
 import { formatDate } from "@/lib/utils";
-import { authHeaders } from "@/lib/auth";
+import { authHeaders, getToken } from "@/lib/auth";
 
 import { leaveCourse } from "@/hooks/useMyCourses";
 import { BadgeStrip, useBadges } from "@/components/Badges";
@@ -33,7 +33,7 @@ function MyCoursesPage() {
 
   const fetchMyCourses = async () => {
     try {
-      const token = localStorage.getItem("jwt_token");
+      const token = getToken();
       if (!token) return;
 
       const [enrollRes, coursesRes, teachersRes, categoriesRes, enrollmentsRes] = await Promise.all(

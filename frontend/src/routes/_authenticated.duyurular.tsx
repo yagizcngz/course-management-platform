@@ -10,7 +10,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageHeader";
 
-import { authHeaders, isAdminRole, parseJwt, readError } from "@/lib/auth";
+import { authHeaders, isAdminRole, parseJwt, readError, getToken } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { API_BASE } from "@/lib/api";
 interface AnnouncementData {
@@ -56,7 +56,7 @@ function AnnouncementsPage() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("jwt_token");
+    const token = getToken();
     if (token) {
       const payload = parseJwt(token);
       if (payload) {

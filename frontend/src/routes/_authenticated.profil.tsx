@@ -16,6 +16,7 @@ import {
   parseJwt,
   readError,
   uploadHeaders,
+  getToken,
 } from "@/lib/auth";
 import { BadgeShowcase, useBadges } from "@/components/Badges";
 export const Route = createFileRoute("/_authenticated/profil")({
@@ -74,7 +75,7 @@ function ProfilePage() {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem("jwt_token");
+    const token = getToken();
     let currentUserName = "";
 
     if (token) {
@@ -158,7 +159,7 @@ function ProfilePage() {
   const [taughtCourses, setTaughtCourses] = useState<Course[]>([]);
 
   useEffect(() => {
-    const token = localStorage.getItem("jwt_token");
+    const token = getToken();
     if (!token) return;
 
     const fetchData = async () => {

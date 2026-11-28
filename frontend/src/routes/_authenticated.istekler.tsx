@@ -1,6 +1,6 @@
 import i18next from "i18next";
 import { decisionButton, formatDate, formatDateTime, pillButton } from "@/lib/utils";
-import { authHeaders, readError } from "@/lib/auth";
+import { authHeaders, readError, getToken } from "@/lib/auth";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute } from "@tanstack/react-router";
@@ -93,7 +93,7 @@ function RequestsPage() {
 
   const fetchRequests = useCallback(async () => {
     try {
-      const token = localStorage.getItem("jwt_token");
+      const token = getToken();
       if (!token) {
         setLoading(false);
         return;

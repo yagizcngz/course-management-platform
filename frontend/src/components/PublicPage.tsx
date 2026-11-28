@@ -1,3 +1,4 @@
+import { getToken } from "@/lib/auth";
 import type { ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { CourseDetailModal } from "./CourseDetailModal";
@@ -74,7 +75,7 @@ export function GuestCourseModal({
       onSaved={onClose}
       relation={relation(course.id)}
       onJoin={() =>
-        localStorage.getItem("jwt_token")
+        getToken()
           ? navigate({ to: "/kurs/$id", params: { id: String(course.id) } })
           : navigate({ to: "/login" })
       }

@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { AppSidebar } from "../components/AppSidebar";
 
-import { authHeaders, clearSession, isTokenExpired } from "@/lib/auth";
+import { authHeaders, clearSession, isTokenExpired, getToken } from "@/lib/auth";
 import { API_BASE } from "@/lib/api";
 export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated")({
 
 // Helper function that performs the check in one place and redirects to login if needed
 const checkAndHandleExpiry = (navigate: ReturnType<typeof useNavigate>) => {
-  const token = localStorage.getItem("jwt_token");
+  const token = getToken();
 
   if (!token || isTokenExpired(token)) {
     clearSession();

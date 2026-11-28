@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { authHeaders, readError } from "@/lib/auth";
+import { authHeaders, readError, getToken } from "@/lib/auth";
 import { formatDateTime } from "@/lib/utils";
 
 import { API_BASE } from "@/lib/api";
@@ -34,7 +34,7 @@ function MySupportRequestsPage() {
 
   const fetchRequests = useCallback(async () => {
     try {
-      const token = localStorage.getItem("jwt_token");
+      const token = getToken();
       if (!token) return;
 
       const res = await fetch(`${API_BASE}/api/supportrequests/my-requests`, {

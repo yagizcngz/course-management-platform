@@ -2,7 +2,7 @@ import i18next from "i18next";
 import { useCallback, useEffect, useState } from "react";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
-import { authHeaders, getRoleFromToken, isAdminRole, readError } from "@/lib/auth";
+import { authHeaders, getRoleFromToken, isAdminRole, readError, getToken } from "@/lib/auth";
 import { API_BASE, type Enrollment } from "@/lib/api";
 import { courseRelation } from "@/lib/courses";
 
@@ -46,7 +46,7 @@ export function useMyCourses() {
     let off = false;
     const load = async () => {
       // guests and admins neither enrol in nor own courses
-      if (!localStorage.getItem("jwt_token") || isAdminRole(getRoleFromToken())) return;
+      if (!getToken() || isAdminRole(getRoleFromToken())) return;
       const headers = authHeaders();
       const [mine, wallet] = await Promise.all([
         fetch(`${API_BASE}/api/enrollments/my-courses`, { headers }).catch(() => null),

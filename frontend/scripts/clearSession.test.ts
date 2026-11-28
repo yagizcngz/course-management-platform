@@ -19,6 +19,16 @@ test("only lib/auth.ts removes the session token", () => {
   assert.deepEqual(offenders, []);
 });
 
+// the token was read straight from localStorage in fifteen places; getToken() also guards the server render
+test("only lib/auth.ts reads the session token", () => {
+  const offenders = files(src).filter(
+    (f) =>
+      !f.endsWith(join("lib", "auth.ts")) &&
+      /getItem\(\s*["']jwt_token["']\s*\)/.test(readFileSync(f, "utf8")),
+  );
+  assert.deepEqual(offenders, []);
+});
+
 test("clearSession lists every account key", () => {
   const auth = readFileSync(join(src, "lib", "auth.ts"), "utf8");
   const body = auth.slice(

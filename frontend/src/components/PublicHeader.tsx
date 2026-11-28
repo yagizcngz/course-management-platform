@@ -1,3 +1,4 @@
+import { getToken } from "@/lib/auth";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
@@ -91,7 +92,7 @@ export function PublicHeader() {
   const [open, setOpen] = useState(false);
   // read after mount: the server cannot see the token, and the first render must match it
   const [authed, setAuthed] = useState(false);
-  useEffect(() => setAuthed(!!localStorage.getItem("jwt_token")), []);
+  useEffect(() => setAuthed(!!getToken()), []);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);

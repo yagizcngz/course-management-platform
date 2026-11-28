@@ -130,7 +130,7 @@ export function AppSidebar() {
   const lastTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem("jwt_token");
+    const token = getToken();
     const storedUsername = localStorage.getItem("username");
 
     if (token === lastTokenRef.current) {

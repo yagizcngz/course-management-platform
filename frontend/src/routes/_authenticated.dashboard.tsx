@@ -10,7 +10,14 @@ import { CourseStatusPill } from "@/components/CourseProgressBar";
 import { toast } from "sonner";
 import { formatTry } from "@/lib/utils";
 
-import { authHeaders, getRoleFromToken, isAdminRole, isTeacherRole, parseJwt } from "@/lib/auth";
+import {
+  authHeaders,
+  getRoleFromToken,
+  isAdminRole,
+  isTeacherRole,
+  parseJwt,
+  getToken,
+} from "@/lib/auth";
 import { BadgeStrip, useBadges } from "@/components/Badges";
 import { joinCourse, leaveCourse, useMyCourses } from "@/hooks/useMyCourses";
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -47,7 +54,7 @@ function HomePage() {
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem("jwt_token");
+    const token = getToken();
 
     const fetchHomeData = async () => {
       const headers = authHeaders();

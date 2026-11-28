@@ -1,6 +1,6 @@
 import i18next from "i18next";
 import { Modal, ModalTitle } from "@/components/Modal";
-import { authHeaders, readError } from "@/lib/auth";
+import { authHeaders, readError, getToken } from "@/lib/auth";
 import { formatDate, formatTry, pillButton } from "@/lib/utils";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -56,7 +56,7 @@ function TaughtCoursesPage() {
 
   const fetchData = useCallback(async () => {
     try {
-      const token = localStorage.getItem("jwt_token");
+      const token = getToken();
       if (!token) {
         setLoading(false);
         return;

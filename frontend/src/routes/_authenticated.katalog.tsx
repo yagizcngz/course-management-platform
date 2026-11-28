@@ -43,6 +43,7 @@ import {
   isStudentRole,
   isTeacherRole,
   readError,
+  getToken,
 } from "@/lib/auth";
 import { CourseTaxonomyFields } from "@/components/CourseTaxonomyFields";
 import { CourseStatusPill } from "@/components/CourseProgressBar";
@@ -140,7 +141,7 @@ function CoursesPage() {
   useEffect(() => {
     fetchCourses();
 
-    if (localStorage.getItem("jwt_token")) {
+    if (getToken()) {
       setCurrentUser({ role: getRoleFromToken() || i18next.t("courses.student") });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch once on mount
