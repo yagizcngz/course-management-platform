@@ -50,7 +50,7 @@ namespace EdTechApi.Tests
             Assert.Equal(VerificationCodeService.LetterCodeLength, _code.Length);
         }
 
-        private AuthController Auth() => new(new ConfigurationBuilder().Build(), Db, _cache, _outbox, new VerificationCodeService(_cache))
+        private AuthController Auth() => new(Db, _cache, _outbox, new VerificationCodeService(_cache), new AccountService(Db), new EdTechApi.API.Services.TokenService(new ConfigurationBuilder().Build()))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };

@@ -35,6 +35,8 @@ builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
 builder.Services.AddScoped<IWalletService, WalletService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddSingleton<EdTechApi.API.Services.TokenService>();
 // Cleans up deleted records whose retention period has expired once a day
 builder.Services.AddHostedService<SoftDeleteCleanupService>();
 builder.Services.AddFluentValidationAutoValidation();

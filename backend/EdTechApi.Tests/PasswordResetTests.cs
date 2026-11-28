@@ -44,7 +44,7 @@ namespace EdTechApi.Tests
             public string LastCode => Regex.Match(Sent[^1].Body, @">([A-Z2-9]{8})<").Groups[1].Value;
         }
 
-        private AuthController Auth(string ip = Owner) => new(new ConfigurationBuilder().Build(), Db, _cache, _outbox, new VerificationCodeService(_cache))
+        private AuthController Auth(string ip = Owner) => new(Db, _cache, _outbox, new VerificationCodeService(_cache), new AccountService(Db), new EdTechApi.API.Services.TokenService(new ConfigurationBuilder().Build()))
         {
             ControllerContext = new ControllerContext
             {

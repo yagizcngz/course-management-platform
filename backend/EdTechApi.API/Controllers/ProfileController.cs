@@ -307,8 +307,8 @@ namespace EdTechApi.API.Controllers
             if (user == null) return NotFound("Bu hesaba karşılık gelen bir kayıt bulunamadı.");
             if (!PictureUrl.IsAllowed(Request, request.ProfilePictureUrl))
                 return BadRequest(SafeUrl.Error);
-            if (request.AboutMe?.Length > AuthController.MaxTeacherBio)
-                return BadRequest($"Özgeçmiş en fazla {AuthController.MaxTeacherBio} karakter olabilir.");
+            if (request.AboutMe?.Length > AccountService.MaxTeacherBio)
+                return BadRequest($"Özgeçmiş en fazla {AccountService.MaxTeacherBio} karakter olabilir.");
             if (request.FirstName?.Length > MaxNameLength || request.LastName?.Length > MaxNameLength)
                 return BadRequest($"Ad ve soyad en fazla {MaxNameLength} karakter olabilir.");
 
@@ -366,8 +366,8 @@ namespace EdTechApi.API.Controllers
                 return BadRequest("Mevcut şifre hatalı.");
             }
 
-            if ((request.NewPassword ?? "").Length < AuthController.MinPasswordLength)
-                return BadRequest($"Yeni şifre en az {AuthController.MinPasswordLength} karakter olmalıdır.");
+            if ((request.NewPassword ?? "").Length < AccountService.MinPasswordLength)
+                return BadRequest($"Yeni şifre en az {AccountService.MinPasswordLength} karakter olmalıdır.");
 
             user.Password = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
             await _context.SaveChangesAsync();
@@ -457,7 +457,7 @@ namespace EdTechApi.API.Controllers
             if (user == null) return NotFound("Kullanıcı bulunamadı.");
 
             request.NewUsername = request.NewUsername?.Trim() ?? "";
-            if (AuthController.UsernameError(request.NewUsername) is { } usernameError)
+            if (AccountService.UsernameError(request.NewUsername) is { } usernameError)
                 return BadRequest(usernameError);
 
             var usernameExists = await _context.Users.AnyAsync(u => u.Username == request.NewUsername && u.Id != user.Id);

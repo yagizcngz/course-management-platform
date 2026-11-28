@@ -184,30 +184,30 @@ namespace EdTechApi.Tests
         public async Task Public_signup_never_grants_a_staff_role_but_admins_can_create_one()
         {
             var mail = new CapturingEmail();
-            var auth = new AuthController(new ConfigurationBuilder().Build(), Db, new MemoryCache(new MemoryCacheOptions()), mail, new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())))
+            var auth = new AuthController(Db, new MemoryCache(new MemoryCacheOptions()), mail, new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), new AccountService(Db), new EdTechApi.API.Services.TokenService(new ConfigurationBuilder().Build()))
                 { ControllerContext = As("root", "Admin") };
             Assert.IsType<OkObjectResult>(await auth.SendVerificationEmail(new SendVerificationEmailRequest { Email = "x@test" }));
             var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single().Body, @">([A-Z2-9]{8})<").Groups[1].Value;
 
             // even an admin's token does not turn the public form into a staff signup
-            Assert.IsType<OkObjectResult>(await auth.Register(new RegisterRequest
+            Assert.IsType<OkObjectResult>(await Mapped.Run(auth.Register(new RegisterRequest
             {
                 FirstName = "X", LastName = "Y", Username = "xavier", Email = "x@test", Password = "Pass-2026", VerificationCode = code
-            }));
+            })));
             Assert.Equal("User", Db.Users.Single(u => u.Username == "xavier").Role);
 
-            Assert.IsType<BadRequestObjectResult>(await auth.AdminCreate(new AdminCreateUserRequest
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(auth.AdminCreate(new AdminCreateUserRequest
             {
                 FirstName = "R", LastName = "R", Username = "rooted", Email = "r@test", Password = "Pass-2026", Role = "SuperAdmin"
-            }));
-            Assert.IsType<OkObjectResult>(await auth.AdminCreate(new AdminCreateUserRequest
+            })));
+            Assert.IsType<OkObjectResult>(await Mapped.Run(auth.AdminCreate(new AdminCreateUserRequest
             {
                 FirstName = "N", LastName = "A", Username = "newadmin", Email = "na@test", Password = "Pass-2026", Role = "Admin"
-            }));
-            Assert.IsType<OkObjectResult>(await auth.AdminCreate(new AdminCreateUserRequest
+            })));
+            Assert.IsType<OkObjectResult>(await Mapped.Run(auth.AdminCreate(new AdminCreateUserRequest
             {
                 FirstName = "N", LastName = "T", Username = "newteacher", Email = "nt@test", Password = "Pass-2026", Role = UserRoles.Teacher, Branch = "Matematik"
-            }));
+            })));
             Assert.Equal("Admin", Db.Users.Single(u => u.Username == "newadmin").Role);
             Assert.Equal("Matematik", Db.Teachers.Single(t => t.User!.Username == "newteacher").Branch);
         }
@@ -408,7 +408,7 @@ namespace EdTechApi.Tests
         [InlineData("ab", false)]
         [InlineData(" ali", false)]
         public void Usernames_are_short_plain_words(string username, bool ok) =>
-            Assert.Equal(ok, AuthController.UsernameError(username) == null);
+            Assert.Equal(ok, AccountService.UsernameError(username) == null);
 
         [Theory]
         [InlineData(null, true)]

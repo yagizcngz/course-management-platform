@@ -2,16 +2,14 @@ using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using Microsoft.AspNetCore.RateLimiting;
 using EdTechApi.DataAccess.Context;
-using EdTechApi.Core.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 using Microsoft.Extensions.Caching.Memory;
+using EdTechApi.API.Services;
 using EdTechApi.Business.Interfaces;
+using EdTechApi.Business.Services;
+using EdTechApi.Core.DTOs;
 
 namespace EdTechApi.API.Controllers
 {
@@ -19,25 +17,24 @@ namespace EdTechApi.API.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
-        private readonly IConfiguration _configuration;
         private readonly AppDbContext _context;
         private readonly IMemoryCache _memoryCache;
         private readonly IEmailService _emailService;
         private readonly IVerificationCodeService _codes;
+        private readonly IAccountService _accounts;
+        private readonly TokenService _tokens;
 
-        public AuthController(IConfiguration configuration, AppDbContext context, IMemoryCache memoryCache, IEmailService emailService,
-            IVerificationCodeService codes)
+        public AuthController(AppDbContext context, IMemoryCache memoryCache, IEmailService emailService,
+            IVerificationCodeService codes, IAccountService accounts, TokenService tokens)
         {
-            _configuration = configuration;
             _context = context;
             _memoryCache = memoryCache;
             _emailService = emailService;
             _codes = codes;
+            _accounts = accounts;
+            _tokens = tokens;
         }
 
-        public const int MinPasswordLength = 8; // registration and password change use the same rule
-        private const int MinTeacherBio = 40;
-        public const int MaxTeacherBio = 2000;
         private const int MaxLoginFailures = 5;
         private static readonly TimeSpan LoginLockout = TimeSpan.FromMinutes(5);
         private const string SignupPurpose = "signup", ResetPurpose = "pw-reset";
@@ -91,25 +88,9 @@ namespace EdTechApi.API.Controllers
             // code is not deleted here: remains valid during its 5-minute duration, so that in case of a taken username
             // validation error, user can retry without requesting a new code; deleted once registration completes
 
-            var invalid = await ValidateAccountAsync(request.Email, request.Username, request.Password);
-            if (invalid != null) return BadRequest(invalid);
-
-            // Instructor application: branch must be an existing category, bio must be as long as a short resume
-            var branch = request.Branch?.Trim();
-            var aboutMe = request.AboutMe?.Trim();
-            if (request.ApplyAsTeacher)
-            {
-                if (string.IsNullOrEmpty(branch) || !await _context.Categories.AnyAsync(c => c.Name == branch))
-                    return BadRequest("Lütfen listeden bir branş seçin.");
-                if (string.IsNullOrEmpty(aboutMe) || aboutMe.Length < MinTeacherBio)
-                    return BadRequest($"Eğitmen başvurusu için en az {MinTeacherBio} karakterlik bir özgeçmiş yazın.");
-                if (aboutMe.Length > MaxTeacherBio)
-                    return BadRequest($"Özgeçmiş en fazla {MaxTeacherBio} karakter olabilir.");
-            }
-
-            var newUser = await CreateAccountAsync(request.FirstName, request.LastName, request.Username, request.Email,
-                request.Password, UserRoles.Student, null, request.ApplyAsTeacher ? aboutMe : null,
-                request.ApplyAsTeacher ? new TeacherApplication { Branch = branch!, AboutMe = aboutMe! } : null);
+            var newUser = await _accounts.RegisterAsync(
+                new NewAccount(request.FirstName, request.LastName, request.Username, request.Email, request.Password, UserRoles.Student),
+                request.ApplyAsTeacher, request.Branch, request.AboutMe);
 
             // If registration was successful, we delete the code from cache (single use)
             _codes.Remove(SignupPurpose, request.Email);
@@ -160,8 +141,8 @@ namespace EdTechApi.API.Controllers
             var email = (request.Email ?? "").Trim();
             var key = email.ToLowerInvariant();
             _codes.Verify(ResetPurpose, email, request.Code, Client);
-            if ((request.NewPassword ?? "").Length < MinPasswordLength)
-                return BadRequest($"Şifre en az {MinPasswordLength} karakter olmalıdır.");
+            if ((request.NewPassword ?? "").Length < AccountService.MinPasswordLength)
+                return BadRequest($"Şifre en az {AccountService.MinPasswordLength} karakter olmalıdır.");
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == key);
             _codes.Remove(ResetPurpose, email);
@@ -178,87 +159,13 @@ namespace EdTechApi.API.Controllers
         [HttpPost("admin-create")]
         public async Task<IActionResult> AdminCreate([FromBody] AdminCreateUserRequest request)
         {
-            if (request.Role is not (UserRoles.Student or UserRoles.Teacher or UserRoles.Admin))
-                return BadRequest("Geçersiz rol.");
-            if (string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.LastName))
-                return BadRequest("Ad ve soyad zorunludur.");
-            var invalid = await ValidateAccountAsync(request.Email, request.Username, request.Password);
-            if (invalid != null) return BadRequest(invalid);
-
-            var user = await CreateAccountAsync(request.FirstName.Trim(), request.LastName.Trim(), request.Username.Trim(),
-                request.Email.Trim(), request.Password, request.Role, request.Branch?.Trim(), null, null);
+            var user = await _accounts.CreateAsync(new NewAccount(request.FirstName, request.LastName, request.Username,
+                request.Email, request.Password, request.Role, request.Branch));
             return Ok(new { message = "Kullanıcı oluşturuldu.", user.Id, role = user.Role });
         }
 
-        private async Task<string?> ValidateAccountAsync(string email, string username, string password)
-        {
-            if (!EmailRule.IsValid(email))
-                return EmailRule.Error;
-            if (string.IsNullOrWhiteSpace(username))
-                return "Kullanıcı adı zorunludur.";
-            if (UsernameError(username) is { } usernameError)
-                return usernameError;
-            if ((password ?? "").Length < MinPasswordLength)
-                return $"Şifre en az {MinPasswordLength} karakter olmalıdır.";
-            if (await _context.Users.AnyAsync(u => u.Username == username))
-                return "Bu kullanıcı adı zaten alınmış.";
-            if (await _context.Users.AnyAsync(u => u.Email == email))
-                return "Bu e-posta adresi zaten kullanımda.";
-            return null;
-        }
-
-        // Letters, digits, _ . - and 3-30 characters. "@" forbidden: since login is also by email, if someone else's email
-        // becomes a username, two accounts will match the same input.
-        public static string? UsernameError(string? username) =>
-            System.Text.RegularExpressions.Regex.IsMatch(username ?? "", @"^[\p{L}\p{N}_.\-]{3,30}$")
-                ? null : "Geçerli bir kullanıcı adı giriniz.";
-
         // BCrypt runs even when there is no matching user: response time does not give away whether account exists
         private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword("timing-equaliser");
-
-        // Login account and role-appropriate profile (student or instructor) are created in a single transaction
-        private async Task<User> CreateAccountAsync(string firstName, string lastName, string username, string email,
-            string password, string role, string? branch, string? aboutMe, TeacherApplication? application)
-        {
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            var newUser = new User
-            {
-                Username = username,
-                Password = BCrypt.Net.BCrypt.HashPassword(password),
-                Role = role,
-                FirstName = firstName,
-                LastName = lastName,
-                Email = email,
-                AboutMe = aboutMe
-            };
-            _context.Users.Add(newUser);
-            await _context.SaveChangesAsync();
-
-            if (role == UserRoles.Student)
-            {
-                var student = new Student { FirstName = firstName, LastName = lastName, Email = email, UserId = newUser.Id };
-                _context.Students.Add(student);
-                await _context.SaveChangesAsync();
-                student.StudentNumber = MemberNumber.For(student.Id);
-                if (application != null)
-                {
-                    application.UserId = newUser.Id;
-                    _context.TeacherApplications.Add(application);
-                }
-                await _context.SaveChangesAsync();
-            }
-            else if (role == UserRoles.Teacher)
-            {
-                var teacher = new Teacher { FirstName = firstName, LastName = lastName, Email = email, UserId = newUser.Id, Branch = branch };
-                _context.Teachers.Add(teacher);
-                await _context.SaveChangesAsync();
-                teacher.TeacherNumber = MemberNumber.For(teacher.Id);
-                await _context.SaveChangesAsync();
-            }
-
-            await transaction.CommitAsync();
-            return newUser;
-        }
 
         [EnableRateLimiting("auth")]
         [HttpPost("login")]
@@ -280,8 +187,7 @@ namespace EdTechApi.API.Controllers
             }
             _memoryCache.Remove(lockKey);
 
-            var tokenString = GenerateJwtToken(user);
-            return Ok(new { token = tokenString });
+            return Ok(new { token = _tokens.Issue(user) });
         }
 
         [Authorize]
@@ -302,33 +208,6 @@ namespace EdTechApi.API.Controllers
                 user.AboutMe,
                 user.ProfilePictureUrl,
             });
-        }
-
-        private string GenerateJwtToken(User user)
-        {
-            var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
-            var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
-
-            var claims = new[]
-            {
-                // identity is the immutable Id; username is carried only for display in the UI
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                new Claim(ClaimsPrincipalExtensions.DisplayUsernameClaim, user.Username),
-                new Claim(ClaimsPrincipalExtensions.SecurityStampClaim, ClaimsPrincipalExtensions.SecurityStamp(user.Password)),
-                new Claim(ClaimTypes.Name, $"{user.FirstName} {user.LastName}".Trim()),
-                new Claim(ClaimTypes.Email, user.Email ?? ""),
-                new Claim(ClaimTypes.Role, user.Role),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
-            };
-
-            var token = new JwtSecurityToken(
-                issuer: _configuration["Jwt:Issuer"],
-                audience: _configuration["Jwt:Audience"],
-                claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(180),
-                signingCredentials: credentials);
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
         private string? GetCurrentUsername()
