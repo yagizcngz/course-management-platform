@@ -46,7 +46,7 @@ namespace EdTechApi.Tests
             Assert.Equal("Sayısal", Assert.Single((await new CourseService(db).GetAllCoursesAsync()).Items).Category);
             Assert.Equal(new[] { "Fizik, Sayısal", "Matematik Tarihi" },
                 (await new TeacherService(db).GetAllTeachersAsync()).Items.Select(t => t.Branch).OrderBy(b => b).ToArray());
-            Assert.Equal("Sayısal", Assert.Single((await new TeacherApplicationService(db).GetAllAsync()).Items).Branch);
+            Assert.Equal("Sayısal", Assert.Single((await new TeacherApplicationService(db).GetAllAsync(new PageRequest(1, 20))).Items).Branch);
         }
 
         [Fact]

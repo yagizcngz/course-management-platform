@@ -27,13 +27,13 @@ namespace EdTechApi.API.Controllers
 
         // Admin sees everyone, teacher sees only students in their own courses; students cannot see the list.
         [HttpGet]
-        public async Task<IActionResult> GetAll([FromQuery] int? page, [FromQuery] int? pageSize)
+        public async Task<IActionResult> GetAll([FromQuery] string? q, [FromQuery] int? page, [FromQuery] int? pageSize)
         {
-            var paging = PageRequest.From(page, pageSize);
-            if (User.IsAdmin()) return this.OkPage(await _studentService.GetAllStudentsAsync(paging));
+            var paging = PageRequest.Require(page, pageSize);
+            if (User.IsAdmin()) return this.OkPage(await _studentService.GetAllStudentsAsync(paging, q));
             if (!User.IsInRole(UserRoles.Teacher)) return StatusCode(403, "Öğrenci listesini görme yetkiniz yok.");
             // instructor cannot see their students' emails (same rule as instructor analytics)
-            var mine = await StudentsOfMyCourses().AsNoTracking().OrderBy(s => s.Id).Select(StudentDto.FromEntity).ToPagedAsync(paging);
+            var mine = await StudentService.Matching(StudentsOfMyCourses().AsNoTracking(), q).OrderBy(s => s.Id).Select(StudentDto.FromEntity).ToPagedAsync(paging);
             return this.OkPage(mine with { Items = mine.Items.Select(s => s with { Email = "" }).ToList() });
         }
 

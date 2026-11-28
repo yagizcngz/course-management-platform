@@ -6,7 +6,7 @@ namespace EdTechApi.Business.Interfaces
     public interface ITeacherApplicationService
     {
         // pending first, newest first
-        Task<Paged<TeacherApplicationDto>> GetAllAsync(PageRequest? page = null);
+        Task<Paged<TeacherApplicationDto>> GetAllAsync(PageRequest page, string? q = null);
         // Makes the applicant a teacher: role, teacher profile (restored or new, numbered), student profile retired
         Task ApproveAsync(int id);
         Task RejectAsync(int id);

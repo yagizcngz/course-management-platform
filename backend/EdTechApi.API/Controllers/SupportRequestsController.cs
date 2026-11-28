@@ -90,11 +90,17 @@ namespace EdTechApi.API.Controllers
         // Only Admin can view. All support requests.
         [HttpGet]
         [Authorize(Roles = RoleNames.Admins)]
-        public async Task<IActionResult> GetAllRequests([FromQuery] int? page, [FromQuery] int? pageSize)
+        // ?resolved= picks the open or the answered tab; q searches name, e-mail and message. Answered ones sort by reply date.
+        public async Task<IActionResult> GetAllRequests([FromQuery] string? q, [FromQuery] bool? resolved,
+            [FromQuery] int? page, [FromQuery] int? pageSize)
         {
+            q = q?.Trim();
+            var search = !string.IsNullOrEmpty(q);
             var requests = await _context.SupportRequests
                 .Where(r => !r.IsDeletedByAdmin)
-                .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
+                .Where(r => resolved == null || r.IsResolved == resolved)
+                .Where(r => !search || r.Name.Contains(q!) || r.Email.Contains(q!) || r.Message.Contains(q!))
+                .OrderByDescending(x => x.IsResolved ? x.RepliedAt ?? x.CreatedAt : x.CreatedAt).ThenByDescending(x => x.Id)
                 .Select(x => new
                 {
                     x.Id,
@@ -109,7 +115,7 @@ namespace EdTechApi.API.Controllers
                     x.RepliedAt,
                     UserRole = x.User != null ? x.User.Role : "Guest"
                 })
-                .ToPagedAsync(PageRequest.From(page, pageSize));
+                .ToPagedAsync(PageRequest.Require(page, pageSize));
 
             return this.OkPage(requests);
         }

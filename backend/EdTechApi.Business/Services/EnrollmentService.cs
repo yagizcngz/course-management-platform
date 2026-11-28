@@ -118,12 +118,17 @@ namespace EdTechApi.Business.Services
         // C2: admins see every row; others see full rows for themselves and for the courses they teach. Every other
         // row comes back without student id, name or number (course cards still count it), decided in SQL so the
         // other students' names never leave the database.
-        public Task<Paged<EnrollmentDto>> GetVisibleEnrollmentsAsync(int userId, bool isAdmin, int? courseId = null, PageRequest? page = null)
+        public Task<Paged<EnrollmentDto>> GetVisibleEnrollmentsAsync(int userId, bool isAdmin, PageRequest page, int? courseId = null, string? q = null)
         {
+            q = q?.Trim();
+            var search = !string.IsNullOrEmpty(q);
             return _context.Enrollments
                 .Where(e => courseId == null || e.CourseId == courseId)
                 .OrderBy(e => e.Id)
                 .Select(e => new { e, Visible = isAdmin || e.Student.UserId == userId || e.Course.Teacher!.UserId == userId })
+                // the search reads the course title, and the student's name or number only where the caller may see them
+                .Where(x => !search || x.e.Course.Title.Contains(q!) || (x.Visible &&
+                    ((x.e.Student.FirstName + " " + x.e.Student.LastName).Contains(q!) || x.e.Student.StudentNumber.Contains(q!))))
                 .Select(x => new EnrollmentDto
                 {
                     Id = x.e.Id,

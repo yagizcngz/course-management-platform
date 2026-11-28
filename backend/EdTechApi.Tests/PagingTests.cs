@@ -64,7 +64,7 @@ namespace EdTechApi.Tests
             Db.SaveChanges();
             var controller = WithContext(new SupportRequestsController(Db, null!, NullLogger<SupportRequestsController>.Instance));
 
-            var (rows, total) = Read<object>(controller, await controller.GetAllRequests(1, 2));
+            var (rows, total) = Read<object>(controller, await controller.GetAllRequests(null, null, 1, 2));
 
             Assert.Equal("3", total);
             Assert.Equal(["R3", "R2"], rows.Select(r => (string)r.GetType().GetProperty("Name")!.GetValue(r)!));

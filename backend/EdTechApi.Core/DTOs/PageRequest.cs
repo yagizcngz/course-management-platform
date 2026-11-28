@@ -1,14 +1,18 @@
 namespace EdTechApi.Core.DTOs
 {
     // Paging for list endpoints: ?page=1&pageSize=20 (1-based). The body stays a plain array and the X-Total-Count
-    // header carries the row count before paging. Without either parameter the whole list comes back, as the frontend
-    // still expects (shortcut: optional until the step-6 data layer asks for pages, then make it required).
+    // header carries the row count before paging. The admin lists that grow (students, enrollments, teacher
+    // applications, support requests) always page (Require). Courses and teachers page only when asked (From):
+    // the catalogue searches and filters every course in the browser, and the course forms pick from every teacher.
     public record PageRequest(int Page, int PageSize)
     {
         public const int DefaultPageSize = 20;
         public const int MaxPageSize = 100;
 
         public int Skip => (Page - 1) * PageSize;
+
+        // Page 1 when the caller sent no page; out-of-range values are clamped rather than refused.
+        public static PageRequest Require(int? page, int? pageSize) => From(page ?? 1, pageSize)!;
 
         // null when the caller asked for no paging; out-of-range values are clamped rather than refused
         public static PageRequest? From(int? page, int? pageSize) =>

@@ -17,9 +17,13 @@ namespace EdTechApi.Business.Services
             _context = context;
         }
 
-        public async Task<Paged<TeacherApplicationDto>> GetAllAsync(PageRequest? page = null)
+        public async Task<Paged<TeacherApplicationDto>> GetAllAsync(PageRequest page, string? q = null)
         {
+            q = q?.Trim();
+            var search = !string.IsNullOrEmpty(q);
             var rows = await _context.TeacherApplications.AsNoTracking()
+                .Where(a => !search || (a.User.FirstName + " " + a.User.LastName).Contains(q!) || a.User.Username.Contains(q!)
+                    || a.User.Email.Contains(q!))
                 .OrderBy(a => a.Status != RequestStatus.Pending).ThenByDescending(a => a.CreatedAt).ThenByDescending(a => a.Id)
                 .Select(a => new { a.Id, a.UserId, a.User.Username, FullName = a.User.FirstName + " " + a.User.LastName,
                     a.User.Email, a.CategoryIds, a.AboutMe, a.Status, a.CreatedAt })

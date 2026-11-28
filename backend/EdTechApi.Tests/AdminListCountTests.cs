@@ -1,4 +1,5 @@
 using EdTechApi.Business.Services;
+using EdTechApi.Core.DTOs;
 using EdTechApi.Core.Entities;
 
 namespace EdTechApi.Tests
@@ -23,7 +24,7 @@ namespace EdTechApi.Tests
                 new Enrollment { StudentId = idle.Id, CourseId = c1.Id, IsDeleted = true });
             Db.SaveChanges();
 
-            var rows = (await new StudentService(Db).GetAllStudentsAsync()).Items.ToDictionary(s => s.Id, s => s.EnrollmentCount);
+            var rows = (await new StudentService(Db).GetAllStudentsAsync(new PageRequest(1, 20))).Items.ToDictionary(s => s.Id, s => s.EnrollmentCount);
 
             Assert.Equal(2, rows[busy.Id]);
             Assert.Equal(0, rows[idle.Id]);

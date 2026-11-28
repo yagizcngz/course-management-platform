@@ -20,8 +20,8 @@ namespace EdTechApi.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll([FromQuery] int? page, [FromQuery] int? pageSize) =>
-            this.OkPage(await _applications.GetAllAsync(PageRequest.From(page, pageSize)));
+        public async Task<IActionResult> GetAll([FromQuery] string? q, [FromQuery] int? page, [FromQuery] int? pageSize) =>
+            this.OkPage(await _applications.GetAllAsync(PageRequest.Require(page, pageSize), q));
 
         [HttpPost("{id}/approve")]
         public async Task<IActionResult> Approve(int id)

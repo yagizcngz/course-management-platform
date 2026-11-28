@@ -16,8 +16,16 @@ namespace EdTechApi.Business.Services
             _context = context;
         }
 
-        public Task<Paged<StudentDto>> GetAllStudentsAsync(PageRequest? page = null) =>
-            _context.Students.AsNoTracking().OrderBy(s => s.Id).Select(StudentDto.FromEntity).ToPagedAsync(page);
+        public Task<Paged<StudentDto>> GetAllStudentsAsync(PageRequest page, string? q = null) =>
+            Matching(_context.Students.AsNoTracking(), q).OrderBy(s => s.Id).Select(StudentDto.FromEntity).ToPagedAsync(page);
+
+        // Search box of the student lists: full name, number or e-mail contains the text (the column collation decides case).
+        public static IQueryable<Student> Matching(IQueryable<Student> students, string? q)
+        {
+            q = q?.Trim();
+            return string.IsNullOrEmpty(q) ? students : students.Where(s =>
+                (s.FirstName + " " + s.LastName).Contains(q) || s.StudentNumber.Contains(q) || s.Email.Contains(q));
+        }
 
         public Task<StudentDto?> GetStudentByIdAsync(int id) =>
             _context.Students.AsNoTracking().Where(s => s.Id == id).Select(StudentDto.FromEntity).FirstOrDefaultAsync();

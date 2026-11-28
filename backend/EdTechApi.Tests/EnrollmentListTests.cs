@@ -47,7 +47,8 @@ namespace EdTechApi.Tests
             (_ayseStudentId, _taughtCourseId, _otherCourseId) = (ayse.Id, taught.Id, other.Id);
         }
 
-        private async Task<List<EnrollmentDto>> ListAs(string username, string role, int? courseId = null, int? page = null, int? pageSize = null)
+        private async Task<List<EnrollmentDto>> ListAs(string username, string role, int? courseId = null, int? page = null, int? pageSize = null,
+            string? q = null)
         {
             var controller = new EnrollmentsController(new EnrollmentService(Db), null!, Db)
             {
@@ -64,8 +65,34 @@ namespace EdTechApi.Tests
                     }
                 }
             };
-            var ok = Assert.IsType<OkObjectResult>(await controller.GetAllEnrollments(courseId, page, pageSize));
+            var ok = Assert.IsType<OkObjectResult>(await controller.GetAllEnrollments(courseId, q, page, pageSize));
             return ((IEnumerable<EnrollmentDto>)ok.Value!).ToList();
+        }
+
+        [Fact]
+        public async Task Search_reads_names_only_where_the_caller_may_see_them()
+        {
+            // Ayşe is enrolled only in a course the teacher does not give: her name must not find her row
+            Assert.Empty(await ListAs("hoca", UserRoles.Teacher, q: "Ayşe"));
+            Assert.Equal([_taughtCourseId], (await ListAs("hoca", UserRoles.Teacher, q: "Mehmet")).Select(e => e.CourseId));
+            Assert.Equal(2, (await ListAs("admin", "Admin", q: "Mehmet")).Count);
+            Assert.Equal([_ayseStudentId], (await ListAs("admin", "Admin", q: "S1")).Select(e => e.StudentId));
+            // a course title is public, its rows stay anonymous
+            Assert.All(await ListAs("hoca", UserRoles.Teacher, q: "Other"), e => Assert.False(Identified(e)));
+        }
+
+        [Fact]
+        public async Task No_page_parameters_means_the_first_page()
+        {
+            var student = Db.Students.First();
+            for (var i = 0; i < 25; i++)
+                Db.Courses.Add(new Course { Title = $"Extra{i}", Category = Cat("Genel"), MaxCapacity = 10 });
+            Db.SaveChanges();
+            foreach (var c in Db.Courses.Where(c => c.Title.StartsWith("Extra")).ToList())
+                Db.Enrollments.Add(new Enrollment { StudentId = student.Id, CourseId = c.Id });
+            Db.SaveChanges();
+
+            Assert.Equal(PageRequest.DefaultPageSize, (await ListAs("admin", "Admin")).Count);
         }
 
         private static bool Identified(EnrollmentDto e) => e.StudentId != 0 || e.StudentFullName != "" || e.StudentNumber != "";

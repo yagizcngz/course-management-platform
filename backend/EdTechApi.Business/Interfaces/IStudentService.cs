@@ -4,7 +4,7 @@ namespace EdTechApi.Business.Interfaces
 {
     public interface IStudentService
     {
-        Task<Paged<StudentDto>> GetAllStudentsAsync(PageRequest? page = null);
+        Task<Paged<StudentDto>> GetAllStudentsAsync(PageRequest page, string? q = null);
         Task<StudentDto?> GetStudentByIdAsync(int id);
         Task<StudentDto> AddStudentAsync(CreateStudentRequest request);
         Task DeleteStudentsAsync(params int[] ids);
