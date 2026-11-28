@@ -278,7 +278,7 @@ function CoursesPage() {
       } else {
         showToast(await readError(response, t("courses.errors.createFailed")), "error");
       }
-    } catch (error) {
+    } catch {
       showToast(t("courses.errors.serverError"), "error");
     }
   };
@@ -297,7 +297,7 @@ function CoursesPage() {
       } else {
         showToast(await readError(response, t("requests.sentFailed")), "error");
       }
-    } catch (error) {
+    } catch {
       showToast(t("courses.errors.serverError"), "error");
     }
   };
@@ -671,7 +671,6 @@ function CoursesPage() {
           teachers={dbTeachers}
           categories={categories}
           onSaved={handleCourseSaved}
-          isStudent={isStudent}
           relation={relation(selectedCourse.id)}
           onJoin={() => handleJoinCourse(selectedCourse.id || "")}
           onLeave={() => handleLeaveCourse(selectedCourse.id || "")}

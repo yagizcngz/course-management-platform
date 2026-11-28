@@ -70,7 +70,6 @@ interface CourseDetailModalProps {
   teachers: TeacherLiteDto[];
   categories: string[];
   onSaved: (updated: CourseData) => void;
-  isStudent?: boolean;
   /** The viewer's standing on the course (`courseRelation`); decides buy, join, rejoin or watch. */
   relation?: CourseRelation;
   onJoin?: () => void;
@@ -84,7 +83,6 @@ export function CourseDetailModal({
   teachers,
   categories,
   onSaved,
-  isStudent = false,
   relation = "none",
   onJoin,
   onLeave,

@@ -150,7 +150,7 @@ function TaughtCoursesPage() {
       } else {
         toast.error(await readError(response, t("courses.errors.createFailed")));
       }
-    } catch (error) {
+    } catch {
       toast.error(t("courses.errors.serverError"));
     }
   };
@@ -167,7 +167,7 @@ function TaughtCoursesPage() {
       } else {
         toast.error(t("requests.cancelFailed"));
       }
-    } catch (error) {
+    } catch {
       toast.error(t("requests.serverError"));
     }
   };
@@ -418,7 +418,6 @@ function TaughtCoursesPage() {
             setSelectedCourse(null);
             fetchData();
           }}
-          isStudent={false}
         />
       )}
     </>

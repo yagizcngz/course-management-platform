@@ -307,7 +307,6 @@ function HomePage() {
           teachers={dbTeachers}
           categories={categories}
           onSaved={handleCourseSaved}
-          isStudent={isStudent}
           relation={relation(selectedCourse.id)}
           onJoin={handleJoinCourse}
           onLeave={handleLeaveCourse}

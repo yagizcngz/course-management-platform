@@ -223,7 +223,6 @@ function MyCoursesPage() {
           teachers={dbTeachers}
           categories={categories}
           onSaved={handleCourseSaved}
-          isStudent={true}
           relation={courseRelation(selectedCourse.id, courses, [])}
           onLeave={async () => {
             if (await leaveCourse(selectedCourse.id, t)) {

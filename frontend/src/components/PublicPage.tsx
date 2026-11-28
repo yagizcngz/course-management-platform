@@ -72,7 +72,6 @@ export function GuestCourseModal({
       teachers={teachers}
       categories={[]}
       onSaved={onClose}
-      isStudent={false}
       relation={relation(course.id)}
       onJoin={() =>
         localStorage.getItem("jwt_token")

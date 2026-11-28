@@ -193,7 +193,7 @@ export function AppSidebar() {
           } else {
             applyTokenFallback();
           }
-        } catch (err) {
+        } catch {
           applyTokenFallback();
         }
       };
