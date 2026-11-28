@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using System;
 
 namespace EdTechApi.Core.Entities
@@ -13,7 +14,7 @@ namespace EdTechApi.Core.Entities
         public Teacher Teacher { get; set; } = null!;
         
         // Pending, Accepted, Rejected
-        public string Status { get; set; } = "Pending";
+        public string Status { get; set; } = RequestStatus.Pending;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         
         public bool IsDeletedByAdmin { get; set; } = false;

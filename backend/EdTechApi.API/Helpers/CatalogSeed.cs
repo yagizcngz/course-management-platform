@@ -397,7 +397,7 @@ namespace EdTechApi.API.Helpers
                     {
                         StudentId = studentId, LessonId = own[n].Id, CompletedAt = e.EnrollmentDate.AddHours(hours * (n + 1) / (count + 1))
                     });
-                e.Status = own.Count > 0 && count == own.Count ? EnrollmentService.Completed : EnrollmentService.InProgress;
+                e.Status = own.Count > 0 && count == own.Count ? EnrollmentStatus.Completed : EnrollmentStatus.InProgress;
             }
         }
 
@@ -468,7 +468,7 @@ namespace EdTechApi.API.Helpers
         {
             var buyerIds = students.Where(s => s.UserId != null).Select(s => s.UserId!.Value).ToList();
             var bought = db.WalletTransactions
-                .Where(t => buyerIds.Contains(t.UserId) && (t.Type == "Purchase" || t.Type == "Refund"))
+                .Where(t => buyerIds.Contains(t.UserId) && (t.Type == WalletTransactionTypes.Purchase || t.Type == WalletTransactionTypes.Refund))
                 .Select(t => new { t.UserId, t.CourseId, t.Type }).ToList();
             var teacherUser = db.Teachers.IgnoreQueryFilters().Where(t => t.UserId != null)
                 .ToDictionary(t => t.Id, t => t.UserId!.Value);
@@ -482,12 +482,12 @@ namespace EdTechApi.API.Helpers
                 // a top-up rounded to 250 covering price right before purchase
                 db.WalletTransactions.Add(new WalletTransaction
                 {
-                    UserId = userId, Amount = Math.Ceiling(course.Price / 250m) * 250m, Type = "TopUp",
+                    UserId = userId, Amount = Math.Ceiling(course.Price / 250m) * 250m, Type = WalletTransactionTypes.TopUp,
                     Description = "Bakiye yükleme", CreatedAt = at.AddMinutes(-20)
                 });
                 var purchase = new WalletTransaction
                 {
-                    UserId = userId, Amount = -course.Price, Type = "Purchase", CourseId = course.Id,
+                    UserId = userId, Amount = -course.Price, Type = WalletTransactionTypes.Purchase, CourseId = course.Id,
                     Description = course.Title, CreatedAt = at
                 };
                 db.WalletTransactions.Add(purchase);
@@ -503,7 +503,7 @@ namespace EdTechApi.API.Helpers
                 }
             foreach (var (st, course, at) in refunded)
             {
-                if (st.UserId == null || bought.Any(b => b.UserId == st.UserId && b.Type == "Refund")) continue;
+                if (st.UserId == null || bought.Any(b => b.UserId == st.UserId && b.Type == WalletTransactionTypes.Refund)) continue;
                 Buy(st.UserId.Value, course, at, at.AddDays(2));
                 // refund soft-deletes record, as in WalletService
                 if (!enrollments.Any(e => e.StudentId == st.Id && e.CourseId == course.Id))
@@ -522,19 +522,19 @@ namespace EdTechApi.API.Helpers
                 if (paysTeacher)
                     db.WalletTransactions.Add(new WalletTransaction
                     {
-                        UserId = teacherUserId!.Value, Amount = earning, Type = "Earning", CourseId = course.Id,
+                        UserId = teacherUserId!.Value, Amount = earning, Type = WalletTransactionTypes.Earning, CourseId = course.Id,
                         Description = course.Title, RelatedTransactionId = purchase.Id, CreatedAt = purchase.CreatedAt
                     });
                 if (refundAt is not DateTime at) continue;
                 db.WalletTransactions.Add(new WalletTransaction
                 {
-                    UserId = purchase.UserId, Amount = course.Price, Type = "Refund", CourseId = course.Id,
+                    UserId = purchase.UserId, Amount = course.Price, Type = WalletTransactionTypes.Refund, CourseId = course.Id,
                     Description = course.Title, RelatedTransactionId = purchase.Id, CreatedAt = at
                 });
                 if (paysTeacher)
                     db.WalletTransactions.Add(new WalletTransaction
                     {
-                        UserId = teacherUserId!.Value, Amount = -earning, Type = "EarningReversal", CourseId = course.Id,
+                        UserId = teacherUserId!.Value, Amount = -earning, Type = WalletTransactionTypes.EarningReversal, CourseId = course.Id,
                         Description = course.Title, RelatedTransactionId = purchase.Id, CreatedAt = at
                     });
             }

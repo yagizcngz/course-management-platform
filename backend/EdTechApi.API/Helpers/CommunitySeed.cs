@@ -62,14 +62,14 @@ namespace EdTechApi.API.Helpers
                     if (users.TryGetValue(a, out var x) && users.TryGetValue(b, out var y))
                         db.Friendships.Add(new Friendship { RequesterId = x.Id, AddresseeId = y.Id, Status = status, CreatedAt = now.AddDays(-daysAgo) });
                 }
-                Link("demo_student", "demo_teacher", "Accepted", 60);
-                Link("ali.vural", "demo_student", "Accepted", 45);
-                Link("demo_student", "ayse.korkmaz", "Accepted", 30);
-                Link("berk.altun", "demo_student", "Pending", 2);
-                Link("demo_student", "zeynep.arslan", "Pending", 1);
-                Link("emre.aydin", "demo_teacher", "Accepted", 90);
-                Link("demo_teacher", "can.yildiz", "Accepted", 70);
-                Link("defne.kurt", "demo_teacher", "Pending", 3);
+                Link("demo_student", "demo_teacher", RequestStatus.Accepted, 60);
+                Link("ali.vural", "demo_student", RequestStatus.Accepted, 45);
+                Link("demo_student", "ayse.korkmaz", RequestStatus.Accepted, 30);
+                Link("berk.altun", "demo_student", RequestStatus.Pending, 2);
+                Link("demo_student", "zeynep.arslan", RequestStatus.Pending, 1);
+                Link("emre.aydin", "demo_teacher", RequestStatus.Accepted, 90);
+                Link("demo_teacher", "can.yildiz", RequestStatus.Accepted, 70);
+                Link("defne.kurt", "demo_teacher", RequestStatus.Pending, 3);
                 db.SaveChanges();
             }
 

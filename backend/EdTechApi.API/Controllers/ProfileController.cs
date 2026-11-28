@@ -188,7 +188,7 @@ namespace EdTechApi.API.Controllers
             Threads = await _context.ForumThreads.Where(t => t.AuthorId == userId).Select(t => t.CreatedAt).ToListAsync(),
             Joined = await _context.ForumPosts.Where(p => p.AuthorId == userId && p.Thread!.AuthorId != userId)
                 .GroupBy(p => p.ThreadId).Select(g => g.Min(p => p.CreatedAt)).ToListAsync(),
-            Friends = await _context.Friendships.CountAsync(f => f.Status == FriendsController.Accepted
+            Friends = await _context.Friendships.CountAsync(f => f.Status == RequestStatus.Accepted
                 && (f.RequesterId == userId || f.AddresseeId == userId)),
             Likes = await _context.ForumPostLikes.CountAsync(l => l.UserId != userId
                 && _context.ForumPosts.Any(p => p.Id == l.PostId && p.AuthorId == userId))
@@ -208,8 +208,8 @@ namespace EdTechApi.API.Controllers
                 Lessons = await _context.Lessons.CountAsync(l => courseIds.Contains(l.CourseId)),
                 Fields = courses.Select(c => c.Category).Distinct().Count(),
                 // refunded sales are deducted (each refund records a share clawback)
-                Sales = await _context.WalletTransactions.CountAsync(t => t.UserId == userId && t.Type == "Earning")
-                        - await _context.WalletTransactions.CountAsync(t => t.UserId == userId && t.Type == "EarningReversal"),
+                Sales = await _context.WalletTransactions.CountAsync(t => t.UserId == userId && t.Type == WalletTransactionTypes.Earning)
+                        - await _context.WalletTransactions.CountAsync(t => t.UserId == userId && t.Type == WalletTransactionTypes.EarningReversal),
                 Graduates = await _context.CourseCompletions.CountAsync(c => courseIds.Contains(c.CourseId)),
                 RatingsReceived = await _context.CourseRatings.CountAsync(r => courseIds.Contains(r.CourseId)),
                 // courses with at least 5 ratings and an average of 4,5 and above

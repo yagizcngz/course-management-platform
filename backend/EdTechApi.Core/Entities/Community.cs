@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 namespace EdTechApi.Core.Entities
 {
     // Public forum: topics under topic channel (ForumTopics), messages under topic.
@@ -40,7 +41,7 @@ namespace EdTechApi.Core.Entities
         public User? Requester { get; set; }
         public int AddresseeId { get; set; }
         public User? Addressee { get; set; }
-        public string Status { get; set; } = "Pending";
+        public string Status { get; set; } = RequestStatus.Pending;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 

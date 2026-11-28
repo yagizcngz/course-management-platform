@@ -43,8 +43,8 @@ namespace EdTechApi.API.Controllers
             var refundableCourseIds = purchases.Where(p => p.Refundable).Select(p => p.CourseId).ToList();
             // totals from entire history (list is limited to last 100 transactions): net spending and instructor earnings minus refunds
             var mine = _context.WalletTransactions.Where(t => t.UserId == user.Id);
-            var spent = -await mine.Where(t => t.Type == "Purchase" || t.Type == "Refund").SumAsync(t => t.Amount);
-            var earned = await mine.Where(t => t.Type == "Earning" || t.Type == "EarningReversal").SumAsync(t => t.Amount);
+            var spent = -await mine.Where(t => t.Type == WalletTransactionTypes.Purchase || t.Type == WalletTransactionTypes.Refund).SumAsync(t => t.Amount);
+            var earned = await mine.Where(t => t.Type == WalletTransactionTypes.Earning || t.Type == WalletTransactionTypes.EarningReversal).SumAsync(t => t.Amount);
             return Ok(new
             {
                 balance = user.Balance, transactions, ownedCourseIds, refundableCourseIds, purchases, spent, earned,
@@ -92,32 +92,32 @@ namespace EdTechApi.API.Controllers
         public async Task<IActionResult> Summary()
         {
             // Sales and refunds are calculated net: Purchase is negative, Refund is positive amount
-            var sales = _context.WalletTransactions.Where(t => t.Type == "Purchase" || t.Type == "Refund");
+            var sales = _context.WalletTransactions.Where(t => t.Type == WalletTransactionTypes.Purchase || t.Type == WalletTransactionTypes.Refund);
             var gross = -(await sales.SumAsync(t => (decimal?)t.Amount) ?? 0);
             var teacherEarnings = await _context.WalletTransactions
-                .Where(t => t.Type == "Earning" || t.Type == "EarningReversal").SumAsync(t => (decimal?)t.Amount) ?? 0;
+                .Where(t => t.Type == WalletTransactionTypes.Earning || t.Type == WalletTransactionTypes.EarningReversal).SumAsync(t => (decimal?)t.Amount) ?? 0;
             var monthly = await sales
                 .GroupBy(t => new { t.CreatedAt.Year, t.CreatedAt.Month })
                 .Select(g => new
                 {
                     g.Key.Year, g.Key.Month,
                     Revenue = -g.Sum(t => t.Amount),
-                    Sales = g.Count(t => t.Type == "Purchase"),
-                    Refunds = g.Count(t => t.Type == "Refund")
+                    Sales = g.Count(t => t.Type == WalletTransactionTypes.Purchase),
+                    Refunds = g.Count(t => t.Type == WalletTransactionTypes.Refund)
                 })
                 .OrderBy(x => x.Year).ThenBy(x => x.Month)
                 .ToListAsync();
             var topCourses = await _context.WalletTransactions
-                .Where(t => (t.Type == "Purchase" || t.Type == "Refund") && t.CourseId != null)
+                .Where(t => (t.Type == WalletTransactionTypes.Purchase || t.Type == WalletTransactionTypes.Refund) && t.CourseId != null)
                 .GroupBy(t => new { t.CourseId, t.Description })
-                .Select(g => new { CourseId = g.Key.CourseId, Title = g.Key.Description, Revenue = -g.Sum(t => t.Amount), Sales = g.Count(t => t.Type == "Purchase") - g.Count(t => t.Type == "Refund") })
+                .Select(g => new { CourseId = g.Key.CourseId, Title = g.Key.Description, Revenue = -g.Sum(t => t.Amount), Sales = g.Count(t => t.Type == WalletTransactionTypes.Purchase) - g.Count(t => t.Type == WalletTransactionTypes.Refund) })
                 .Where(x => x.Sales > 0)
                 .OrderByDescending(x => x.Revenue).Take(5)
                 .ToListAsync();
             return Ok(new
             {
-                sales = await _context.WalletTransactions.CountAsync(t => t.Type == "Purchase"),
-                refunds = await _context.WalletTransactions.CountAsync(t => t.Type == "Refund"),
+                sales = await _context.WalletTransactions.CountAsync(t => t.Type == WalletTransactionTypes.Purchase),
+                refunds = await _context.WalletTransactions.CountAsync(t => t.Type == WalletTransactionTypes.Refund),
                 grossRevenue = gross,
                 teacherEarnings,
                 platformRevenue = gross - teacherEarnings,

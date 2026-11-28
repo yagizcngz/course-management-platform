@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -40,9 +41,9 @@ namespace EdTechApi.API.Controllers
         public async Task<IActionResult> GetPendingRequests()
         {
             var teaching = await _context.TeachingRequests.CountAsync(r =>
-                r.Status == "Pending" && !r.IsDeletedByAdmin && !r.Course.IsDeleted && !r.Teacher.IsDeleted);
-            var applications = await _context.TeacherApplications.CountAsync(a => a.Status == "Pending");
-            var branches = await _context.BranchChangeRequests.CountAsync(r => r.Status == BranchRequestStatus.Pending);
+                r.Status == RequestStatus.Pending && !r.IsDeletedByAdmin && !r.Course.IsDeleted && !r.Teacher.IsDeleted);
+            var applications = await _context.TeacherApplications.CountAsync(a => a.Status == RequestStatus.Pending);
+            var branches = await _context.BranchChangeRequests.CountAsync(r => r.Status == RequestStatus.Pending);
             var support = await _context.SupportRequests.CountAsync(r => !r.IsResolved && !r.IsDeletedByAdmin);
 
             return Ok(new { teaching, applications, branches, support, total = teaching + applications + branches + support });

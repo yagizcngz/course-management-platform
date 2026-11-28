@@ -145,7 +145,6 @@ namespace EdTechApi.Business.Services
                 .ToListAsync();
         }
 
-        public const string InProgress = "Devam Ediyor", Completed = "Tamamlandı";
 
         public async Task<Dictionary<int, CourseProgress>> GetProgressAsync(int studentId, IReadOnlyCollection<int> courseIds)
         {
@@ -214,7 +213,7 @@ namespace EdTechApi.Business.Services
             }
 
             var progress = (await GetProgressAsync(studentId, new[] { courseId }))[courseId];
-            enrollment.Status = progress.IsComplete ? Completed : InProgress;
+            enrollment.Status = progress.IsComplete ? EnrollmentStatus.Completed : EnrollmentStatus.InProgress;
             await _context.SaveChangesAsync();
             if (progress.IsComplete) await RecordCompletionAsync(studentId, courseId, progress.LastCompletedAt);
             return progress;

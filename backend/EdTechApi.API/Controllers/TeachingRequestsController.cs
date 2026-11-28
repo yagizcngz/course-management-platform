@@ -42,7 +42,7 @@ namespace EdTechApi.API.Controllers
             if (course.TeacherId == teacher.Id) return BadRequest("You are already teaching this course.");
             
             var existingRequest = await _context.TeachingRequests
-                .FirstOrDefaultAsync(r => r.CourseId == dto.CourseId && r.TeacherId == teacher.Id && r.Status == "Pending");
+                .FirstOrDefaultAsync(r => r.CourseId == dto.CourseId && r.TeacherId == teacher.Id && r.Status == RequestStatus.Pending);
                 
             if (existingRequest != null) return BadRequest("You already have a pending request for this course.");
 
@@ -57,7 +57,7 @@ namespace EdTechApi.API.Controllers
             {
                 CourseId = dto.CourseId,
                 TeacherId = teacher.Id,
-                Status = "Pending"
+                Status = RequestStatus.Pending
             };
 
             _context.TeachingRequests.Add(request);
@@ -143,22 +143,22 @@ namespace EdTechApi.API.Controllers
                 .FirstOrDefaultAsync(r => r.Id == id);
             if (request == null) return NotFound();
             
-            if (request.Status != "Pending") return BadRequest("Request is not pending.");
+            if (request.Status != RequestStatus.Pending) return BadRequest("Request is not pending.");
             // course or teacher might have been deleted in the meantime (soft-delete filter leaves navigation null)
             if (request.Course == null || request.Teacher == null)
                 return BadRequest("Kurs veya öğretmen artık mevcut değil.");
 
-            request.Status = "Accepted";
+            request.Status = RequestStatus.Accepted;
             request.Course.TeacherId = request.TeacherId;
             request.Course.Instructor = $"{request.Teacher.FirstName} {request.Teacher.LastName}".Trim();
             
             // Reject other pending requests for the same course
             var otherRequests = await _context.TeachingRequests
-                .Where(r => r.CourseId == request.CourseId && r.Id != request.Id && r.Status == "Pending")
+                .Where(r => r.CourseId == request.CourseId && r.Id != request.Id && r.Status == RequestStatus.Pending)
                 .ToListAsync();
                 
             foreach (var r in otherRequests) {
-                r.Status = "Rejected";
+                r.Status = RequestStatus.Rejected;
             }
 
             await _context.SaveChangesAsync();
@@ -179,9 +179,9 @@ namespace EdTechApi.API.Controllers
             var request = await _context.TeachingRequests.FindAsync(id);
             if (request == null) return NotFound();
             
-            if (request.Status != "Pending") return BadRequest("Request is not pending.");
+            if (request.Status != RequestStatus.Pending) return BadRequest("Request is not pending.");
 
-            request.Status = "Rejected";
+            request.Status = RequestStatus.Rejected;
             await _context.SaveChangesAsync();
             return Ok();
         }
@@ -198,7 +198,7 @@ namespace EdTechApi.API.Controllers
             if (user == null || !UserRoles.IsAdmin(user.Role)) return StatusCode(403, "Admin access required.");
 
             var resolvedRequests = await _context.TeachingRequests
-                .Where(r => r.Status != "Pending" && !r.IsDeletedByAdmin)
+                .Where(r => r.Status != RequestStatus.Pending && !r.IsDeletedByAdmin)
                 .ToListAsync();
 
             if (resolvedRequests.Any())
@@ -240,7 +240,7 @@ namespace EdTechApi.API.Controllers
                 var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.UserId == user.Id);
                 if (teacher == null || request.TeacherId != teacher.Id) return StatusCode(403, "Forbidden");
 
-                if (request.Status != "Pending") return BadRequest("Only pending requests can be deleted.");
+                if (request.Status != RequestStatus.Pending) return BadRequest("Only pending requests can be deleted.");
 
                 _context.TeachingRequests.Remove(request);
                 await _context.SaveChangesAsync();

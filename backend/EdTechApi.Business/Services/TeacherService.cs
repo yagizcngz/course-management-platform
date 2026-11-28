@@ -1,4 +1,5 @@
-﻿using EdTechApi.Business.Interfaces;
+﻿using EdTechApi.Core.Constants;
+using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.EntityFrameworkCore;
@@ -101,8 +102,8 @@ namespace EdTechApi.Business.Services
                 .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)).FirstOrDefaultAsync();
 
         public async Task<List<BranchRequestView>> GetBranchRequestsAsync(bool pendingOnly) =>
-            await View(_context.BranchChangeRequests.Where(r => !pendingOnly || r.Status == BranchRequestStatus.Pending)
-                .OrderBy(r => r.Status == BranchRequestStatus.Pending ? 0 : 1).ThenByDescending(r => r.CreatedAt)
+            await View(_context.BranchChangeRequests.Where(r => !pendingOnly || r.Status == RequestStatus.Pending)
+                .OrderBy(r => r.Status == RequestStatus.Pending ? 0 : 1).ThenByDescending(r => r.CreatedAt)
                 .Take(200)).ToListAsync();
 
         public async Task<BranchRequestView> RequestBranchChangeAsync(int teacherId, string? requested)
@@ -127,10 +128,10 @@ namespace EdTechApi.Business.Services
         public async Task<bool> CancelBranchRequestAsync(int teacherId)
         {
             var pending = await _context.BranchChangeRequests
-                .Where(r => r.TeacherId == teacherId && r.Status == BranchRequestStatus.Pending).ToListAsync();
+                .Where(r => r.TeacherId == teacherId && r.Status == RequestStatus.Pending).ToListAsync();
             foreach (var r in pending)
             {
-                r.Status = BranchRequestStatus.Cancelled;
+                r.Status = RequestStatus.Cancelled;
                 r.ReviewedAt = DateTime.UtcNow;
             }
             await _context.SaveChangesAsync();
@@ -141,7 +142,7 @@ namespace EdTechApi.Business.Services
         {
             var request = await _context.BranchChangeRequests.Include(r => r.Teacher)
                 .FirstOrDefaultAsync(r => r.Id == requestId) ?? throw new KeyNotFoundException("Talep bulunamadı.");
-            if (request.Status != BranchRequestStatus.Pending) throw new InvalidOperationException("Bu talep zaten sonuçlandırılmış.");
+            if (request.Status != RequestStatus.Pending) throw new InvalidOperationException("Bu talep zaten sonuçlandırılmış.");
             if (approve)
             {
                 // a course may have been created in the old branch after request: re-checked at approval time
@@ -149,7 +150,7 @@ namespace EdTechApi.Business.Services
                 await EnsureNoOrphanedCoursesAsync(request.Teacher, branch);
                 request.Teacher.Branch = branch;
             }
-            request.Status = approve ? BranchRequestStatus.Approved : BranchRequestStatus.Rejected;
+            request.Status = approve ? RequestStatus.Approved : RequestStatus.Rejected;
             request.ReviewedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
         }
@@ -226,13 +227,13 @@ namespace EdTechApi.Business.Services
             // sales and refunds belong to the course itself (course might have been transferred to another instructor later); earnings are this instructor's share:
             // Earning on sale, EarningReversal on refund (negative amount)
             var sales = await _context.WalletTransactions
-                .Where(t => t.CourseId != null && ids.Contains(t.CourseId.Value) && (t.Type == "Purchase" || t.Type == "Refund"))
+                .Where(t => t.CourseId != null && ids.Contains(t.CourseId.Value) && (t.Type == WalletTransactionTypes.Purchase || t.Type == WalletTransactionTypes.Refund))
                 .GroupBy(t => t.CourseId!.Value)
-                .Select(g => new { g.Key, Sales = g.Count(t => t.Type == "Purchase"), Refunds = g.Count(t => t.Type == "Refund") })
+                .Select(g => new { g.Key, Sales = g.Count(t => t.Type == WalletTransactionTypes.Purchase), Refunds = g.Count(t => t.Type == WalletTransactionTypes.Refund) })
                 .ToDictionaryAsync(x => x.Key);
             var earned = await _context.WalletTransactions
                 .Where(t => t.UserId == userId && t.CourseId != null && ids.Contains(t.CourseId.Value)
-                            && (t.Type == "Earning" || t.Type == "EarningReversal"))
+                            && (t.Type == WalletTransactionTypes.Earning || t.Type == WalletTransactionTypes.EarningReversal))
                 .GroupBy(t => t.CourseId!.Value)
                 .Select(g => new { g.Key, Sum = g.Sum(t => t.Amount) })
                 .ToDictionaryAsync(x => x.Key, x => x.Sum);

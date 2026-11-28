@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 namespace EdTechApi.Core.Entities
 {
     // Application of a user who clicks "eğitmen olarak başvur" without an invite code. Account created as student;
@@ -10,7 +11,7 @@ namespace EdTechApi.Core.Entities
         public string Branch { get; set; } = string.Empty;
         public string AboutMe { get; set; } = string.Empty;
         // Pending, Approved, Rejected
-        public string Status { get; set; } = "Pending";
+        public string Status { get; set; } = RequestStatus.Pending;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? ReviewedAt { get; set; }
     }

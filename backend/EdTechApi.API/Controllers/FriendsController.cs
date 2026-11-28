@@ -15,8 +15,6 @@ namespace EdTechApi.API.Controllers
     [Authorize]
     public class FriendsController : ControllerBase
     {
-        public new const string Accepted = "Accepted"; // hides ControllerBase.Accepted(); status names are read across controllers
-        public const string Pending = "Pending";
         private readonly AppDbContext _context;
 
         public FriendsController(AppDbContext context) => _context = context;
@@ -39,9 +37,9 @@ namespace EdTechApi.API.Controllers
                 .ToListAsync();
             return Ok(new
             {
-                friends = rows.Where(r => r.Status == Accepted),
-                incoming = rows.Where(r => r.Status == Pending && !r.outgoing),
-                outgoing = rows.Where(r => r.Status == Pending && r.outgoing)
+                friends = rows.Where(r => r.Status == RequestStatus.Accepted),
+                incoming = rows.Where(r => r.Status == RequestStatus.Pending && !r.outgoing),
+                outgoing = rows.Where(r => r.Status == RequestStatus.Pending && r.outgoing)
             });
         }
 
@@ -52,7 +50,7 @@ namespace EdTechApi.API.Controllers
             var me = await _context.CurrentUserIdAsync(User);
             if (me == null) return Unauthorized();
             var f = await Between(me.Value, userId);
-            var status = f == null ? "none" : f.Status == Accepted ? "friends" : f.RequesterId == me ? "outgoing" : "incoming";
+            var status = f == null ? "none" : f.Status == RequestStatus.Accepted ? "friends" : f.RequesterId == me ? "outgoing" : "incoming";
             return Ok(new { status, friendshipId = f?.Id, self = me == userId });
         }
 
@@ -86,12 +84,12 @@ namespace EdTechApi.API.Controllers
             var existing = await Between(me.Value, userId);
             if (existing != null)
             {
-                if (existing.Status == Pending && existing.AddresseeId == me)
+                if (existing.Status == RequestStatus.Pending && existing.AddresseeId == me)
                 {
-                    existing.Status = Accepted;
+                    existing.Status = RequestStatus.Accepted;
                     await _context.SaveChangesAsync();
                 }
-                return Ok(new { status = existing.Status == Accepted ? "friends" : "outgoing", friendshipId = existing.Id });
+                return Ok(new { status = existing.Status == RequestStatus.Accepted ? "friends" : "outgoing", friendshipId = existing.Id });
             }
 
             var f = new Friendship { RequesterId = me.Value, AddresseeId = userId };
@@ -110,7 +108,7 @@ namespace EdTechApi.API.Controllers
             if (reverse != null && reverse.Id < f.Id)
             {
                 _context.Friendships.Remove(f);
-                reverse.Status = Accepted;
+                reverse.Status = RequestStatus.Accepted;
                 await _context.SaveChangesAsync();
                 return Ok(new { status = "friends", friendshipId = reverse.Id });
             }
@@ -123,9 +121,9 @@ namespace EdTechApi.API.Controllers
         public async Task<IActionResult> Accept(int id)
         {
             var me = await _context.CurrentUserIdAsync(User);
-            var f = await _context.Friendships.FirstOrDefaultAsync(x => x.Id == id && x.AddresseeId == me && x.Status == Pending);
+            var f = await _context.Friendships.FirstOrDefaultAsync(x => x.Id == id && x.AddresseeId == me && x.Status == RequestStatus.Pending);
             if (f == null) return NotFound("İstek bulunamadı.");
-            f.Status = Accepted;
+            f.Status = RequestStatus.Accepted;
             await _context.SaveChangesAsync();
             return Ok(new { status = "friends" });
         }

@@ -88,7 +88,7 @@ namespace EdTechApi.API.Helpers
                 db.Students.Add(student);
                 db.SaveChanges();
                 student.StudentNumber = DateTime.UtcNow.ToString("yy") + student.Id.ToString().PadLeft(7, '0');
-                db.WalletTransactions.Add(new WalletTransaction { UserId = user.Id, Amount = 1000m, Type = "TopUp", Description = "Demo bakiye" });
+                db.WalletTransactions.Add(new WalletTransaction { UserId = user.Id, Amount = 1000m, Type = WalletTransactionTypes.TopUp, Description = "Demo bakiye" });
                 db.SaveChanges();
             }
 

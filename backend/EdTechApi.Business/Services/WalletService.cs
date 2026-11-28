@@ -1,4 +1,5 @@
-﻿using EdTechApi.Business.Interfaces;
+﻿using EdTechApi.Core.Constants;
+using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.EntityFrameworkCore;
@@ -42,7 +43,7 @@ namespace EdTechApi.Business.Services
                 await using var tx = await _context.Database.BeginTransactionAsync();
                 await _context.Users.Where(u => u.Id == userId)
                     .ExecuteUpdateAsync(s => s.SetProperty(u => u.Balance, u => u.Balance + amount));
-                var entry = new WalletTransaction { UserId = userId, Amount = amount, Type = "TopUp", Description = "Bakiye yükleme", Reference = reference };
+                var entry = new WalletTransaction { UserId = userId, Amount = amount, Type = WalletTransactionTypes.TopUp, Description = "Bakiye yükleme", Reference = reference };
                 _context.WalletTransactions.Add(entry);
                 try
                 {
@@ -103,7 +104,7 @@ namespace EdTechApi.Business.Services
 
             var purchase = new WalletTransaction
             {
-                UserId = buyer.Id, Amount = -course.Price, Type = "Purchase", CourseId = courseId, Description = course.Title
+                UserId = buyer.Id, Amount = -course.Price, Type = WalletTransactionTypes.Purchase, CourseId = courseId, Description = course.Title
             };
             _context.WalletTransactions.Add(purchase);
             await _context.SaveChangesAsync();
@@ -115,7 +116,7 @@ namespace EdTechApi.Business.Services
                     .ExecuteUpdateAsync(s => s.SetProperty(u => u.Balance, u => u.Balance + teacherShare));
                 _context.WalletTransactions.Add(new WalletTransaction
                 {
-                    UserId = teacherUserId.Value, Amount = teacherShare, Type = "Earning", CourseId = courseId,
+                    UserId = teacherUserId.Value, Amount = teacherShare, Type = WalletTransactionTypes.Earning, CourseId = courseId,
                     Description = course.Title, RelatedTransactionId = purchase.Id
                 });
             }
@@ -131,7 +132,7 @@ namespace EdTechApi.Business.Services
         public async Task<decimal> RefundCourseAsync(User buyer, int courseId)
         {
             var purchase = await _context.WalletTransactions
-                .Where(t => t.UserId == buyer.Id && t.CourseId == courseId && t.Type == "Purchase")
+                .Where(t => t.UserId == buyer.Id && t.CourseId == courseId && t.Type == WalletTransactionTypes.Purchase)
                 .OrderByDescending(t => t.CreatedAt)
                 .FirstOrDefaultAsync();
             if (purchase == null || !await HasActivePurchaseAsync(buyer.Id, courseId))
@@ -143,7 +144,7 @@ namespace EdTechApi.Business.Services
                 throw new ArgumentException("Bu kurs daha önce iade edildi; ikinci kez iade edilemez.");
 
             var earning = await _context.WalletTransactions
-                .FirstOrDefaultAsync(t => t.Type == "Earning" && t.RelatedTransactionId == purchase.Id);
+                .FirstOrDefaultAsync(t => t.Type == WalletTransactionTypes.Earning && t.RelatedTransactionId == purchase.Id);
             var refundAmount = -purchase.Amount;
 
             await using var tx = await _context.Database.BeginTransactionAsync();
@@ -152,7 +153,7 @@ namespace EdTechApi.Business.Services
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.Balance, u => u.Balance + refundAmount));
             _context.WalletTransactions.Add(new WalletTransaction
             {
-                UserId = buyer.Id, Amount = refundAmount, Type = "Refund", CourseId = courseId,
+                UserId = buyer.Id, Amount = refundAmount, Type = WalletTransactionTypes.Refund, CourseId = courseId,
                 Description = purchase.Description, RelatedTransactionId = purchase.Id
             });
 
@@ -163,7 +164,7 @@ namespace EdTechApi.Business.Services
                     .ExecuteUpdateAsync(s => s.SetProperty(u => u.Balance, u => u.Balance - earning.Amount));
                 _context.WalletTransactions.Add(new WalletTransaction
                 {
-                    UserId = earning.UserId, Amount = -earning.Amount, Type = "EarningReversal", CourseId = courseId,
+                    UserId = earning.UserId, Amount = -earning.Amount, Type = WalletTransactionTypes.EarningReversal, CourseId = courseId,
                     Description = purchase.Description, RelatedTransactionId = purchase.Id
                 });
             }
@@ -221,7 +222,7 @@ namespace EdTechApi.Business.Services
             var active = await GetActivePurchaseCourseIdsAsync(userId);
             var refunded = await RefundedCourseIdsQuery(userId).ToListAsync();
             var latest = await _context.WalletTransactions
-                .Where(t => t.UserId == userId && t.Type == "Purchase" && t.CourseId != null && active.Contains(t.CourseId.Value))
+                .Where(t => t.UserId == userId && t.Type == WalletTransactionTypes.Purchase && t.CourseId != null && active.Contains(t.CourseId.Value))
                 .GroupBy(t => t.CourseId!.Value)
                 .Select(g => new { CourseId = g.Key, At = g.Max(t => t.CreatedAt), Title = g.Max(t => t.Description) })
                 .ToListAsync();
@@ -231,7 +232,7 @@ namespace EdTechApi.Business.Services
         }
 
         private IQueryable<int> RefundedCourseIdsQuery(int userId) => _context.WalletTransactions
-            .Where(t => t.UserId == userId && t.Type == "Refund" && t.CourseId != null)
+            .Where(t => t.UserId == userId && t.Type == WalletTransactionTypes.Refund && t.CourseId != null)
             .Select(t => t.CourseId!.Value).Distinct();
 
         private async Task<List<int>> CompletedCourseIdsAsync(int userId)
@@ -243,9 +244,9 @@ namespace EdTechApi.Business.Services
         public async Task<List<int>> GetActivePurchaseCourseIdsAsync(int userId)
         {
             var counts = await _context.WalletTransactions
-                .Where(t => t.UserId == userId && t.CourseId != null && (t.Type == "Purchase" || t.Type == "Refund"))
+                .Where(t => t.UserId == userId && t.CourseId != null && (t.Type == WalletTransactionTypes.Purchase || t.Type == WalletTransactionTypes.Refund))
                 .GroupBy(t => t.CourseId!.Value)
-                .Select(g => new { CourseId = g.Key, Purchases = g.Count(t => t.Type == "Purchase"), Refunds = g.Count(t => t.Type == "Refund") })
+                .Select(g => new { CourseId = g.Key, Purchases = g.Count(t => t.Type == WalletTransactionTypes.Purchase), Refunds = g.Count(t => t.Type == WalletTransactionTypes.Refund) })
                 .ToListAsync();
             return counts.Where(c => c.Purchases > c.Refunds).Select(c => c.CourseId).ToList();
         }

@@ -26,7 +26,7 @@ namespace EdTechApi.API.Controllers
         {
             if (!User.IsAdmin()) return StatusCode(403, "Admin access required.");
             var list = await _context.TeacherApplications.AsNoTracking()
-                .OrderBy(a => a.Status != "Pending").ThenByDescending(a => a.CreatedAt)
+                .OrderBy(a => a.Status != RequestStatus.Pending).ThenByDescending(a => a.CreatedAt)
                 .Select(a => new
                 {
                     a.Id,
@@ -49,7 +49,7 @@ namespace EdTechApi.API.Controllers
             if (!User.IsAdmin()) return StatusCode(403, "Admin access required.");
             var app = await _context.TeacherApplications.Include(a => a.User).FirstOrDefaultAsync(a => a.Id == id);
             if (app == null) return NotFound();
-            if (app.Status != "Pending") return BadRequest("Başvuru zaten sonuçlandırılmış.");
+            if (app.Status != RequestStatus.Pending) return BadRequest("Başvuru zaten sonuçlandırılmış.");
 
             // two records required for new profile number; if error occurs in between, no partial approval remains
             await using var tx = await _context.Database.BeginTransactionAsync();
@@ -88,7 +88,7 @@ namespace EdTechApi.API.Controllers
                 s.DeletedAt ??= DateTime.UtcNow;
             }
 
-            app.Status = "Approved";
+            app.Status = RequestStatus.Approved;
             app.ReviewedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
             await tx.CommitAsync();
@@ -101,8 +101,8 @@ namespace EdTechApi.API.Controllers
             if (!User.IsAdmin()) return StatusCode(403, "Admin access required.");
             var app = await _context.TeacherApplications.FindAsync(id);
             if (app == null) return NotFound();
-            if (app.Status != "Pending") return BadRequest("Başvuru zaten sonuçlandırılmış.");
-            app.Status = "Rejected";
+            if (app.Status != RequestStatus.Pending) return BadRequest("Başvuru zaten sonuçlandırılmış.");
+            app.Status = RequestStatus.Rejected;
             app.ReviewedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
             return Ok(new { message = "Başvuru reddedildi." });

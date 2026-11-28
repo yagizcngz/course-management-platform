@@ -30,7 +30,7 @@ namespace EdTechApi.API.Controllers
             if (me == null) return Unauthorized();
 
             var friendIds = await _context.Friendships.AsNoTracking()
-                .Where(f => f.Status == FriendsController.Accepted && (f.RequesterId == me || f.AddresseeId == me))
+                .Where(f => f.Status == RequestStatus.Accepted && (f.RequesterId == me || f.AddresseeId == me))
                 .Select(f => f.RequesterId == me ? f.AddresseeId : f.RequesterId).ToListAsync();
             var partnerIds = await _context.DirectMessages.AsNoTracking()
                 .Where(m => m.SenderId == me || m.RecipientId == me)
@@ -74,7 +74,7 @@ namespace EdTechApi.API.Controllers
                 // the conversation list hides closed accounts, so their messages are not counted either
                 count = await _context.DirectMessages.CountAsync(m => m.RecipientId == me && m.ReadAt == null
                     && _context.Users.Any(u => u.Id == m.SenderId && u.Role != UserRoles.Deleted)),
-                friendRequests = await _context.Friendships.CountAsync(f => f.AddresseeId == me && f.Status == FriendsController.Pending)
+                friendRequests = await _context.Friendships.CountAsync(f => f.AddresseeId == me && f.Status == RequestStatus.Pending)
             });
         }
 
@@ -106,7 +106,7 @@ namespace EdTechApi.API.Controllers
             if (me == null) return Unauthorized();
             var body = request.Body?.Trim() ?? "";
             if (body.Length == 0 || body.Length > MaxBody) return BadRequest($"Mesaj 1-{MaxBody} karakter olmalıdır.");
-            var friends = await _context.Friendships.AnyAsync(f => f.Status == FriendsController.Accepted
+            var friends = await _context.Friendships.AnyAsync(f => f.Status == RequestStatus.Accepted
                 && ((f.RequesterId == me && f.AddresseeId == userId) || (f.RequesterId == userId && f.AddresseeId == me)));
             if (!friends) return StatusCode(403, "Yalnızca arkadaşlarınıza mesaj gönderebilirsiniz.");
 

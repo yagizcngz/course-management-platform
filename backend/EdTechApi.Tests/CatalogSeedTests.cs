@@ -102,8 +102,8 @@ namespace EdTechApi.Tests
             CatalogSeed.SeedCategories(Db);
             CatalogSeed.SeedCatalog(Db);
             // seed progress: completed and in-progress enrollments coexist
-            Assert.Contains(Db.Enrollments, e => e.Status == EnrollmentService.Completed);
-            Assert.Contains(Db.Enrollments, e => e.Status == EnrollmentService.InProgress);
+            Assert.Contains(Db.Enrollments, e => e.Status == "Tamamlandı");
+            Assert.Contains(Db.Enrollments, e => e.Status == "Devam Ediyor");
 
             var service = new EnrollmentService(Db);
             var student = new Student { FirstName = "Yeni", LastName = "Öğrenci", Email = "yeni@test", StudentNumber = "x1" };
@@ -117,7 +117,7 @@ namespace EdTechApi.Tests
             foreach (var id in lessons.Append(lessons[0])) p = await service.CompleteLessonAsync(student.Id, course.Id, id);
             Assert.Equal(100, p.Percent);
             Assert.Equal(lessons.Count, Db.LessonCompletions.Count(c => c.StudentId == student.Id));
-            Assert.Equal(EnrollmentService.Completed, Db.Enrollments.Single(e => e.StudentId == student.Id).Status);
+            Assert.Equal("Tamamlandı", Db.Enrollments.Single(e => e.StudentId == student.Id).Status);
             var mine = (await service.GetStudentEnrollmentsAsync(student.Id)).Single();
             Assert.Equal(100, mine.ProgressPercent);
             Assert.NotNull(mine.CompletedAt);
@@ -155,10 +155,10 @@ namespace EdTechApi.Tests
             var student = Db.Students.Single(s => s.User!.Username == "demo_student");
             var enrollments = Db.Enrollments.Where(e => e.StudentId == student.Id).ToList();
             Assert.InRange(enrollments.Count, 2, 5);
-            Assert.Contains(enrollments, e => e.Status == EnrollmentService.Completed);
-            Assert.Contains(enrollments, e => e.Status == EnrollmentService.InProgress);
+            Assert.Contains(enrollments, e => e.Status == "Tamamlandı");
+            Assert.Contains(enrollments, e => e.Status == "Devam Ediyor");
             // the startup sanitizer records seeded completions once, so badges and teacher graduate counts see them
-            var finished = enrollments.Where(e => e.Status == EnrollmentService.Completed).Select(e => e.CourseId).ToList();
+            var finished = enrollments.Where(e => e.Status == "Tamamlandı").Select(e => e.CourseId).ToList();
             Assert.Equal(finished.Order(), Db.CourseCompletions.Where(c => c.StudentId == student.Id).Select(c => c.CourseId).ToList().Order());
             var user = Db.Users.Single(u => u.Username == "demo_student");
             Assert.Equal(Db.WalletTransactions.Where(t => t.UserId == user.Id).ToList().Sum(t => t.Amount), user.Balance);

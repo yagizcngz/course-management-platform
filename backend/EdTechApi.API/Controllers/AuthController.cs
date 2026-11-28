@@ -160,7 +160,7 @@ namespace EdTechApi.API.Controllers
                     ? "Hesabınız oluşturuldu. Eğitmen başvurunuz yönetici onayına gönderildi; onaylanana kadar öğrenci olarak giriş yapabilirsiniz."
                     : "Kullanıcı başarıyla oluşturuldu.",
                 role = newUser.Role,
-                teacherApplication = request.ApplyAsTeacher ? "Pending" : null
+                teacherApplication = request.ApplyAsTeacher ? RequestStatus.Pending : null
             });
         }
 
