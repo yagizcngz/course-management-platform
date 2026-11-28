@@ -109,6 +109,14 @@ UPDATE Enrollments SET Status = N'Completed' WHERE Status = N'Tamamlandı';");
 
             // 7. Column lengths
             migrationBuilder.AlterColumn<string>(
+                name: "Name",
+                table: "Categories",
+                type: "nvarchar(100)",
+                maxLength: 100,
+                nullable: false,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)");
+            migrationBuilder.AlterColumn<string>(
                 name: "Username",
                 table: "Users",
                 type: "nvarchar(64)",
@@ -186,6 +194,14 @@ UPDATE Enrollments SET Status = N'Completed' WHERE Status = N'Tamamlandı';");
             migrationBuilder.DropIndex(name: "IX_WalletTransactions_CourseId", table: "WalletTransactions");
             migrationBuilder.DropIndex(name: "IX_Courses_CategoryId", table: "Courses");
 
+            migrationBuilder.AlterColumn<string>(
+                name: "Name",
+                table: "Categories",
+                type: "nvarchar(max)",
+                nullable: false,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(100)",
+                oldMaxLength: 100);
             migrationBuilder.AlterColumn<string>(
                 name: "Username",
                 table: "Users",

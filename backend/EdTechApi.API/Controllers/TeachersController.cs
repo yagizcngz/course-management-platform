@@ -124,7 +124,8 @@ namespace EdTechApi.API.Controllers
         [HttpGet("public")]
         public async Task<IActionResult> GetPublic()
         {
-            var teachers = await _context.Teachers.AsNoTracking()
+            // split: one join over branches and courses would return branches x courses rows per teacher
+            var teachers = await _context.Teachers.AsNoTracking().AsSplitQuery()
                 .OrderBy(t => t.FirstName).ThenBy(t => t.LastName)
                 .Select(t => new
                 {

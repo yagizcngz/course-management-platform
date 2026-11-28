@@ -1,4 +1,6 @@
+using EdTechApi.Business.ValidationRules;
 using EdTechApi.Core.Constants;
+using EdTechApi.Core.DTOs;
 using EdTechApi.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,6 +15,8 @@ namespace EdTechApi.Tests
         public void Text_columns_that_are_sorted_or_indexed_have_a_length()
         {
             Assert.Equal(200, MaxLength<Course>(nameof(Course.Title)));
+            Assert.Equal(100, MaxLength<Category>(nameof(Category.Name)));
+            Assert.False(new CategoryRequestValidator().Validate(new CategoryRequest { Name = new string('a', 101) }).IsValid);
             Assert.Equal(16, MaxLength<Enrollment>(nameof(Enrollment.Status)));
             Assert.Equal(64, MaxLength<User>(nameof(User.Username)));
             Assert.Equal(254, MaxLength<User>(nameof(User.Email)));

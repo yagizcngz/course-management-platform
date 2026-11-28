@@ -72,6 +72,8 @@ namespace EdTechApi.DataAccess.Context
             modelBuilder.Entity<Course>().Property(c => c.Price).HasPrecision(18, 2);
             // CourseValidator allows 200; Description (20000) and ImageUrl (data: images) stay nvarchar(max)
             modelBuilder.Entity<Course>().Property(c => c.Title).HasMaxLength(200);
+            // CategoryRequestValidator.MaxNameLength; names are sorted and compared in many queries
+            modelBuilder.Entity<Category>().Property(c => c.Name).HasMaxLength(100);
             modelBuilder.Entity<Enrollment>().Property(e => e.Status).HasMaxLength(16);
             modelBuilder.Entity<Enrollment>().Property(e => e.Grade).HasPrecision(18, 2);
 

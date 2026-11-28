@@ -120,6 +120,7 @@ const RULES: Rule[] = [
   [/Video bağlantısının süresi dolmuş/i, "videoLinkExpired"],
   [/Kategori bulunamadı/i, "categoryNotFound"],
   [/Kategori adı boş olamaz/i, "categoryNameRequired"],
+  [/Kategori adı en fazla (\d+) karakter/i, "categoryNameTooLong", (m) => ({ count: m[1] })],
   [
     /Bu kategori kullanımda: (\d+) kurs, (\d+) eğitmen/i,
     "categoryInUse",

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace EdTechApi.DataAccess.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261128170439_CategoryReferencesAndColumnLimits")]
+    [Migration("20261128171943_CategoryReferencesAndColumnLimits")]
     partial class CategoryReferencesAndColumnLimits
     {
         /// <inheritdoc />
@@ -106,7 +106,8 @@ namespace EdTechApi.DataAccess.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
