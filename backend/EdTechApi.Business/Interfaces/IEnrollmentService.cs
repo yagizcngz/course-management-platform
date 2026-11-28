@@ -18,6 +18,9 @@ namespace EdTechApi.Business.Interfaces
 
         // Marks lesson as completed; when all lessons are finished, enrollment status becomes "Tamamlandı"
         Task<CourseProgress> CompleteLessonAsync(int studentId, int courseId, int lessonId);
+        // Same, but a video lesson needs 85% watched (skipWatchCheck: the Development-only button); DomainException otherwise
+        Task<CourseProgress> CompleteWatchedLessonAsync(int studentId, int courseId, int lessonId,
+            double watchedSeconds, double durationSeconds, bool skipWatchCheck = false);
 
         // Courses completed by student (CourseCompletion): unenrolling, refund, or later added lessons do not revert this
         Task<List<int>> GetCompletedCourseIdsAsync(int studentId);

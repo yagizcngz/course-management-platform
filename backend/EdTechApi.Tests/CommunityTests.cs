@@ -365,10 +365,13 @@ namespace EdTechApi.Tests
             Db.SaveChanges();
 
             var lessons = new LessonsController(Db, new ConfigurationBuilder().Build(), null!, new EnrollmentService(Db)) { ControllerContext = As("ali") };
-            Assert.IsType<BadRequestObjectResult>(await lessons.Complete(course.Id, video.Id, null));
-            Assert.IsType<BadRequestObjectResult>(await lessons.Complete(course.Id, video.Id, new CompleteLessonRequest { WatchedSeconds = 50, DurationSeconds = 100 }));
-            Assert.IsType<OkObjectResult>(await lessons.Complete(course.Id, video.Id, new CompleteLessonRequest { WatchedSeconds = 86, DurationSeconds = 100 }));
-            Assert.IsType<OkObjectResult>(await lessons.Complete(course.Id, text.Id, null));
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(lessons.Complete(course.Id, video.Id, null)));
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(lessons.Complete(course.Id, video.Id, new CompleteLessonRequest { WatchedSeconds = 50, DurationSeconds = 100 })));
+            Assert.IsType<OkObjectResult>(await Mapped.Run(lessons.Complete(course.Id, video.Id, new CompleteLessonRequest { WatchedSeconds = 86, DurationSeconds = 100 })));
+            Assert.IsType<OkObjectResult>(await Mapped.Run(lessons.Complete(course.Id, text.Id, null)));
+            // the player's measurement fills the unknown length once and does not overwrite it later
+            await lessons.Complete(course.Id, video.Id, new CompleteLessonRequest { WatchedSeconds = 300, DurationSeconds = 300 });
+            Assert.Equal(100, NewContext().Lessons.Single(l => l.Id == video.Id).DurationSeconds);
         }
 
         [Fact]
@@ -385,8 +388,8 @@ namespace EdTechApi.Tests
             var forced = new CompleteLessonRequest { DevOverride = true };
             LessonsController In(string environment) =>
                 new(Db, new ConfigurationBuilder().Build(), new TestEnv(environment), new EnrollmentService(Db)) { ControllerContext = As("ali") };
-            Assert.IsType<BadRequestObjectResult>(await In(Environments.Production).Complete(course.Id, video.Id, forced));
-            Assert.IsType<OkObjectResult>(await In(Environments.Development).Complete(course.Id, video.Id, forced));
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(In(Environments.Production).Complete(course.Id, video.Id, forced)));
+            Assert.IsType<OkObjectResult>(await Mapped.Run(In(Environments.Development).Complete(course.Id, video.Id, forced)));
         }
 
         [Theory]

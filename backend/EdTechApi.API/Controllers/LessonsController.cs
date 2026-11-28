@@ -113,7 +113,7 @@ namespace EdTechApi.API.Controllers
                 Title = request.Title.Trim(),
                 Description = request.Description,
                 VideoUrl = request.VideoUrl,
-                DurationSeconds = ValidDuration(request.DurationSeconds),
+                DurationSeconds = LessonDuration.Valid(request.DurationSeconds),
                 Order = nextOrder
             };
             _context.Lessons.Add(lesson);
@@ -122,25 +122,15 @@ namespace EdTechApi.API.Controllers
         }
 
         // Enrolled student completed lesson (via button or at video end); returns progress
-        public const double WatchedShare = 0.85;
-
         [HttpPost("{id}/complete")]
         public async Task<IActionResult> Complete(int courseId, int id, [FromBody] CompleteLessonRequest? request)
         {
             var studentId = await EnrolledStudentIdAsync(courseId);
             if (studentId == null) return StatusCode(403, "Bu kursa kayıtlı değilsiniz.");
-            // A video lesson completes only when at least %85 of the duration is actually watched. Client measures duration (video on server
-            // is not decoded); this check stops a bypassed player and manual call, not a determined attacker.
-            var hasVideo = await _context.Lessons.Where(l => l.Id == id && l.CourseId == courseId).Select(l => l.VideoUrl != null && l.VideoUrl != "").FirstOrDefaultAsync();
-            // In development environment, the "Tamamlandı" button (DevOverride) bypasses video condition; for testing, ignored in production.
+            // In Development the "Tamamlandı" button (DevOverride) skips the watch rule for testing; ignored elsewhere.
             var devOverride = request?.DevOverride == true && _env.IsDevelopment();
-            if (hasVideo && !devOverride && (request == null || request.DurationSeconds <= 0 || request.WatchedSeconds < request.DurationSeconds * WatchedShare))
-                return BadRequest("Dersi tamamlamak için videonun en az %85'ini izleyin.");
-            // player-measured duration is written once to old video lesson with unknown duration (for catalog duration filter)
-            if (hasVideo && request != null && ValidDuration((int)request.DurationSeconds) is int measured)
-                await _context.Lessons.Where(l => l.Id == id && l.DurationSeconds == null)
-                    .ExecuteUpdateAsync(u => u.SetProperty(l => l.DurationSeconds, measured));
-            var p = await _enrollments.CompleteLessonAsync(studentId.Value, courseId, id);
+            var p = await _enrollments.CompleteWatchedLessonAsync(studentId.Value, courseId, id,
+                request?.WatchedSeconds ?? 0, request?.DurationSeconds ?? 0, devOverride);
             return Ok(new { completedLessons = p.Done, totalLessons = p.Total, progressPercent = p.Percent, completed = p.IsComplete });
         }
 
@@ -158,7 +148,7 @@ namespace EdTechApi.API.Controllers
             lesson.Description = request.Description;
             // new video invalidates old duration; if measured by form, new one is written
             if (lesson.VideoUrl != request.VideoUrl || request.DurationSeconds != null)
-                lesson.DurationSeconds = ValidDuration(request.DurationSeconds);
+                lesson.DurationSeconds = LessonDuration.Valid(request.DurationSeconds);
             if (!EdTechApi.Core.Constants.SafeUrl.IsAllowed(request.VideoUrl, VideoUrlSigner.Prefix, "/uploads/"))
                 return BadRequest(EdTechApi.Core.Constants.SafeUrl.Error);
             lesson.VideoUrl = request.VideoUrl;
@@ -180,9 +170,6 @@ namespace EdTechApi.API.Controllers
             await _context.SaveChangesAsync();
             return NoContent();
         }
-
-        // duration outside 1 second - 6 hours is a measurement error, not saved
-        private static int? ValidDuration(int? seconds) => seconds is > 0 and <= 6 * 3600 ? seconds : null;
 
         private async Task<bool> CanEditAsync(Course course)
         {

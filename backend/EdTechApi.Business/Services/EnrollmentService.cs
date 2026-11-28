@@ -168,6 +168,25 @@ namespace EdTechApi.Business.Services
             }
         }
 
+        public const double WatchedShare = 0.85;
+
+        // A video lesson completes only after at least 85% of it was watched. The player measures this (the server does not
+        // decode videos), so the check stops a skipped player or a hand-made call, not a determined attacker.
+        public async Task<CourseProgress> CompleteWatchedLessonAsync(int studentId, int courseId, int lessonId,
+            double watchedSeconds, double durationSeconds, bool skipWatchCheck = false)
+        {
+            var hasVideo = await _context.Lessons.Where(l => l.Id == lessonId && l.CourseId == courseId)
+                .Select(l => l.VideoUrl != null && l.VideoUrl != "").FirstOrDefaultAsync();
+            if (hasVideo && !skipWatchCheck && (durationSeconds <= 0 || watchedSeconds < durationSeconds * WatchedShare))
+                throw new DomainException("Dersi tamamlamak için videonun en az %85'ini izleyin.");
+            var progress = await CompleteLessonAsync(studentId, courseId, lessonId);
+            // an old video lesson with no known length takes the player's measurement once (catalogue duration filter)
+            if (hasVideo && LessonDuration.Valid((int)durationSeconds) is int measured)
+                await _context.Lessons.Where(l => l.Id == lessonId && l.DurationSeconds == null)
+                    .ExecuteUpdateAsync(u => u.SetProperty(l => l.DurationSeconds, measured));
+            return progress;
+        }
+
         public async Task<CourseProgress> CompleteLessonAsync(int studentId, int courseId, int lessonId)
         {
             var enrollment = await _context.Enrollments.FirstOrDefaultAsync(e => e.StudentId == studentId && e.CourseId == courseId)
