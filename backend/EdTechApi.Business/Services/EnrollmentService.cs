@@ -115,10 +115,24 @@ namespace EdTechApi.Business.Services
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<EnrollmentDto>> GetAllEnrollmentsAsync()
+        // C2: admins see every row; others see full rows for themselves and for the courses they teach. Every other
+        // row comes back without student id, name or number (course cards still count it), decided in SQL so the
+        // other students' names never leave the database.
+        public async Task<IEnumerable<EnrollmentDto>> GetVisibleEnrollmentsAsync(int userId, bool isAdmin)
         {
             return await _context.Enrollments
-                .Select(EnrollmentDto.FromEntity)
+                .Select(e => new { e, Visible = isAdmin || e.Student.UserId == userId || e.Course.Teacher!.UserId == userId })
+                .Select(x => new EnrollmentDto
+                {
+                    Id = x.e.Id,
+                    StudentId = x.Visible ? x.e.StudentId : 0,
+                    StudentFullName = x.Visible ? x.e.Student.FirstName + " " + x.e.Student.LastName : "",
+                    StudentNumber = x.Visible ? x.e.Student.StudentNumber : "",
+                    CourseTitle = x.e.Course.Title,
+                    CourseId = x.e.CourseId,
+                    Status = x.e.Status,
+                    EnrollmentDate = x.e.EnrollmentDate
+                })
                 .ToListAsync();
         }
 

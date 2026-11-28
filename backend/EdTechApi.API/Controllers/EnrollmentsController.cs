@@ -107,28 +107,14 @@ namespace EdTechApi.API.Controllers
         }
 
         // Everyone sees enrollments for capacity counts; name/number is shown only to admin,
-        // the course teacher, and the enrollment owner.
+        // the course teacher, and the enrollment owner (redacted in the query, see EnrollmentService).
         [Authorize]
         [HttpGet]
         public async Task<IActionResult> GetAllEnrollments()
         {
-            var enrollments = (await _enrollmentService.GetAllEnrollmentsAsync()).ToList();
-            if (EdTechApi.API.Helpers.ClaimsPrincipalExtensions.IsAdmin(User)) return Ok(enrollments);
-
-            var username = EdTechApi.API.Helpers.ClaimsPrincipalExtensions.GetUsername(User);
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null) return Unauthorized();
-            var myStudentId = await _context.Students.Where(s => s.UserId == user.Id).Select(s => (int?)s.Id).FirstOrDefaultAsync();
-            var myCourseIds = await _context.Courses.Where(c => c.Teacher != null && c.Teacher.UserId == user.Id).Select(c => c.Id).ToListAsync();
-
-            // other people's row only says "bu kursta bir kayıt": card counts work, who is where is not visible
-            foreach (var e in enrollments.Where(e => e.StudentId != myStudentId && !myCourseIds.Contains(e.CourseId)))
-            {
-                e.StudentId = 0;
-                e.StudentFullName = string.Empty;
-                e.StudentNumber = string.Empty;
-            }
-            return Ok(enrollments);
+            var userId = User.GetUserId();
+            if (userId == null) return Unauthorized();
+            return Ok(await _enrollmentService.GetVisibleEnrollmentsAsync(userId.Value, User.IsAdmin()));
         }
 
         // Soft-deleted records — for the "Silinen Kayıtlar" card on the Raporlar page
