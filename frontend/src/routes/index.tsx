@@ -11,32 +11,23 @@ import {
   type GuestStats,
   type LandingCourse,
   type LandingProps,
-  type Variant,
 } from "../components/landing/shared";
 import { getJson, usePublicCatalog } from "../components/landing/usePublicCatalog";
 import { VariantAtelier } from "../components/landing/VariantAtelier";
-import { VariantIndex } from "../components/landing/VariantIndex";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { v?: Variant } => ({
-    v: search.v === "a" || search.v === "b" ? search.v : undefined,
-  }),
   component: GuestHomepage,
 });
 
-// Atelier is the production landing page; the Index view stays reachable at `/?v=b`.
-const PAGES = { a: VariantAtelier, b: VariantIndex };
-
 function GuestHomepage() {
-  const variant: Variant = Route.useSearch().v ?? "a";
   return (
     <ReactLenis root options={{ lerp: 0.12 }}>
-      <Landing variant={variant} />
+      <Landing />
     </ReactLenis>
   );
 }
 
-function Landing({ variant }: { variant: Variant }) {
+function Landing() {
   const navigate = useNavigate();
   const lenis = useLenis();
   const { courses, coursesFailed, categories, teachers, outline, label, describe, extra } =
@@ -127,11 +118,10 @@ function Landing({ variant }: { variant: Variant }) {
     describe,
     outline,
   };
-  const Page = PAGES[variant];
 
   return (
     <PublicPage>
-      <Page {...props} />
+      <VariantAtelier {...props} />
       <GuestCourseModal course={selected} teachers={teachers} onClose={() => setSelected(null)} />
     </PublicPage>
   );

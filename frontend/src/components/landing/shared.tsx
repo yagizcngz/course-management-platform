@@ -4,8 +4,6 @@ import { Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TeacherLiteDto } from "../courseHelpers";
 
-export type Variant = "a" | "b";
-
 export interface LandingCourse {
   id: number;
   title: string;

@@ -22,7 +22,7 @@ const LIGHT = [0xd9d3c4, 0xe9e4d8, 0x5b6170, 0xb8913a];
 const BOX = 0.4;
 
 /**
- * Variant B: the catalogue as an isometric bar field. Each row is a category, each column
+ * The catalogue as an isometric bar field. Each row is a category, each column
  * a course, its height its price; empty cells are low plinths. Hover reads a course,
  * click opens it. One InstancedMesh, so the whole field is one draw call.
  */

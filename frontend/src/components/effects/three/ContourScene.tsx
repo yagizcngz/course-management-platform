@@ -96,7 +96,7 @@ const fragment = /* glsl */ `
 `;
 
 /**
- * Variant C: the catalogue as a survey sheet. Every category is a summit whose height is
+ * The catalogue as a survey sheet. Every category is a summit whose height is
  * its course count; matching summits turn gold during a search. Summit labels are DOM
  * buttons pinned to projected positions, so they stay crisp and keyboard reachable.
  */
