@@ -41,7 +41,7 @@ import {
   isTeacherRole,
 } from "@/lib/auth";
 import { formatTry, initialsOf } from "@/lib/utils";
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 interface ProfileMeDto {
   profilePictureUrl?: string;
   firstName?: string;

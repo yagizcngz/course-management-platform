@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Pin, PinOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 import { CourseProgressBar } from "@/components/CourseProgressBar";
 import { authHeaders } from "@/lib/auth";
 import {

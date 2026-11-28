@@ -8,19 +8,19 @@ import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { adminOnly } from "../hooks/useAdminGuard";
-import { fetchCategories, isTaughtBy } from "../components/courseHelpers";
+import { fetchCategories, type Course, API_BASE } from "@/lib/api";
+import { isTaughtBy } from "@/lib/courses";
 
 import { ProfileRecord } from "@/components/ProfileModal";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { API_BASE } from "@/components/courseHelpers";
 import { matchesSearch } from "@/lib/search";
 export const Route = createFileRoute("/_authenticated/ogretmenler")({
   component: adminOnly(TeachersPage),
 });
 
 interface TeacherData {
-  id?: string | number;
+  id: number;
   firstName?: string;
   lastName?: string;
   email?: string;
@@ -32,17 +32,11 @@ interface TeacherData {
   teacherNumber?: string;
 }
 
-interface CourseData {
-  id?: string | number;
-  title?: string;
-  instructor?: string;
-}
-
 function TeachersPage() {
   const { t, i18n } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
   const [dbTeachers, setDbTeachers] = useState<TeacherData[]>([]);
-  const [dbCourses, setDbCourses] = useState<CourseData[]>([]);
+  const [dbCourses, setDbCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -138,9 +132,7 @@ function TeachersPage() {
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
-      const allFilteredIds = filteredTeachers
-        .map((t) => t.id)
-        .filter((id): id is string | number => id !== undefined);
+      const allFilteredIds = filteredTeachers.map((t) => t.id).filter((id) => id !== undefined);
       setSelectedTeacherIds(allFilteredIds);
     } else {
       setSelectedTeacherIds([]);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Clock } from "lucide-react";
-import { API_BASE } from "./courseHelpers";
+import { API_BASE } from "@/lib/api";
 import { authHeaders, readError } from "@/lib/auth";
 import { formatDate, pillButton } from "@/lib/utils";
 

@@ -1,4 +1,5 @@
-import { resolveImageSrc, type TeacherLiteDto } from "../courseHelpers";
+import { type TeacherSummary } from "@/lib/api";
+import { resolveImageSrc } from "@/lib/courses";
 
 /** A teacher's photo, or their initials when there is none. */
 export function Portrait({
@@ -6,7 +7,7 @@ export function Portrait({
   name,
   className,
 }: {
-  teacher?: TeacherLiteDto;
+  teacher?: TeacherSummary;
   name: string;
   className: string;
 }) {

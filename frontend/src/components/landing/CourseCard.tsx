@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  getCourseImage,
-  getTeacherBranches,
-  type CourseData,
-  type TeacherLiteDto,
-} from "../courseHelpers";
+import type { TeacherSummary } from "@/lib/api";
+import { getCourseImage, getTeacherBranches } from "@/lib/courses";
 import { Portrait } from "./Portrait";
 import { price } from "./catalog";
 import type { LandingCourse, LandingProps } from "./shared";
@@ -13,7 +9,6 @@ import type { LandingCourse, LandingProps } from "./shared";
 /** A course as a catalogue card: cover, category, price, title, summary and teacher. */
 export function CourseCard({
   course,
-  index,
   teachers,
   label,
   description,
@@ -21,8 +16,7 @@ export function CourseCard({
   meta,
 }: {
   course: LandingCourse;
-  index: number;
-  teachers: TeacherLiteDto[];
+  teachers: TeacherSummary[];
   label: LandingProps["label"];
   description: string;
   onOpen: (course: LandingCourse) => void;
@@ -37,7 +31,7 @@ export function CourseCard({
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
         <img
-          src={getCourseImage(course as unknown as CourseData, index)}
+          src={getCourseImage(course)}
           alt=""
           loading="lazy"
           className="h-full w-full object-cover grayscale-[35%] transition-[transform,filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04] group-hover:grayscale-0"
@@ -64,7 +58,7 @@ export function CourseCard({
 }
 
 /** Finds a course's teacher by id, falling back to the instructor name for older courses. */
-function teacherOf(course: LandingCourse, teachers: TeacherLiteDto[]) {
+function teacherOf(course: LandingCourse, teachers: TeacherSummary[]) {
   return teachers.find(
     (t) => course.teacherId != null && String(t.id) === String(course.teacherId),
   );
@@ -75,7 +69,7 @@ function CardInstructor({
   teachers,
 }: {
   course: LandingCourse;
-  teachers: TeacherLiteDto[];
+  teachers: TeacherSummary[];
 }) {
   const { t } = useTranslation();
   const teacher = teacherOf(course, teachers);

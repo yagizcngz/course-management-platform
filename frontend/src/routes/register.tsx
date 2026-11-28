@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { API_BASE, fetchCategories } from "@/components/courseHelpers";
+import { API_BASE, fetchCategories } from "@/lib/api";
 import { readError } from "@/lib/auth";
 import { AuthShell, authButtonClass, authInputClass, authLabelClass } from "@/components/AuthShell";
 import { CelestialScene } from "@/components/effects/three/CelestialScene";

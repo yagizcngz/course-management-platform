@@ -4,8 +4,8 @@ import { CourseDetailModal } from "./CourseDetailModal";
 import { PublicHeader } from "./PublicHeader";
 import { PublicFooter } from "./PublicFooter";
 import { Reveal, SplitHeadline } from "./motion";
-import type { CourseData, TeacherLiteDto } from "./courseHelpers";
-import { useMyCourses } from "./useMyCourses";
+import type { PublicTeacher } from "@/lib/api";
+import { useMyCourses } from "@/hooks/useMyCourses";
 import type { LandingCourse } from "./landing/shared";
 
 /** Header, main and footer of every public page; signed-in visitors get a dashboard link. */
@@ -57,7 +57,7 @@ export function GuestCourseModal({
   onClose,
 }: {
   course: LandingCourse | null;
-  teachers: TeacherLiteDto[];
+  teachers: PublicTeacher[];
   onClose: () => void;
 }) {
   const navigate = useNavigate();
@@ -66,7 +66,7 @@ export function GuestCourseModal({
   if (!course) return null;
   return (
     <CourseDetailModal
-      course={course as unknown as CourseData}
+      course={course}
       onClose={onClose}
       enrollments={[]}
       teachers={teachers}

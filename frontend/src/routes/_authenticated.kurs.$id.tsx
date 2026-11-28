@@ -19,7 +19,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { API_BASE, refundNote, type ActivePurchase } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
+import { refundNote, type ActivePurchase } from "@/lib/courses";
 import { CourseProgressBar } from "@/components/CourseProgressBar";
 import { authHeaders, getToken, parseJwt, readError, uploadHeaders } from "@/lib/auth";
 import { TrackedVideo } from "@/components/TrackedVideo";

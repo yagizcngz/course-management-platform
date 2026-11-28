@@ -1,0 +1,119 @@
+// The API address and the shapes it answers with. Field names and nullability follow the backend DTOs
+// (EdTechApi.Core/DTOs); dates arrive as ISO strings.
+
+// VITE_API_BASE is provided in production build (e.g. https://api.ekurs.example); otherwise local API. No env in Node tests.
+// demo build: same origin, answered in the browser by src/demo/install.ts
+export const API_BASE: string =
+  import.meta.env?.VITE_DEMO === "true"
+    ? ""
+    : import.meta.env?.VITE_API_BASE || "http://localhost:5157";
+
+/** GET /api/categories (CategoryDto). */
+export interface Category {
+  id: number;
+  name: string;
+  description: string | null;
+  subCategories: string[];
+}
+
+/** GET /api/courses (CourseDto). `teacherName` is null when the course has no teacher or the teacher was deleted. */
+export interface Course {
+  id: number;
+  title: string;
+  description: string;
+  categoryId: number;
+  category: string;
+  subCategory: string | null;
+  /** Free tag under the sub-category, such as "Python". */
+  topic: string | null;
+  level: string | null;
+  /** Teaching language and comma separated subtitle languages (ISO codes, see lib/courseFilters). */
+  language: string;
+  subtitleLanguages: string | null;
+  price: number;
+  maxCapacity: number;
+  imageUrl: string | null;
+  teacherName: string | null;
+  teacherId: number | null;
+  isFeatured: boolean;
+  createdAt: string;
+  deletedAt: string | null;
+}
+
+/**
+ * GET /api/enrollments (EnrollmentDto). Rows the caller may not see come back with studentId 0 and empty
+ * name and number; progress fields are filled only on /api/enrollments/my-courses.
+ */
+export interface Enrollment {
+  id: number;
+  studentId: number;
+  studentFullName: string;
+  studentNumber: string;
+  courseTitle: string;
+  courseId: number;
+  enrollmentDate: string;
+  status: string;
+  completedLessons: number;
+  totalLessons: number;
+  progressPercent: number;
+  completedAt: string | null;
+}
+
+/** The teacher fields every teacher list carries, the public one included. */
+export interface TeacherSummary {
+  id: number;
+  firstName: string;
+  lastName: string;
+  /** Display form of the branches, comma separated ("Matematik, Yazılım"). */
+  branch: string;
+  aboutMe: string | null;
+  profilePictureUrl: string | null;
+}
+
+/** GET /api/teachers (TeacherDto). */
+export interface Teacher extends TeacherSummary {
+  teacherNumber: string;
+  email: string;
+  categoryIds: number[];
+  createdAt: string;
+  userId: number | null;
+  isDeleted: boolean;
+  deletedAt: string | null;
+}
+
+/** GET /api/teachers/public: no e-mail or account data, with the courses each teacher gives. */
+export interface PublicTeacher extends TeacherSummary {
+  courses: { id: number; title: string; category: string }[];
+}
+
+/** GET /api/students (StudentDto). */
+export interface Student {
+  id: number;
+  firstName: string;
+  lastName: string;
+  studentNumber: string;
+  email: string;
+  createdAt: string;
+  profilePictureUrl: string | null;
+  aboutMe: string | null;
+  userId: number | null;
+  isDeleted: boolean;
+  deletedAt: string | null;
+}
+
+// public endpoint: no token needed; the list is optional on every page that asks, so a failure leaves it empty
+const loadCategories = async (): Promise<Category[]> => {
+  try {
+    const res = await fetch(`${API_BASE}/api/categories`);
+    return res.ok ? ((await res.json()) as Category[]) : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Category names; [] on failure. */
+export const fetchCategories = async () => (await loadCategories()).map((c) => c.name);
+
+/** Category name -> its sub-categories, from the fixed taxonomy the API serves with each category. */
+export const fetchSubCategories = async (): Promise<Record<string, string[]>> =>
+  Object.fromEntries((await loadCategories()).map((c) => [c.name, c.subCategories]));

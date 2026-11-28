@@ -13,7 +13,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { API_BASE, resolveImageSrc } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
+import { resolveImageSrc } from "@/lib/courses";
 import { RatingSummary } from "@/components/StarRating";
 import { teacherOnly } from "@/hooks/useAdminGuard";
 import { authHeaders, readError } from "@/lib/auth";

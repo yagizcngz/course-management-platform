@@ -20,7 +20,7 @@ import {
 import { formatDate } from "@/lib/utils";
 import { prefersLessMotion } from "@/lib/motionPref";
 import { showcaseRows, type ShowcaseCourse, type ShowcaseKind } from "@/lib/showcase";
-import { useCourseStats } from "./useCourseStats";
+import { useCourseStats } from "@/hooks/useCourseStats";
 import { RatingSummary } from "./StarRating";
 
 const ICONS: Record<ShowcaseKind, LucideIcon> = {

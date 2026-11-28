@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import { authHeaders, getRoleFromToken, isAdminRole, readError } from "@/lib/auth";
-import { API_BASE, courseRelation, type EnrollmentDto } from "./courseHelpers";
+import { API_BASE, type Enrollment } from "@/lib/api";
+import { courseRelation } from "@/lib/courses";
 
 /** Fired after a join, leave, purchase or refund, so every mounted course list refetches. */
 const COURSES_CHANGED = "courses-changed";
@@ -38,7 +39,7 @@ export const leaveCourse = (courseId: unknown, t: TFunction) => enrollment(cours
  * status (see `courseRelation`); refetches whenever a course is joined, left, bought or refunded.
  */
 export function useMyCourses() {
-  const [myCourses, setMyCourses] = useState<EnrollmentDto[]>([]);
+  const [myCourses, setMyCourses] = useState<Enrollment[]>([]);
   const [ownedIds, setOwnedIds] = useState<number[]>([]);
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export function useMyCourses() {
   }, []);
 
   const relation = useCallback(
-    (courseId: unknown) => courseRelation(courseId, myCourses, ownedIds),
+    (courseId: number) => courseRelation(courseId, myCourses, ownedIds),
     [myCourses, ownedIds],
   );
   return { myCourses, relation };

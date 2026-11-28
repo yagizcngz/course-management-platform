@@ -2,28 +2,10 @@ import type { FormEvent, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { TeacherLiteDto } from "../courseHelpers";
+import type { Course, PublicTeacher } from "@/lib/api";
 
-export interface LandingCourse {
-  id: number;
-  title: string;
-  category: string;
-  /** Null when the course has no teacher or the teacher was deleted. */
-  teacherName: string | null;
-  price: number;
-  imageUrl: string;
-  description?: string;
-  teacherId?: number | null;
-  level?: string | null;
-  subCategory?: string | null;
-  topic?: string | null;
-  /** Teaching language and comma separated subtitle languages (ISO codes). */
-  language?: string | null;
-  subtitleLanguages?: string | null;
-  maxCapacity?: number;
-  createdAt?: string;
-  enrollments: unknown[];
-}
+/** A course as the public catalogue lists it (GET /api/courses). */
+export type LandingCourse = Course;
 
 export interface GuestStats {
   totalStudents: number;
@@ -44,7 +26,7 @@ export interface LandingProps {
   coursesFailed: boolean;
   categories: string[];
   /** Guest-safe teacher profiles, with the courses each one gives. */
-  teachers: TeacherLiteDto[];
+  teachers: PublicTeacher[];
   stats: GuestStats | null;
   /** The list the course section shows: search matches or the popular ones. */
   list: LandingCourse[];

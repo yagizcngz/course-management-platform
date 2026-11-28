@@ -5,7 +5,7 @@ import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, User } from "lucid
 import { motion } from "motion/react";
 import { useLater } from "@/hooks/useLater";
 
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 import { AuthShell, authButtonClass, authInputClass, authLabelClass } from "@/components/AuthShell";
 import { LedgerScene } from "@/components/effects/three/LedgerScene";
 import { getRoleFromToken, isAdminRole, isTeacherRole, readError } from "@/lib/auth";

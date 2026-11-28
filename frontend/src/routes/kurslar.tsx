@@ -7,10 +7,10 @@ import { GuestCourseModal, PageIntro, PublicPage } from "../components/PublicPag
 import { CourseShowcase } from "../components/CourseShowcase";
 import { CourseFilterPanel } from "../components/CourseFilterPanel";
 import { CatalogCrumbs, CatalogMeta } from "../components/CatalogHeading";
-import { useCatalogHeading } from "../components/useCatalogHeading";
+import { useCatalogHeading } from "@/hooks/useCatalogHeading";
 import { RatingSummary } from "../components/StarRating";
-import { useCourseStats } from "../components/useCourseStats";
-import { getCourseImage, type CourseData } from "../components/courseHelpers";
+import { useCourseStats } from "@/hooks/useCourseStats";
+import { getCourseImage } from "@/lib/courses";
 import { CourseCard } from "../components/landing/CourseCard";
 import { courseRank, price } from "../components/landing/catalog";
 import { rankBy } from "@/lib/search";
@@ -25,8 +25,8 @@ import {
   type CourseSearch,
   type FacetCourse,
 } from "@/lib/courseFilters";
-import { usePublicCatalog } from "../components/landing/usePublicCatalog";
-import { useOptimisticSearch } from "../components/useOptimisticSearch";
+import { usePublicCatalog } from "@/hooks/usePublicCatalog";
+import { useOptimisticSearch } from "@/hooks/useOptimisticSearch";
 import type { LandingCourse } from "../components/landing/shared";
 
 interface CatalogSearch extends CourseSearch {
@@ -147,7 +147,7 @@ function CoursesCatalog() {
               titleClassName="font-serif text-3xl"
               titleOf={(c) => label("courses", c.title)}
               categoryOf={(c) => label("categories", c.category)}
-              imageOf={(c, i) => getCourseImage(c as unknown as CourseData, i)}
+              imageOf={(c) => getCourseImage(c)}
               onOpen={setSelected}
             />
           </div>
@@ -264,13 +264,12 @@ function CoursesCatalog() {
 
             {results && results.length > 0 && search.view !== "index" && (
               <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
-                {results.map((course, i) => {
+                {results.map((course) => {
                   const s = stats.get(course.id);
                   return (
                     <div key={course.id}>
                       <CourseCard
                         course={course}
-                        index={i}
                         teachers={teachers}
                         label={label}
                         description={describe(course)}

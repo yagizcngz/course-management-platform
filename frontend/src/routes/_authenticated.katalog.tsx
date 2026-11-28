@@ -11,9 +11,9 @@ import { CourseDetailModal } from "../components/CourseDetailModal";
 import { CourseShowcase } from "../components/CourseShowcase";
 import { CourseFilterPanel } from "../components/CourseFilterPanel";
 import { CatalogCrumbs, CatalogMeta } from "../components/CatalogHeading";
-import { useCatalogHeading } from "../components/useCatalogHeading";
+import { useCatalogHeading } from "@/hooks/useCatalogHeading";
 import { RatingSummary } from "../components/StarRating";
-import { useCourseStats } from "../components/useCourseStats";
+import { useCourseStats } from "@/hooks/useCourseStats";
 import {
   SORTS,
   activeFilterCount,
@@ -26,6 +26,7 @@ import {
   type FacetCourse,
 } from "@/lib/courseFilters";
 import { useNavigate } from "@tanstack/react-router";
+import { fetchCategories, type Course, type Enrollment, type Teacher, API_BASE } from "@/lib/api";
 import {
   emptyExtras,
   extrasBody,
@@ -33,11 +34,7 @@ import {
   getCourseImage,
   getTeacherFullName,
   getTeachersInBranch,
-  fetchCategories,
-  type CourseData,
-  type EnrollmentDto,
-  type TeacherLiteDto,
-} from "../components/courseHelpers";
+} from "@/lib/courses";
 
 import {
   authHeaders,
@@ -47,12 +44,11 @@ import {
   isTeacherRole,
   readError,
 } from "@/lib/auth";
-import { API_BASE } from "@/components/courseHelpers";
 import { CourseTaxonomyFields } from "@/components/CourseTaxonomyFields";
 import { CourseStatusPill } from "@/components/CourseProgressBar";
 import { rankBy, searchRank } from "@/lib/search";
-import { joinCourse, leaveCourse, useMyCourses } from "@/components/useMyCourses";
-import { useOptimisticSearch } from "@/components/useOptimisticSearch";
+import { joinCourse, leaveCourse, useMyCourses } from "@/hooks/useMyCourses";
+import { useOptimisticSearch } from "@/hooks/useOptimisticSearch";
 export const Route = createFileRoute("/_authenticated/katalog")({
   component: CoursesPage,
   // scope, filters and sort live in the URL (q stays in the header's search box)
@@ -63,8 +59,8 @@ export const Route = createFileRoute("/_authenticated/katalog")({
 });
 
 /** A course with the facet fields read once from the API's mixed-case shape. */
-type Row = CourseData & FacetCourse;
-const toRow = (c: CourseData): Row => ({
+type Row = Course & FacetCourse;
+const toRow = (c: Course): Row => ({
   ...c,
   id: Number(c.id),
   category: c.category || "",
@@ -82,7 +78,7 @@ function CoursesPage() {
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false }),
   );
   const [searchTerm, setSearchTerm] = useState("");
-  const [dbCourses, setDbCourses] = useState<CourseData[]>([]);
+  const [dbCourses, setDbCourses] = useState<Course[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { byId: stats } = useCourseStats();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -106,12 +102,12 @@ function CoursesPage() {
   const [newTeacherId, setNewTeacherId] = useState("");
 
   // Course detail modal states (edit form is now inside CourseDetailModal)
-  const [selectedCourse, setSelectedCourse] = useState<CourseData | null>(null);
-  const [dbEnrollments, setDbEnrollments] = useState<EnrollmentDto[]>([]);
+  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [dbEnrollments, setDbEnrollments] = useState<Enrollment[]>([]);
   const { relation } = useMyCourses();
   // Teacher selection dropdown in course edit form and "Eğitmen Profili" (photo+bio)
   // mapping list fetched from /api/teachers.
-  const [dbTeachers, setDbTeachers] = useState<TeacherLiteDto[]>([]);
+  const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
 
   // Multi-select and edit mode states
@@ -199,7 +195,7 @@ function CoursesPage() {
 
   // When a course is updated inside the modal, both the open detail view and
   // the background card list (dbCourses) are kept up to date.
-  const handleCourseSaved = (updated: CourseData) => {
+  const handleCourseSaved = (updated: Course) => {
     setSelectedCourse(updated);
     setDbCourses((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
   };
@@ -472,7 +468,7 @@ function CoursesPage() {
             courses={rows}
             titleOf={(c) => label("courses", c.title || t("courses.unnamedCourse"))}
             categoryOf={(c) => label("categories", c.category)}
-            imageOf={(c, i) => getCourseImage(c, i)}
+            imageOf={(c) => getCourseImage(c)}
             onOpen={setSelectedCourse}
           />
         )}
@@ -565,7 +561,7 @@ function CoursesPage() {
                 const instructor = c.teacherName || t("courses.unknown");
                 const isSelected = selectedCourseIds.includes(currentId as string | number);
 
-                const imageUrl = getCourseImage(c, index);
+                const imageUrl = getCourseImage(c);
 
                 return (
                   <div

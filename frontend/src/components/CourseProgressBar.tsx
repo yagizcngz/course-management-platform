@@ -1,7 +1,7 @@
 import { CheckCircle2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
-import type { CourseRelation } from "./courseHelpers";
+import type { CourseRelation } from "@/lib/courses";
 
 const STATUS_LABEL: Record<Exclude<CourseRelation, "none">, string> = {
   completed: "myCourses.completedBadge",

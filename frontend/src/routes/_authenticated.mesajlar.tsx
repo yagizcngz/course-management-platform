@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Check, MessageSquare, Search, Send, UserMinus, UserPlus, Users, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 import {
   ProfileModal,
   UserAvatar,

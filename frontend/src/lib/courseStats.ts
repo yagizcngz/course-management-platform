@@ -1,4 +1,4 @@
-import { API_BASE } from "../components/courseHelpers.ts";
+import { API_BASE } from "./api.ts";
 import type { CourseStats } from "./showcase.ts";
 
 // one request per page load: rows, filters and stars only need minutes-old numbers

@@ -11,16 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
-import {
-  fetchCategories,
-  getCourseImage,
-  type CourseData,
-  type TeacherLiteDto,
-  type EnrollmentDto,
-} from "@/components/courseHelpers";
+import { fetchCategories, type Course, type Teacher, type Enrollment, API_BASE } from "@/lib/api";
+import { getCourseImage, emptyExtras, extrasBody, parsePrice } from "@/lib/courses";
 import { CourseDetailModal } from "@/components/CourseDetailModal";
 
-import { API_BASE, emptyExtras, extrasBody, parsePrice } from "@/components/courseHelpers";
 import { CourseTaxonomyFields } from "@/components/CourseTaxonomyFields";
 import { teacherOnly } from "@/hooks/useAdminGuard";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -30,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/verdigim-kurslar")({
 
 function TaughtCoursesPage() {
   const { t, i18n } = useTranslation();
-  const [courses, setCourses] = useState<CourseData[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [requests, setRequests] = useState<any[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -46,12 +40,12 @@ function TaughtCoursesPage() {
   const [newLevel, setNewLevel] = useState("");
   const [newExtras, setNewExtras] = useState(emptyExtras);
 
-  const [selectedCourse, setSelectedCourse] = useState<CourseData | null>(null);
-  const [dbTeachers, setDbTeachers] = useState<TeacherLiteDto[]>([]);
-  const [dbEnrollments, setDbEnrollments] = useState<EnrollmentDto[]>([]);
+  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
+  const [dbEnrollments, setDbEnrollments] = useState<Enrollment[]>([]);
 
   // the modal lists the course's students: load only that course's enrollments
-  const openCourse = async (c: CourseData) => {
+  const openCourse = async (c: Course) => {
     const res = await fetch(`${API_BASE}/api/enrollments?courseId=${c.id}`, {
       headers: authHeaders(),
     }).catch(() => null);
@@ -193,7 +187,7 @@ function TaughtCoursesPage() {
                   : t("courses.general");
                 const price = c.price || "0";
                 const instructor = c.teacherName || t("courses.unknown");
-                const imageUrl = getCourseImage(c, index);
+                const imageUrl = getCourseImage(c);
 
                 return (
                   <div

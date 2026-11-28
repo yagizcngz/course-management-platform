@@ -35,9 +35,6 @@ test("a refresh reloads the stats and hands them to subscribers", async (t) => {
 });
 
 test("useCourseStats subscribes to refreshes", () => {
-  const hook = readFileSync(
-    new URL("../src/components/useCourseStats.ts", import.meta.url),
-    "utf8",
-  );
+  const hook = readFileSync(new URL("../src/hooks/useCourseStats.ts", import.meta.url), "utf8");
   assert.match(hook, /onCourseStats\(setList\)/);
 });

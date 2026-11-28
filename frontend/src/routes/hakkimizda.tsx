@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight } from "lucide-react";
-import { API_BASE, fetchCategories } from "../components/courseHelpers";
+import { API_BASE, fetchCategories } from "@/lib/api";
 import { PublicPage } from "../components/PublicPage";
 import { CountUp, Reveal, SplitHeadline } from "../components/motion";
 import type { GuestStats } from "../components/landing/shared";

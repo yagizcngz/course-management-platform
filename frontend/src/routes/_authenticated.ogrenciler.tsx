@@ -12,7 +12,7 @@ import { adminOnly } from "../hooks/useAdminGuard";
 import { ProfileRecord } from "@/components/ProfileModal";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 import { matchesSearch } from "@/lib/search";
 export const Route = createFileRoute("/_authenticated/ogrenciler")({
   component: adminOnly(StudentsPage),

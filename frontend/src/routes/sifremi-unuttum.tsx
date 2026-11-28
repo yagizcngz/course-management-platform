@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
 import { useLater } from "@/hooks/useLater";
 
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 import { AuthShell, authButtonClass, authInputClass, authLabelClass } from "@/components/AuthShell";
 import { LedgerScene } from "@/components/effects/three/LedgerScene";
 import { readError } from "@/lib/auth";

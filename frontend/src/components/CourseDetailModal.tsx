@@ -45,6 +45,12 @@ type SyllabusLesson = { id: number; title: string; description?: string | null; 
 
 import {
   API_BASE,
+  type Course,
+  type Enrollment,
+  type PublicTeacher,
+  type Teacher,
+} from "@/lib/api";
+import {
   resolveImageSrc,
   emptyExtras,
   extrasBody,
@@ -57,19 +63,17 @@ import {
   getTeacherBranches,
   isEnrolledIn,
   teacherGone,
-  type CourseData,
   type CourseRelation,
-  type EnrollmentDto,
-  type TeacherLiteDto,
-} from "./courseHelpers";
+} from "@/lib/courses";
 
 interface CourseDetailModalProps {
-  course: CourseData;
+  course: Course;
   onClose: () => void;
-  enrollments: EnrollmentDto[];
-  teachers: TeacherLiteDto[];
+  enrollments: Enrollment[];
+  /** The admin list (/api/teachers) inside the app, the public one on guest pages. */
+  teachers: (Teacher | PublicTeacher)[];
   categories: string[];
-  onSaved: (updated: CourseData) => void;
+  onSaved: (updated: Course) => void;
   /** The viewer's standing on the course (`courseRelation`); decides buy, join, rejoin or watch. */
   relation?: CourseRelation;
   onJoin?: () => void;
@@ -152,7 +156,7 @@ export function CourseDetailModal({
 
   const description = course.description;
 
-  const imageUrl = getCourseImage(course, 0);
+  const imageUrl = getCourseImage(course);
 
   // the viewer, from the token (lib/auth): decides the teacher and admin controls
   const payload = parseJwt(getToken() ?? "") ?? {};
@@ -161,43 +165,22 @@ export function CourseDetailModal({
     payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"] ||
     payload.sub ||
     "";
-  const currentUserEmail: string =
-    payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"] ||
-    payload.email ||
-    "";
-  const currentUserName: string =
-    payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"] ||
-    payload.name ||
-    payload.unique_name ||
-    payload.username ||
-    "";
 
   const isTeacherRole = isTeacher(currentUserRole);
   const isAdminRole = isAdmin(currentUserRole);
 
-  const myTeacherProfile = teachers.find((t) => {
-    const idMatch = currentUserId && t.userId && String(t.userId) === String(currentUserId);
-    const emailMatch =
-      currentUserEmail && t.email?.toLowerCase() === currentUserEmail.toLowerCase();
-    const nameMatch =
-      currentUserName && getTeacherFullName(t).toLowerCase() === currentUserName.toLowerCase();
-    return idMatch || emailMatch || nameMatch;
-  });
-  const myTeacherId = myTeacherProfile ? myTeacherProfile.id : null;
+  // the signed-in teacher's row, by the account id in the token (only the admin list carries userId)
+  const myTeacherProfile = teachers.find(
+    (t) => "userId" in t && t.userId != null && String(t.userId) === currentUserId,
+  );
 
   const isTeacherOfThisCourse =
-    isTeacherRole &&
-    teacherId !== undefined &&
-    teacherId !== null &&
-    String(teacherId) === String(myTeacherId);
+    isTeacherRole && teacherId != null && teacherId === myTeacherProfile?.id;
 
   const canViewParticipants = isAdminRole || isTeacherOfThisCourse;
 
-  const teacherBranches =
-    myTeacherProfile && myTeacherProfile.branch
-      ? myTeacherProfile.branch?.split(",").map((b: string) => b.trim()) || []
-      : [];
-  const hasMatchingBranch = teacherBranches.includes(course.category || "");
+  const hasMatchingBranch =
+    !!myTeacherProfile && getTeacherBranches(myTeacherProfile).includes(course.category);
 
   const handleTeachRequest = async () => {
     try {
@@ -250,17 +233,14 @@ export function CourseDetailModal({
   // Instructor profile (photo + bio): exact match with TeacherId is attempted first.
   // For legacy courses without TeacherId, matching by name is still attempted for backward
   // compatibility, but is now a secondary (fallback) method.
-  const profileOf = (m: TeacherLiteDto) => ({
+  const profileOf = (m: Teacher | PublicTeacher) => ({
     photoUrl: m.profilePictureUrl || "",
     bio: m.aboutMe || "",
     branches: getTeacherBranches(m),
     // the teacher's other courses; only the public endpoint returns them
-    courses: (m.courses ?? []).filter((c) => String(c.id) !== String(courseId)),
+    courses: "courses" in m ? m.courses.filter((c) => c.id !== courseId) : [],
   });
-  const instructorMatch =
-    teacherId != null && teacherId !== ""
-      ? teachers.find((t) => String(t.id) === String(teacherId))
-      : undefined;
+  const instructorMatch = teacherId != null ? teachers.find((t) => t.id === teacherId) : undefined;
   const instructorProfile = instructorMatch ? profileOf(instructorMatch) : null;
 
   const instructorInitials = initialsOf(instructor) || "E";
@@ -275,8 +255,7 @@ export function CourseDetailModal({
     setEditPrice(String(course.price ?? ""));
     setEditCapacity(String(course.maxCapacity ?? ""));
 
-    const currentTeacherIdStr =
-      teacherId !== undefined && teacherId !== null && teacherId !== "" ? String(teacherId) : "";
+    const currentTeacherIdStr = teacherId != null ? String(teacherId) : "";
     // The branch of the course's teacher was changed elsewhere (on the Teachers page)
     // In this case, id is now invalid for this category; instead of carrying it over in the form in a "stale"
     // state, we reset the selection — otherwise <select> visually shows the
@@ -288,7 +267,7 @@ export function CourseDetailModal({
     setEditTeacherId(stillValidTeacher ? currentTeacherIdStr : "");
 
     setEditDescription(course.description || "");
-    setEditImageUrl(course.imageUrl || course.image || "");
+    setEditImageUrl(course.imageUrl || "");
     setImageMode("upload");
     setStatusMessage(null);
     setIsEditing(true);
@@ -395,7 +374,7 @@ export function CourseDetailModal({
       });
 
       if (response.ok) {
-        const updated: CourseData = {
+        const updated: Course = {
           ...course,
           title: editTitle,
           category: editCategory,
@@ -404,7 +383,7 @@ export function CourseDetailModal({
           topic: extrasBody(editExtras).Topic,
           language: editExtras.language,
           subtitleLanguages: extrasBody(editExtras).SubtitleLanguages,
-          teacherName: getTeacherFullName(selectedTeacher || {}),
+          teacherName: selectedTeacher ? getTeacherFullName(selectedTeacher) : null,
           teacherId: teacherIdToSend,
           maxCapacity: Number(editCapacity) || 0,
           price: priceToSend,
@@ -424,7 +403,7 @@ export function CourseDetailModal({
     }
   };
 
-  const editPreviewSrc = editImageUrl ? resolveImageSrc(editImageUrl) : getCourseImage(course, 0);
+  const editPreviewSrc = editImageUrl ? resolveImageSrc(editImageUrl) : getCourseImage(course);
   // Instructor dropdown only shows teachers in the same branch as the selected category.
   const teachersInCategory = getTeachersInBranch(teachers, editCategory);
 
@@ -506,16 +485,15 @@ export function CourseDetailModal({
             )}
           </div>
 
-          {(isAdminRole || (isTeacherRole && String(teacherId) === String(myTeacherId))) &&
-            !isEditing && (
-              <button
-                onClick={handleStartEdit}
-                className="flex items-center gap-1.5 text-xs font-bold bg-accent text-accent-foreground rounded-md px-3 py-1.5 hover:opacity-90 shadow-sm transition-all"
-              >
-                <Edit2 className="size-3.5" />
-                {t("courseModal.editCourse")}
-              </button>
-            )}
+          {(isAdminRole || isTeacherOfThisCourse) && !isEditing && (
+            <button
+              onClick={handleStartEdit}
+              className="flex items-center gap-1.5 text-xs font-bold bg-accent text-accent-foreground rounded-md px-3 py-1.5 hover:opacity-90 shadow-sm transition-all"
+            >
+              <Edit2 className="size-3.5" />
+              {t("courseModal.editCourse")}
+            </button>
+          )}
 
           {(isAdminRole || isTeacherOfThisCourse) && !isEditing && (
             <button

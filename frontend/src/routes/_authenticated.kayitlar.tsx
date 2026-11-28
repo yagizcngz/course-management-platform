@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { adminOnly } from "../hooks/useAdminGuard";
 
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 import { matchesSearch } from "@/lib/search";
 export const Route = createFileRoute("/_authenticated/kayitlar")({
   head: () => ({
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/kayitlar")({
 
 const API = `${API_BASE}/api`;
 
-interface EnrollmentDto {
+interface Enrollment {
   id?: number;
   studentFullName?: string;
   studentNumber?: string;
@@ -47,7 +47,7 @@ interface CourseLite {
 
 function EnrollmentsPage() {
   const { t, i18n } = useTranslation();
-  const [enrollments, setEnrollments] = useState<EnrollmentDto[]>([]);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [students, setStudents] = useState<StudentLite[]>([]);
   const [courses, setCourses] = useState<CourseLite[]>([]);
   const [isLoading, setIsLoading] = useState(true);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { fetchSubCategories, type CourseExtras } from "./courseHelpers";
+import { fetchSubCategories } from "@/lib/api";
+import { type CourseExtras } from "@/lib/courses";
 import { LANGUAGES } from "@/lib/courseFilters";
 
 const LEVELS = ["Beginner", "Intermediate", "Advanced"] as const;

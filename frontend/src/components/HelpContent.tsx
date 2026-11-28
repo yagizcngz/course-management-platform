@@ -10,7 +10,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 
 const fieldClass =
   "w-full rounded-lg border border-border bg-background p-3 text-sm outline-none transition-[border-color,box-shadow] focus:border-gold focus:ring-4 focus:ring-gold/15";

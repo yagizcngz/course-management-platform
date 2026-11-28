@@ -4,21 +4,15 @@ import { PageHeader, SectionHeader } from "../components/PageHeader";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { CourseDetailModal } from "../components/CourseDetailModal";
-import {
-  getCourseImage,
-  getCourseEnrollments,
-  fetchCategories,
-  type CourseData,
-  type TeacherLiteDto,
-} from "../components/courseHelpers";
+import { fetchCategories, type Course, type Enrollment, type Teacher, API_BASE } from "@/lib/api";
+import { getCourseImage, getCourseEnrollments } from "@/lib/courses";
 import { CourseStatusPill } from "@/components/CourseProgressBar";
 import { toast } from "sonner";
 import { formatTry } from "@/lib/utils";
 
 import { authHeaders, getRoleFromToken, isAdminRole, isTeacherRole, parseJwt } from "@/lib/auth";
-import { API_BASE } from "@/components/courseHelpers";
 import { BadgeStrip, useBadges } from "@/components/Badges";
-import { joinCourse, leaveCourse, useMyCourses } from "@/components/useMyCourses";
+import { joinCourse, leaveCourse, useMyCourses } from "@/hooks/useMyCourses";
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
@@ -29,28 +23,16 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: HomePage,
 });
 
-interface EnrollmentData {
-  id?: string | number;
-  studentId?: string | number;
-  courseId?: string | number;
-  enrollmentDate?: string;
-  date?: string;
-  studentFullName?: string;
-  studentNumber?: string;
-  courseTitle?: string;
-  status?: string;
-}
-
 function HomePage() {
   const { t, i18n } = useTranslation();
   const badges = useBadges();
-  const [dbTeachers, setDbTeachers] = useState<TeacherLiteDto[]>([]);
-  const [dbCourses, setDbCourses] = useState<CourseData[]>([]);
-  const [dbEnrollments, setDbEnrollments] = useState<EnrollmentData[]>([]);
+  const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
+  const [dbCourses, setDbCourses] = useState<Course[]>([]);
+  const [dbEnrollments, setDbEnrollments] = useState<Enrollment[]>([]);
 
   // Student Dashboard States
   const { relation } = useMyCourses();
-  const [recommendedCourses, setRecommendedCourses] = useState<CourseData[]>([]);
+  const [recommendedCourses, setRecommendedCourses] = useState<Course[]>([]);
 
   const [categories, setCategories] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -62,7 +44,7 @@ function HomePage() {
     name: t("dashboard.unknown"),
     role: t("dashboard.studentRole"),
   });
-  const [selectedCourse, setSelectedCourse] = useState<CourseData | null>(null);
+  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
 
   useEffect(() => {
     const token = localStorage.getItem("jwt_token");
@@ -117,7 +99,7 @@ function HomePage() {
 
   const isStudent = !canManage;
 
-  const handleCourseSaved = (updated: CourseData) => {
+  const handleCourseSaved = (updated: Course) => {
     setSelectedCourse(updated);
     setDbCourses((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
   };
@@ -155,7 +137,7 @@ function HomePage() {
     })
     .filter((group) => group.courses.length > 0);
 
-  const renderCourseCard = (c: CourseData, index: number) => {
+  const renderCourseCard = (c: Course, index: number) => {
     const status = isStudent ? relation(c.id) : "none";
     // enrolled or owned: the price and head count are no longer what the student needs
     const isEnrolled = status !== "none";
@@ -181,7 +163,7 @@ function HomePage() {
         className="group text-left w-full bg-card border border-border hover:border-accent transition-colors rounded-md overflow-hidden shadow-sm cursor-pointer"
       >
         <div className="w-full aspect-video relative overflow-hidden bg-muted">
-          <img src={getCourseImage(c, index)} alt={title} className="w-full h-full object-cover" />
+          <img src={getCourseImage(c)} alt={title} className="w-full h-full object-cover" />
           <CourseStatusPill status={status} />
         </div>
         <div className="p-5">
@@ -259,7 +241,7 @@ function HomePage() {
           ) : (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                {displayedPopularCourses.map((c: CourseData, index) => renderCourseCard(c, index))}
+                {displayedPopularCourses.map((c: Course, index) => renderCourseCard(c, index))}
               </div>
 
               {popularCoursesByCategory.length > 0 && (

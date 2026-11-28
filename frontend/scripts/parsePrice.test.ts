@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parsePrice } from "../src/components/courseHelpers.ts";
+import { parsePrice } from "../src/lib/courses.ts";
 
 test("a valid price passes through, 0 means free", () => {
   assert.equal(parsePrice("399.99"), 399.99);

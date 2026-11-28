@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { authHeaders, readError } from "@/lib/auth";
 import { formatDateTime } from "@/lib/utils";
 
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 export const Route = createFileRoute("/_authenticated/yardim-taleplerim")({
   component: MySupportRequestsPage,
 });

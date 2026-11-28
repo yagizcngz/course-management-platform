@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { API_BASE, fetchCategories, type TeacherLiteDto } from "../courseHelpers";
-import type { LandingCourse, OutlineLesson } from "./shared";
+import { API_BASE, fetchCategories, type PublicTeacher } from "@/lib/api";
+import type { LandingCourse, OutlineLesson } from "@/components/landing/shared";
 
 /** Fetches JSON and returns null on any failure, so one bad endpoint cannot crash the page. */
 export async function getJson<T>(url: string): Promise<T | null> {
@@ -23,7 +23,7 @@ export function usePublicCatalog() {
   // an unreachable API must not read as an empty catalogue
   const [coursesFailed, setCoursesFailed] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
-  const [teachers, setTeachers] = useState<TeacherLiteDto[]>([]);
+  const [teachers, setTeachers] = useState<PublicTeacher[]>([]);
   // an empty list after a failed or empty fetch must read "no instructors", not "loading" forever
   const [teachersLoaded, setTeachersLoaded] = useState(false);
   const [teachersFailed, setTeachersFailed] = useState(false);
@@ -35,7 +35,7 @@ export function usePublicCatalog() {
       setCoursesFailed(!Array.isArray(data));
     });
     fetchCategories().then(setCategories);
-    getJson<TeacherLiteDto[]>(`${API_BASE}/api/teachers/public`).then((data) => {
+    getJson<PublicTeacher[]>(`${API_BASE}/api/teachers/public`).then((data) => {
       setTeachers(Array.isArray(data) ? data : []);
       setTeachersFailed(!Array.isArray(data));
       setTeachersLoaded(true);

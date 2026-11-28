@@ -6,7 +6,7 @@ import { CheckCircle2, Edit2, UploadCloud } from "lucide-react";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
-import { fetchCategories, type CourseData, type TeacherLiteDto } from "../components/courseHelpers";
+import { fetchCategories, type Course, type Teacher, API_BASE } from "@/lib/api";
 import { toast } from "sonner";
 
 import {
@@ -17,7 +17,6 @@ import {
   readError,
   uploadHeaders,
 } from "@/lib/auth";
-import { API_BASE } from "@/components/courseHelpers";
 import { BadgeShowcase, useBadges } from "@/components/Badges";
 export const Route = createFileRoute("/_authenticated/profil")({
   head: () => ({
@@ -29,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/profil")({
   component: ProfilePage,
 });
 
-interface EnrollmentDto {
+interface Enrollment {
   id?: number;
   studentFullName?: string;
   studentNumber?: string;
@@ -58,7 +57,7 @@ function ProfilePage() {
   const [isPublic, setIsPublic] = useState(true);
   // pinned badge ids; only these are featured on the profile card
   const [pinned, setPinned] = useState<string[]>([]);
-  const [enrollments, setEnrollments] = useState<EnrollmentDto[]>([]);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [photoFileName, setPhotoFileName] = useState("");
@@ -156,7 +155,7 @@ function ProfilePage() {
     // (react-i18next hands out a new t and i18n wrapper on every switch)
   }, []);
 
-  const [taughtCourses, setTaughtCourses] = useState<CourseData[]>([]);
+  const [taughtCourses, setTaughtCourses] = useState<Course[]>([]);
 
   useEffect(() => {
     const token = localStorage.getItem("jwt_token");
@@ -182,10 +181,10 @@ function ProfilePage() {
           const email =
             payload?.["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"] ||
             payload?.email;
-          const me = teachers.find((t: TeacherLiteDto) => email && t.email === email);
+          const me = teachers.find((t: Teacher) => email && t.email === email);
           const myTeacherId = me ? me.id : null;
 
-          const myTaughtCourses = allCourses.filter((c: CourseData) => {
+          const myTaughtCourses = allCourses.filter((c: Course) => {
             return myTeacherId && c.teacherId === myTeacherId;
           });
           setTaughtCourses(myTaughtCourses);
@@ -299,7 +298,7 @@ function ProfilePage() {
 
   const displayedCourses = useMemo(() => {
     const taughtCourseTitles = isTeacherRole
-      ? taughtCourses.map((c: CourseData) => (c.title || "").toLowerCase())
+      ? taughtCourses.map((c: Course) => (c.title || "").toLowerCase())
       : [];
 
     const myCourseTitles = enrollments.map((enrollment) => enrollment.courseTitle || "");
@@ -402,7 +401,7 @@ function ProfilePage() {
                   </h3>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {taughtCourses.length > 0 ? (
-                      taughtCourses.map((course: CourseData) => (
+                      taughtCourses.map((course: Course) => (
                         <span
                           key={course.id || course.title}
                           className="rounded-full border border-primary text-primary bg-primary/5 px-3 py-1 text-xs font-bold"

@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ReactLenis, useLenis } from "lenis/react";
 import "lenis/dist/lenis.css";
-import { API_BASE } from "../components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 import { GuestCourseModal, PublicPage } from "../components/PublicPage";
 import { courseRank } from "../components/landing/catalog";
 import { rankBy } from "@/lib/search";
@@ -12,7 +12,7 @@ import {
   type LandingCourse,
   type LandingProps,
 } from "../components/landing/shared";
-import { getJson, usePublicCatalog } from "../components/landing/usePublicCatalog";
+import { getJson, usePublicCatalog } from "@/hooks/usePublicCatalog";
 import { VariantAtelier } from "../components/landing/VariantAtelier";
 
 export const Route = createFileRoute("/")({

@@ -9,13 +9,10 @@ import { Stagger, StaggerItem } from "../components/motion";
 import { Portrait } from "../components/landing/Portrait";
 import { price } from "../components/landing/catalog";
 import { matchesSearch } from "@/lib/search";
-import { usePublicCatalog } from "../components/landing/usePublicCatalog";
+import { usePublicCatalog } from "@/hooks/usePublicCatalog";
 import type { LandingCourse, LandingProps } from "../components/landing/shared";
-import {
-  getTeacherBranches,
-  getTeacherFullName,
-  type TeacherLiteDto,
-} from "../components/courseHelpers";
+import { type PublicTeacher } from "@/lib/api";
+import { getTeacherBranches, getTeacherFullName } from "@/lib/courses";
 
 interface FacultySearch {
   q?: string;
@@ -193,7 +190,7 @@ function FacultyCard({
   onOpen,
   onProfile,
 }: {
-  teacher: TeacherLiteDto;
+  teacher: PublicTeacher;
   courses: LandingCourse[];
   label: LandingProps["label"];
   onOpen: (course: LandingCourse) => void;

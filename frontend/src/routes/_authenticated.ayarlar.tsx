@@ -22,7 +22,8 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Switch } from "@/components/ui/switch";
 import { chip, pillButton } from "@/lib/utils";
 import { authHeaders, clearSession, getRoleFromToken, isAdminRole, readError } from "@/lib/auth";
-import { API_BASE, refundNote, type ActivePurchase } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
+import { refundNote, type ActivePurchase } from "@/lib/courses";
 import { formatDate, formatTry } from "@/lib/utils";
 import { getReduceMotion, setReduceMotion } from "@/lib/motionPref";
 import {

@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/PageHeader";
 
 import { authHeaders, isAdminRole, parseJwt, readError } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 interface AnnouncementData {
   id: number;
   title: string;

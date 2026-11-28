@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { AppSidebar } from "../components/AppSidebar";
 
 import { authHeaders, clearSession, isTokenExpired } from "@/lib/auth";
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });

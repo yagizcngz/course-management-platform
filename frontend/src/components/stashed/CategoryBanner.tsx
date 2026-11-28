@@ -25,7 +25,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { CourseData } from "../courseHelpers";
+import type { Course } from "@/lib/api";
 import { ContourScene, type Peak } from "../effects/three/ContourScene";
 import { FieldScene, type FieldRow } from "../effects/three/FieldScene";
 import { BookScene, useBookStrings, type BookPage } from "../effects/three/BookScene";
@@ -44,8 +44,8 @@ const KIND: Record<string, Kind> = {
   "Ekonomi & Finans": "field",
 };
 
-const idOf = (c: CourseData) => Number(c.id);
-const priceOf = (c: CourseData) => Number(c.price ?? 0);
+const idOf = (c: Course) => Number(c.id);
+const priceOf = (c: Course) => Number(c.price ?? 0);
 
 /**
  * The header of a filtered course list: a scene that draws that category's courses
@@ -58,8 +58,8 @@ export function CategoryBanner({
   onOpen,
 }: {
   category: string;
-  courses: CourseData[];
-  onOpen: (course: CourseData) => void;
+  courses: Course[];
+  onOpen: (course: Course) => void;
 }) {
   const { t, i18n } = useTranslation();
   const kind = KIND[category] ?? "book";
@@ -67,7 +67,7 @@ export function CategoryBanner({
     ? t(`dynamic.categories.${category}`)
     : category;
   const courseTitle = useCallback(
-    (c: CourseData) => {
+    (c: Course) => {
       const raw = c.title || "";
       return i18n.exists(`dynamic.courses.${raw}`) ? t(`dynamic.courses.${raw}`) : raw;
     },
@@ -149,8 +149,8 @@ function MapScene({
   title,
   onOpen,
 }: {
-  courses: CourseData[];
-  title: (c: CourseData) => string;
+  courses: Course[];
+  title: (c: Course) => string;
   onOpen: (id: number) => void;
 }) {
   const readout = useRef<HTMLSpanElement>(null);
@@ -194,8 +194,8 @@ function Field({
   onOpen,
 }: {
   name: string;
-  courses: CourseData[];
-  title: (c: CourseData) => string;
+  courses: Course[];
+  title: (c: Course) => string;
   onOpen: (id: number) => void;
 }) {
   // one category, so its courses are folded into rows of four
@@ -225,9 +225,9 @@ function Book({
   onOpen,
 }: {
   category: string;
-  courses: CourseData[];
-  title: (c: CourseData) => string;
-  onOpen: (c: CourseData) => void;
+  courses: Course[];
+  title: (c: Course) => string;
+  onOpen: (c: Course) => void;
 }) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);

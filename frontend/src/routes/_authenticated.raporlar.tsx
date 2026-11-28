@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { adminOnly } from "../hooks/useAdminGuard";
 
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 import { authHeaders } from "@/lib/auth";
 import { toast } from "sonner";
 import { formatTry, formatDate } from "@/lib/utils";

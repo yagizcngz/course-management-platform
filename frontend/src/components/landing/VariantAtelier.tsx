@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "motion/react";
 import { BookScene, useBookStrings, type BookPage } from "../effects/three/BookScene";
 import { CountUp, Reveal, SplitHeadline, Stagger, StaggerItem } from "../motion";
-import { getTeacherBranches, getTeacherFullName, resolveImageSrc } from "../courseHelpers";
+import { getTeacherBranches, getTeacherFullName, resolveImageSrc } from "@/lib/courses";
 import { getToken } from "../../lib/auth";
 import { HeroSearch, ListHeader, ListState, type LandingCourse, type LandingProps } from "./shared";
 import { accent, groupByCategory, price } from "./catalog";
@@ -319,11 +319,10 @@ function AtelierCourses(p: LandingProps) {
           key={p.listMode + p.list.length}
           className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {p.list.map((course, i) => (
+          {p.list.map((course) => (
             <StaggerItem key={course.id}>
               <CourseCard
                 course={course}
-                index={i}
                 teachers={p.teachers}
                 label={p.label}
                 description={p.describe(course)}

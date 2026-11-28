@@ -3,20 +3,18 @@ import { useTranslation } from "react-i18next";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { CourseDetailModal } from "@/components/CourseDetailModal";
-import {
-  getCourseImage,
-  type EnrollmentDto,
-  type CourseData,
-  type TeacherLiteDto,
-} from "@/components/courseHelpers";
+import { type Enrollment, type Course, type Teacher, API_BASE } from "@/lib/api";
+import { getCourseImage, courseRelation, courseStatus } from "@/lib/courses";
 import { toast } from "sonner";
 import { CourseProgressBar, CourseStatusPill } from "@/components/CourseProgressBar";
 import { formatDate } from "@/lib/utils";
 import { authHeaders } from "@/lib/auth";
 
-import { API_BASE, courseRelation, courseStatus } from "@/components/courseHelpers";
-import { leaveCourse } from "@/components/useMyCourses";
+import { leaveCourse } from "@/hooks/useMyCourses";
 import { BadgeStrip, useBadges } from "@/components/Badges";
+/** A my-courses row with its course. */
+type MyCourse = Enrollment & { course: Course };
+
 export const Route = createFileRoute("/_authenticated/kurslarim")({
   component: MyCoursesPage,
 });
@@ -24,14 +22,14 @@ export const Route = createFileRoute("/_authenticated/kurslarim")({
 function MyCoursesPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const [courses, setCourses] = useState<EnrollmentDto[]>([]);
+  const [courses, setCourses] = useState<MyCourse[]>([]);
   const [loading, setLoading] = useState(true);
   const badges = useBadges();
 
-  const [selectedCourse, setSelectedCourse] = useState<CourseData | null>(null);
-  const [dbTeachers, setDbTeachers] = useState<TeacherLiteDto[]>([]);
+  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [dbEnrollments, setDbEnrollments] = useState<EnrollmentDto[]>([]);
+  const [dbEnrollments, setDbEnrollments] = useState<Enrollment[]>([]);
 
   const fetchMyCourses = async () => {
     try {
@@ -66,19 +64,10 @@ function MyCoursesPage() {
         const enrollments = await enrollRes.json();
         const allCourses = await coursesRes.json();
 
-        const merged = enrollments.map((env: EnrollmentDto) => {
-          const courseDetail = allCourses.find((c: CourseData) => {
-            const cId = c.id;
-            const envCId = env.courseId ?? env.course?.id;
-            return cId !== undefined && envCId !== undefined && String(cId) === String(envCId);
-          });
-          return {
-            ...env,
-            course: courseDetail || {
-              id: env.courseId,
-              title: env.courseTitle,
-            },
-          };
+        const merged = (enrollments as Enrollment[]).flatMap((env) => {
+          const course = (allCourses as Course[]).find((c) => c.id === env.courseId);
+          // a course deleted since the enrollment was made has no card to show
+          return course ? [{ ...env, course }] : [];
         });
         setCourses(merged);
       }
@@ -101,8 +90,8 @@ function MyCoursesPage() {
   const completed = courses.filter((e) => courseStatus(e.progressPercent) === "completed");
   const ongoing = courses.filter((e) => courseStatus(e.progressPercent) !== "completed");
 
-  const renderCard = (enrollment: EnrollmentDto, index: number) => {
-    const c = (enrollment.course || enrollment) as CourseData;
+  const renderCard = (enrollment: MyCourse, index: number) => {
+    const c = enrollment.course;
     const title = c.title || t("courses.unnamedCourse");
     const categoryRaw = c.category || "";
     const category = categoryRaw
@@ -123,7 +112,7 @@ function MyCoursesPage() {
         className="group min-w-0 text-left bg-card border border-border hover:border-gold/60 transition-colors rounded-xl overflow-hidden shadow-sm flex flex-col"
       >
         <div className="w-full aspect-video relative overflow-hidden bg-muted">
-          <img src={getCourseImage(c, index)} alt="" className="w-full h-full object-cover" />
+          <img src={getCourseImage(c)} alt="" className="w-full h-full object-cover" />
           <CourseStatusPill status={status} />
         </div>
         <div className="p-4 flex-1 flex flex-col gap-1 min-w-0">

@@ -7,7 +7,7 @@ import { ArrowLeft, Heart, Lock, MessageSquare, Plus, Trash2 } from "lucide-reac
 import { TOPICS, fullName, roleLabel } from "@/lib/community";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PageIntro, PublicPage } from "@/components/PublicPage";
-import { API_BASE } from "@/components/courseHelpers";
+import { API_BASE } from "@/lib/api";
 import {
   ProfileModal,
   UserAvatar,

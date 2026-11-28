@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { API_BASE } from "./courseHelpers";
+import { API_BASE } from "@/lib/api";
 import { authHeaders, readError } from "@/lib/auth";
 import { RatingSummary, StarInput } from "./StarRating";
-import { refreshCourseStats } from "./useCourseStats";
+import { refreshCourseStats } from "@/hooks/useCourseStats";
 
 interface Summary {
   average: number;

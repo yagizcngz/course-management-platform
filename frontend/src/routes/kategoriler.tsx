@@ -7,9 +7,9 @@ import { GuestCourseModal, PageIntro, PublicPage } from "../components/PublicPag
 import { Reveal } from "../components/motion";
 import { CategoryMotif } from "../components/landing/CategoryMotif";
 import { groupByCategory, price } from "../components/landing/catalog";
-import { usePublicCatalog } from "../components/landing/usePublicCatalog";
+import { usePublicCatalog } from "@/hooks/usePublicCatalog";
 import type { LandingCourse } from "../components/landing/shared";
-import { getTeacherBranches } from "../components/courseHelpers";
+import { getTeacherBranches } from "@/lib/courses";
 
 export const Route = createFileRoute("/kategoriler")({
   head: () => ({
