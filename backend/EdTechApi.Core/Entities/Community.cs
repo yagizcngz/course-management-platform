@@ -1,7 +1,7 @@
 namespace EdTechApi.Core.Entities
 {
-    // Herkese açık forum: konu kanalı (ForumTopics) altında başlıklar, başlık altında mesajlar.
-    // Yazar silinip kalıcı temizlendiğinde AuthorId null olur; mesaj "silinmiş hesap" olarak kalır.
+    // Public forum: topics under topic channel (ForumTopics), messages under topic.
+    // When author is deleted and purged, AuthorId becomes null; message remains as "silinmiş hesap".
     public class ForumThread
     {
         public int Id { get; set; }
@@ -32,7 +32,7 @@ namespace EdTechApi.Core.Entities
         public int UserId { get; set; }
     }
 
-    // Arkadaşlık isteği: Pending iken alıcı kabul eder (Accepted) ya da reddeder (satır silinir)
+    // Friend request: while Pending, recipient accepts (Accepted) or rejects (row is deleted)
     public class Friendship
     {
         public int Id { get; set; }

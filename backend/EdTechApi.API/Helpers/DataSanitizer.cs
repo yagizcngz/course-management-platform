@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.API.Helpers
 {
-    // Her açılışta (seed'den sonra) eski veya yarım kalmış kayıtları kodun beklediği şekle getirir. Yalnızca EF sorguları
-    // kullanır (testlerde SQLite). Değiştirdiği satır sayısını döner.
+    // On startup (after seed), brings legacy or incomplete records into expected format. Only uses EF queries
+    // (SQLite in tests). Returns number of modified rows.
     public static class DataSanitizer
     {
         public static int Run(AppDbContext db)
@@ -13,7 +13,7 @@ namespace EdTechApi.API.Helpers
             var changed = 0;
             var year = DateTime.UtcNow.ToString("yy");
 
-            // numarası boş eski profiller, kayıt akışıyla aynı biçimde numaralanır (numara benzersiz: tek tek yazılır)
+            // legacy profiles with empty numbers are numbered like registration flow (number is unique: written one by one)
             void Number()
             {
                 foreach (var s in db.Students.IgnoreQueryFilters().Where(s => s.StudentNumber == "").ToList())
@@ -23,7 +23,7 @@ namespace EdTechApi.API.Helpers
             }
             Number();
 
-            // öğrenci hesabı (User) katılım profili olmadan kurs alamaz ve katılamaz; profili eksik olanlara açılır
+            // student account (User) cannot buy or join courses without an enrollment profile; created for those missing one
             foreach (var u in db.Users.Where(u => u.Role == "User"
                          && !db.Students.IgnoreQueryFilters().Any(s => s.UserId == u.Id)).ToList())
             {
@@ -32,7 +32,7 @@ namespace EdTechApi.API.Helpers
                 changed++;
                 Number();
             }
-            // eğitmen hesabı eğitmen profili olmadan kurs açamaz
+            // teacher account cannot create courses without a teacher profile
             var branch = db.Categories.Select(c => c.Name).FirstOrDefault() ?? "Genel";
             foreach (var u in db.Users.Where(u => u.Role == "Teacher"
                          && !db.Teachers.IgnoreQueryFilters().Any(t => t.UserId == u.Id)).ToList())
@@ -47,8 +47,8 @@ namespace EdTechApi.API.Helpers
             return changed;
         }
 
-        // Bitirme kaydı (CourseCompletion) tablosundan önce bitirilmiş veya seed'in doğrudan yazdığı ders tamamlamalarından
-        // türeyen bitişleri kalıcılaştırır: rozetler ve eğitmenin mezun sayısı bu tablodan okunur.
+        // Persists completions completed before CourseCompletion table or derived from lesson completions
+        // written directly by seed: badges and teacher's graduate count are read from this table.
         public static int RecordCourseCompletions(AppDbContext db)
         {
             var totals = db.Lessons.GroupBy(l => l.CourseId).Select(g => new { g.Key, Count = g.Count() })

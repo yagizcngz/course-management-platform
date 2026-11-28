@@ -97,8 +97,8 @@ export function CourseDetailModal({
   const [editExtras, setEditExtras] = useState(emptyExtras);
   const [editPrice, setEditPrice] = useState("");
   const [editCapacity, setEditCapacity] = useState("");
-  // editTeacherId: teachers listesinden seçilen öğretmenin id'si (string olarak, select
-  // elemanının value'su için). Boş string = "henüz öğretmen seçilmedi".
+  // editTeacherId: ID of teacher selected from teachers list (as a string, for the select
+  // element's value). Empty string = "henüz öğretmen seçilmedi".
   const [editTeacherId, setEditTeacherId] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editImageUrl, setEditImageUrl] = useState("");
@@ -248,9 +248,9 @@ export function CourseDetailModal({
 
   const courseEnrollments = getCourseEnrollments(course, enrollments);
 
-  // Eğitmen profili (fotoğraf + bio): önce TeacherId ile kesin eşleşme deneniyor.
-  // TeacherId'si olmayan eski kurslar için isimle eşleştirme geriye dönük uyumluluk
-  // amacıyla hâlâ deneniyor, ama artık ikincil (fallback) yöntem.
+  // Instructor profile (photo + bio): exact match with TeacherId is attempted first.
+  // For legacy courses without TeacherId, matching by name is still attempted for backward
+  // compatibility, but is now a secondary (fallback) method.
   const profileOf = (m: TeacherLiteDto) => ({
     photoUrl: m.profilePictureUrl || "",
     bio: m.aboutMe || "",
@@ -287,11 +287,11 @@ export function CourseDetailModal({
 
     const currentTeacherIdStr =
       teacherId !== undefined && teacherId !== null && teacherId !== "" ? String(teacherId) : "";
-    // Kursa kayıtlı öğretmenin branşı, başka bir yerden (Öğretmenler sayfasından) değiştirilmiş
-    // olabilir. Bu durumda id artık bu kategori için geçersizdir; formda "stale" (eskimiş)
-    // haliyle taşımak yerine seçimi sıfırlıyoruz — aksi halde <select> görsel olarak listedeki
-    // tek/başka bir öğretmeni gösterirken, state hâlâ eski (artık geçersiz) öğretmeni tutar ve
-    // kullanıcı hiç dokunmadan Kaydet'e basarsa yanlış öğretmen gönderilir.
+    // The branch of the course's teacher was changed elsewhere (on the Teachers page)
+    // In this case, id is now invalid for this category; instead of carrying it over in the form in a "stale"
+    // state, we reset the selection — otherwise <select> visually shows the
+    // only/another teacher in the list while state still holds old (now invalid) teacher, and
+    // if user clicks Kaydet without touching anything, wrong teacher is submitted.
     const stillValidTeacher = getTeachersInBranch(teachers, currentCategory).some(
       (t) => String(t.id) === currentTeacherIdStr,
     );
@@ -340,7 +340,7 @@ export function CourseDetailModal({
       showStatusToast("error", t("courseModal.errors.serverError"));
     } finally {
       setIsUploadingImage(false);
-      // Aynı dosyayı tekrar seçebilmek için input'u sıfırla
+      // Reset input to allow selecting the same file again
       e.target.value = "";
     }
   };
@@ -384,8 +384,8 @@ export function CourseDetailModal({
     setStatusMessage(null);
     try {
       // Instructor metnini backend zaten senkronize edecek
-      // (CourseService.SyncInstructorFromTeacherAsync), ama burada da doğru değeri
-      // gönderiyoruz ki UI, sunucu yanıtı dönene kadar da tutarlı görünsün.
+      // (CourseService.SyncInstructorFromTeacherAsync), but we also send the correct value here
+      // so the UI looks consistent until the server responds.
       const selectedTeacher = teachers.find((t) => String(t.id) === editTeacherId);
       const instructorToSend = getTeacherFullName(selectedTeacher || {});
       const teacherIdToSend = Number(editTeacherId);
@@ -439,12 +439,12 @@ export function CourseDetailModal({
   };
 
   const editPreviewSrc = editImageUrl ? resolveImageSrc(editImageUrl) : getCourseImage(course, 0);
-  // Eğitmen dropdown'ı sadece seçili kategoriyle aynı branştaki öğretmenleri gösterir.
+  // Instructor dropdown only shows teachers in the same branch as the selected category.
   const teachersInCategory = getTeachersInBranch(teachers, editCategory);
 
   const handleCategoryChange = (newCategory: string) => {
     setEditCategory(newCategory);
-    // Yeni kategoride mevcut seçili öğretmen artık uygun değilse seçimi sıfırla.
+    // Reset selection if currently selected teacher is no longer eligible in the new category.
     const stillValid = getTeachersInBranch(teachers, newCategory).some(
       (t) => String(t.id) === editTeacherId,
     );
@@ -600,7 +600,7 @@ export function CourseDetailModal({
               </div>
             ) : (
               <div className="flex items-center gap-3">
-                {/* Ücretli kurslar kurs sayfasında satın alınır; sahip olunan kursa ücretsiz dönülür */}
+                {/* Paid courses are purchased on course page; owned courses are returned to for free */}
                 {purchaseBlocked ? (
                   <p className="text-xs text-muted-foreground max-w-xs">
                     {t("backendErrors.teacherGonePurchase")}
@@ -741,7 +741,7 @@ export function CourseDetailModal({
                   <option value="" disabled>
                     {t("courses.selectCategory")}
                   </option>
-                  {/* Eğer kursun mevcut kategorisi silinmişse ve hala ondaysa, onu da göster */}
+                  {/* If the course's current category is deleted and it is still assigned to it, show it as well */}
                   {editCategory && !categories.includes(editCategory) && (
                     <option value={editCategory}>{editCategory}</option>
                   )}

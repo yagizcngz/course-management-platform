@@ -8,7 +8,7 @@ namespace EdTechApi.Business.Interfaces
     {
         Task<IEnumerable<AnnouncementDto>> GetActiveAnnouncementsAsync();
         Task<AnnouncementDto> AddAnnouncementAsync(string title, string content);
-        // Duyuruyu yayından kaldırır (satır silinmez); bulunamazsa false
+        // Unpublishes announcement (row is not deleted); false if not found
         Task<bool> RemoveAnnouncementAsync(int id);
     }
 }

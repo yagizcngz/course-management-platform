@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.API.Controllers
 {
-    // Kayıt sırasında davet kodu olmadan yapılan eğitmen başvuruları; yalnızca yönetici görür ve karara bağlar.
+    // Instructor applications made without invite code during registration; only admin sees and decides.
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
@@ -50,13 +50,13 @@ namespace EdTechApi.API.Controllers
             if (app == null) return NotFound();
             if (app.Status != "Pending") return BadRequest("Başvuru zaten sonuçlandırılmış.");
 
-            // yeni profil numarası için iki kayıt gerekir; arada hata olursa yarım onay kalmaz
+            // two records required for new profile number; if error occurs in between, no partial approval remains
             await using var tx = await _context.Database.BeginTransactionAsync();
             var user = app.User;
             if (user.Role == "User") user.Role = "Teacher";
             if (string.IsNullOrWhiteSpace(user.AboutMe)) user.AboutMe = app.AboutMe;
 
-            // daha önce silinmiş bir öğretmen profili varsa geri yüklenir, yoksa başvurudaki bilgilerle açılır
+            // if there is a previously deleted teacher profile it is restored, otherwise created with application info
             var teacher = await _context.Teachers.IgnoreQueryFilters().FirstOrDefaultAsync(t => t.UserId == user.Id);
             if (teacher == null)
             {
@@ -78,8 +78,8 @@ namespace EdTechApi.API.Controllers
                 if (string.IsNullOrWhiteSpace(teacher.AboutMe)) teacher.AboutMe = app.AboutMe;
             }
 
-            // a hesap tek rollü: başvuru sırasında açılan öğrenci profili emekliye ayrılır ve hesaptan ayrılır,
-            // yoksa hesabı silmek (öğretmen silme User'ı da kaldırır) Students -> Users FK'sına takılır
+            // account is single-role: student profile created during application is retired and detached from account,
+            // otherwise deleting account (deleting teacher also removes User) hits Students -> Users FK
             foreach (var s in await _context.Students.IgnoreQueryFilters().Where(s => s.UserId == user.Id).ToListAsync())
             {
                 s.UserId = null;

@@ -2,8 +2,8 @@ import { createElement, useEffect, useState, type ComponentType } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { getRoleFromToken, getToken, isAdminRole, isTeacherRole } from "@/lib/auth";
 
-// Rolü uymayan kullanıcıyı ana sayfaya, oturumu olmayanı girişe yönlendirir.
-// Kontrol geçince true döner; token yalnızca tarayıcıda okunabildiği için ilk render false'tur.
+// Redirects users with mismatched roles to home page and unauthenticated users to login.
+// Returns true when check passes; initial render is false since token can only be read in browser.
 export function useRoleGuard(allowed: (role: string) => boolean) {
   const navigate = useNavigate();
   const [ok, setOk] = useState(false);
@@ -26,8 +26,8 @@ export function useRoleGuard(allowed: (role: string) => boolean) {
 
 export const useAdminGuard = () => useRoleGuard(isAdminRole);
 
-// Sayfayı rol kontrolü geçene kadar mount etmez; böylece yetkisiz kullanıcı için
-// sayfanın veri istekleri hiç gönderilmez (önceden yönlendirmeden önce 403 alıyordu).
+// Does not mount page until role check passes; this ensures data requests
+// for the page are never sent for unauthorized users (previously received 403 before redirect).
 function withRoleGuard<P extends object>(
   Page: ComponentType<P>,
   allowed: (role: string) => boolean,

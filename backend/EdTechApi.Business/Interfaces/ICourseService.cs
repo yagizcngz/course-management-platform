@@ -6,11 +6,11 @@ namespace EdTechApi.Business.Interfaces
     {
         Task<IEnumerable<Course>> GetAllCoursesAsync(string? search = null, string? category = null, bool? isFeatured = null);
         Task<IEnumerable<Course>> GetPopularCoursesAsync(int count);
-        // Katalog vitrini (en popüler, en sıcak, yükselen): kurs başına aktif kayıt sayıları
+        // Catalog showcase (most popular, trending, rising): active enrollment counts per course
         Task<List<EdTechApi.Business.Services.CourseStats>> GetCourseStatsAsync();
         Task<Course?> GetCourseByIdAsync(int id);
 
-        // Yıldız puanı (1-5): kayıtlı veya bitirmiş öğrenci verir; özet ortalama, sayı ve öğrencinin kendi puanı
+        // Star rating (1-5): given by enrolled or completed student; summary average, count, and student's own rating
         Task<EdTechApi.Business.Services.CourseRatingSummary> GetRatingAsync(int courseId, int? studentId);
         Task<EdTechApi.Business.Services.CourseRatingSummary> RateAsync(int studentId, int courseId, int stars);
         Task<EdTechApi.Business.Services.CourseRatingSummary> RemoveRatingAsync(int studentId, int courseId);
@@ -20,7 +20,7 @@ namespace EdTechApi.Business.Interfaces
 
         Task<IEnumerable<Course>> GetDeletedCoursesAsync();
 
-        // Öğrencinin henüz kayıtlı olmadığı önerilen kurslar
+        // Recommended courses student is not yet enrolled in
         Task<IEnumerable<Course>> GetRecommendedCoursesAsync(int studentId, int count);
     }
 }

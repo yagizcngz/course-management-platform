@@ -60,11 +60,11 @@ function StudentsPage() {
   const [newPassword, setNewPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // ÇOKLU SEÇİM VE DÜZENLEME MODU STATE'LERİ
+  // Multi-select and edit mode states
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedStudentIds, setSelectedStudentIds] = useState<(string | number)[]>([]);
 
-  // PROFİL GÖRÜNTÜLEME İÇİN STATE
+  // State for profile viewing
   const [selectedProfileStudent, setSelectedProfileStudent] = useState<StudentData | null>(null);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -180,7 +180,7 @@ function StudentsPage() {
 
     setIsSubmitting(true);
     try {
-      // yönetici uç noktası giriş hesabını ve öğrenci profilini birlikte açar
+      // admin endpoint creates the login account and student profile together
       const res = await fetch(`${API_BASE}/api/auth/admin-create`, {
         method: "POST",
         headers: authHeaders(),
@@ -290,7 +290,7 @@ function StudentsPage() {
           Email: editEmail,
           AboutMe: editAboutMe,
           ProfilePictureUrl: editProfilePictureUrl,
-          // Backend'de zorunlu (required) olma ihtimaline karşı mevcut değerleri de gönderiyoruz:
+          // We also send current values in case they are required on the backend:
           StudentNumber: selectedProfileStudent.studentNumber,
           Status: selectedProfileStudent.status,
           Date: selectedProfileStudent.date,
@@ -446,7 +446,7 @@ function StudentsPage() {
                       }`}
                     >
                       <td className="px-6 py-4">
-                        {/* TIKLANABİLİR PROFİL ALANI */}
+                        {/* Clickable profile area */}
                         <div
                           className="flex items-center gap-3 cursor-pointer group w-fit"
                           onClick={() => setSelectedProfileStudent(s)}
@@ -499,7 +499,7 @@ function StudentsPage() {
         </div>
       </div>
 
-      {/* PROFİL MODALI */}
+      {/* Profile modal */}
       {selectedProfileStudent && (
         <Modal
           onClose={() => setSelectedProfileStudent(null)}
@@ -720,7 +720,7 @@ function StudentsPage() {
         </Modal>
       )}
 
-      {/* YENİ ÖĞRENCİ EKLEME MODALI */}
+      {/* Add student modal */}
       {isModalOpen && (
         <Modal onClose={() => setIsModalOpen(false)} className="p-6">
           <button

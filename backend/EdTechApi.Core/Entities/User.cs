@@ -4,30 +4,30 @@ namespace EdTechApi.Core.Entities
     {
         public int Id { get; set; }
         public string Username { get; set; } = string.Empty;
-        // parola özeti hiçbir yanıtta dışarı çıkmaz (ilişkili varlıklarla serileşse bile)
+        // password hash is never exposed in any response (even when serialized with related entities)
         [System.Text.Json.Serialization.JsonIgnore]
         public string Password { get; set; } = string.Empty;
 
-        // YENİ EKLENEN ALANLAR
+        // Fields
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty; // EKLENDİ
+        public string Email { get; set; } = string.Empty; // Added
 
         public string Role { get; set; } = "User";
         public string? AboutMe { get; set; }
         public string? ProfilePictureUrl { get; set; }
         
-        // Yeni eklenen ayar alanları
+        // Setting fields
         public bool IsProfilePublic { get; set; } = true;
         public bool ReceiveEmailNotifications { get; set; } = true;
 
-        // Cüzdan bakiyesi (simüle; gerçek ödeme yok). Hareketler WalletTransactions'da.
+        // Wallet balance (simulated; no real payment). Transactions are in WalletTransactions.
         public decimal Balance { get; set; }
 
-        // Profilde öne çıkarılan rozet kimlikleri (virgülle, en fazla 5); boşsa kazanılan ilk 5 rozet gösterilir
+        // Featured badge IDs on profile (comma-separated, max 5); if empty, first 5 earned badges are shown
         public string? FeaturedBadges { get; set; }
 
-        // Hesap kapatıldığı an (Role = "Deleted"); saklama süresi bunun üzerinden sayılır
+        // Timestamp when account was closed (Role = "Deleted"); retention period is counted from this
         public DateTime? DeletedAt { get; set; }
     }
 }

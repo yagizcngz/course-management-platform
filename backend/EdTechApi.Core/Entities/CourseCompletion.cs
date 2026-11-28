@@ -1,8 +1,8 @@
 namespace EdTechApi.Core.Entities
 {
-    // Öğrencinin bitirdiği kurs, bittiği an yazılır ve hiç silinmez: kurstan ayrılmak, iade, sonradan eklenen ders veya
-    // kursun kalıcı silinmesi rozetleri düşürmez. Kurs başına bir satır (benzersiz indeks), aynı kursu yeniden bitirmek
-    // ikinci kez sayılmaz. Course'a FK yok; başlık ve alan, kurs silinse de rozet hesabı için kopyalanır.
+    // Course completed by student is recorded upon completion and never deleted: leaving course, refund, later added lesson, or
+    // permanent deletion of course does not drop badges. One row per course (unique index), completing same course again
+    // does not count a second time. No FK to Course; title and field copied for badge calculation even if course deleted.
     public class CourseCompletion
     {
         public int Id { get; set; }

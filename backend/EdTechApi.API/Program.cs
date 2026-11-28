@@ -23,7 +23,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Add MemoryCache for OTP storage
 builder.Services.AddMemoryCache();
 
-// Servis kayıtları
+// Service registrations
 builder.Services.AddScoped<IEmailService, EmailService>();
 
 // 2. Add Dependency Injection for our Business Services
@@ -33,7 +33,7 @@ builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 builder.Services.AddScoped<ITeacherService, TeacherService>();
 builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
 builder.Services.AddScoped<IWalletService, WalletService>();
-// Saklama süresi dolan silinmiş kayıtları günde bir temizler
+// Cleans up deleted records whose retention period has expired once a day
 builder.Services.AddHostedService<SoftDeleteCleanupService>();
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<StudentValidator>();
@@ -44,7 +44,7 @@ builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
 });
 
-// Geliştirmede her köken açık; canlıda yalnızca Cors:AllowedOrigins (virgülle ayrılmış, ör. https://ekurs.example)
+// All origins open in development; production only allows Cors:AllowedOrigins (comma-separated, e.g. https://ekurs.example)
 var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? "")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 builder.Services.AddCors(options =>
@@ -57,7 +57,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-// HMAC-SHA256 anahtarı en az 32 bayt olmalı; kısa anahtar çevrimdışı kırılır, örnek anahtarla herkes token üretir
+// HMAC-SHA256 key must be at least 32 bytes; short keys can be cracked offline, anyone can generate tokens with a sample key
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "";
 if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
     throw new InvalidOperationException("Jwt:Key en az 32 bayt olmalı (appsettings.json veya ortam değişkeni Jwt__Key).");
@@ -77,8 +77,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = builder.Configuration["Jwt:Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
-        // Kullanıcı token'daki değişmez Id ile bulunur; süresi dolmamış token'ı olsa da kapatılmış hesabın istekleri
-        // reddedilir. Rol de veritabanıyla eşleşmeli: yetkisi alınan yönetici/eğitmen eski token'ıyla 3 saat daha o rolde kalamaz.
+        // User is looked up by immutable Id in token; even with an unexpired token, requests from a closed account
+        // are rejected. Role must also match database: demoted admin/instructor cannot stay in that role for 3 more hours with old token.
         options.Events = new JwtBearerEvents
         {
             OnTokenValidated = async ctx =>
@@ -91,22 +91,22 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddOpenApi();
 
-// Giriş/kayıt uç noktaları: IP başına dakikada 10 istek
+// Login/register endpoints: 10 requests per minute per IP
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("auth", http => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
-    // Topluluk yazma uçları (forum, beğeni, arkadaşlık, mesaj): kullanıcı başına dakikada 30 istek, spam'i keser
+    // Community write endpoints (forum, likes, friendship, messages): 30 requests per minute per user, blocks spam
     options.AddPolicy("community", http => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         EdTechApi.API.Helpers.ClaimsPrincipalExtensions.GetUserId(http.User)?.ToString() ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
-    // Dosya yükleme (profil fotoğrafı, kurs görseli, video): kullanıcı başına 10 dakikada 20 dosya; diski doldurmayı yavaşlatır
+    // File upload (profile picture, course image, video): 20 files per 10 minutes per user; slows down filling the disk
     options.AddPolicy("uploads", http => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         EdTechApi.API.Helpers.ClaimsPrincipalExtensions.GetUserId(http.User)?.ToString() ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
-    // Herkese açık yardım formu: IP başına saatte 5 talep, tabloyu doldurmayı ve e-posta bildirimini taşırmayı keser
+    // Public help form: 5 requests per hour per IP, prevents filling the table and overflowing email notifications
     options.AddPolicy("support", http => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromHours(1) }));
@@ -122,7 +122,7 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        // geliştirmede klonlayan herkes için şema kendiliğinden güncellenir; canlıda migration bilinçli uygulanır
+        // in development, schema updates automatically for everyone who clones; in production, migration is applied deliberately
         if (app.Environment.IsDevelopment()) db.Database.Migrate();
         EdTechApi.API.Helpers.DataSeeder.Run(db, builder.Configuration, app.Environment.IsDevelopment());
     }
@@ -132,11 +132,11 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// `dotnet run -- --seed-only`: şemayı ve tohum verisini yazıp çıkar (database/seed-demo.sql bu yolla üretilir)
+// `dotnet run -- --seed-only`: writes schema and seed data then exits (database/seed-demo.sql is generated this way)
 if (args.Contains("--seed-only")) return;
 
 app.UseCors("AllowWebClient");
-// hata ara katmanı en başta: statik dosya, kimlik doğrulama ve hız sınırı hataları da ayrıntı sızdırmadan döner
+// error middleware at the very beginning: static file, authentication, and rate limit errors also return without leaking details
 app.UseMiddleware<EdTechApi.API.Middlewares.ExceptionMiddleware>();
 
 // Configure the HTTP request pipeline.
@@ -149,7 +149,7 @@ else
     app.UseHsts();
 }
 
-// API yalnızca JSON ve yüklenen dosyaları sunar: tarayıcı içerik türünü tahmin etmez, yanıt çerçeveye ve betiğe kapalıdır
+// API serves only JSON and uploaded files: browser does not sniff content type, response is closed to frames and scripts
 app.Use(async (ctx, next) =>
 {
     var h = ctx.Response.Headers;

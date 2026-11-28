@@ -7,7 +7,7 @@ using Microsoft.Extensions.FileProviders;
 
 namespace EdTechApi.Tests
 {
-    // Yükleme dosyanın ilk baytlarına bakar: uzantısı veya MIME türü yalan söyleyen dosya kaydedilmez
+    // Upload inspects first bytes of the file: files spoofing extension or MIME type are not saved
     public class UploadTests : IDisposable
     {
         private static readonly byte[] Png = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 1, 2, 3 };

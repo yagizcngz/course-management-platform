@@ -20,7 +20,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace EdTechApi.Tests
 {
-    // Kayıt kodlarının kaldırılması, hesap kapatma/temizlik, öne çıkan rozetler, forum, arkadaşlık, mesajlar ve izleme şartı
+    // Removal of registration codes, account closure/cleanup, featured badges, forum, friendship, messages, and viewing requirement
     public class CommunityTests : IDisposable
     {
         private readonly SqliteConnection _connection;
@@ -50,7 +50,7 @@ namespace EdTechApi.Tests
             _connection.Dispose();
         }
 
-        // OnTokenValidated'ın ürettiği principal: sub = Id, güncel kullanıcı adı veritabanından
+        // Principal produced by OnTokenValidated: sub = Id, current username from database
         private ControllerContext As(string username, string role = "User") => new()
         {
             HttpContext = new DefaultHttpContext

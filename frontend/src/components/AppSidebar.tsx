@@ -48,7 +48,7 @@ interface ProfileMeDto {
   lastName?: string;
 }
 
-// Tüm menü listesi (Henüz filtrelenmemiş hali)
+// Full menu list (unfiltered state)
 type MenuRole = "student" | "teacher" | "admin";
 const ALL: MenuRole[] = ["student", "teacher", "admin"];
 const LEARNERS: MenuRole[] = ["student", "teacher"];
@@ -156,7 +156,7 @@ export function AppSidebar() {
         }
       }
 
-      // Token'dan türetilen varsayılan kullanıcı (profil alınamazsa)
+      // Default user derived from token (if profile cannot be fetched)
       const applyTokenFallback = () => {
         const initials = initialsOf(currentName);
         setCurrentUser({
@@ -209,7 +209,7 @@ export function AppSidebar() {
     }
   }, [location.pathname]);
 
-  // Cüzdan bakiyesi (yönetici hariç); satın alma/yükleme sonrası "wallet-changed" olayıyla yenilenir
+  // Wallet balance (except admin); refreshed on "wallet-changed" event after purchase/top-up
   const [balance, setBalance] = useState<number | null>(null);
   const showBalance = !!currentUser.rawRole && !isAdminRole(currentUser.rawRole);
   useEffect(() => {
@@ -335,7 +335,7 @@ export function AppSidebar() {
     { label: t("sidebar.help"), icon: HelpCircle, to: "/yardim" },
   ];
 
-  // YENİ EKLENEN KISIM: Rol tabanlı menü filtreleme
+  // Role-based menu filtering
   const [mobileOpen, setMobileOpen] = useState(false);
   useEffect(() => setMobileOpen(false), [location.pathname]);
 

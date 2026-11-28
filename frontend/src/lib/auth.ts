@@ -1,5 +1,5 @@
 import { translateBackendError } from "./errorTranslator";
-// JWT çözme ve rol kontrolleri tek yerde. Backend rolleri: "User" (öğrenci), "Teacher", "Admin".
+// JWT decoding and role checks in one place. Backend roles: "User" (student), "Teacher", "Admin".
 const ROLE_CLAIM = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
 
 export { parseJwt, isTokenExpired } from "./jwt";
@@ -23,8 +23,8 @@ export const authHeaders = (): Record<string, string> => ({
   "Content-Type": "application/json",
 });
 
-// Backend hata gövdesi düz metin, { error } / { message } ya da doğrulama hatası ({ errors: { Alan: [..] } })
-// olabilir; mesaj arayüz diline çevrilir
+// Backend error body can be plain text, { error } / { message }, or validation error ({ errors: { Alan: [..] } })
+// ; message is translated to UI language
 export const readError = async (res: Response, fallback: string) => {
   const text = await res.text().catch(() => "");
   let message = text;

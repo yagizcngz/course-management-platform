@@ -4,14 +4,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.API.Helpers
 {
-    // Başlangıç verileri: ilk yönetici ve kategoriler (her ortamda); demo katalog ve demo hesaplar (yalnızca Development, Seed:DemoUsers=true).
+    // Seed data: initial admin and categories (all environments); demo catalog and demo accounts (Development only, Seed:DemoUsers=true).
     public static class DataSeeder
     {
         public static void Run(AppDbContext db, IConfiguration config, bool isDevelopment)
         {
             var adminUser = config["Seed:AdminUsername"];
             var adminPass = config["Seed:AdminPassword"];
-            // örnek ayardaki yer tutucu parola herkesin bildiği bir yönetici hesabı açardı
+            // placeholder password in sample config would create a publicly known admin account
             if (adminPass?.StartsWith("CHANGE_ME") == true) adminPass = null;
             if (!string.IsNullOrWhiteSpace(adminUser) && !string.IsNullOrWhiteSpace(adminPass)
                 && !db.Users.Any(u => u.Role == "Admin" || u.Role == "SuperAdmin") && !db.Users.Any(u => u.Username == adminUser))
@@ -36,14 +36,14 @@ namespace EdTechApi.API.Helpers
                 SeedDemoAccounts(db, demoPass);
                 CatalogSeed.SeedDemoLearning(db);
             }
-            // demo hesaplar dahil, avatarı veya biyografisi boş kalan her profil doldurulur
+            // every profile with missing avatar or bio, including demo accounts, is populated
             CatalogSeed.BackfillProfiles(db);
             CommunitySeed.Run(db);
         }
 
         private static void SeedDemoAccounts(AppDbContext db, string demoPass)
         {
-            // silinmiş (soft-delete) demo öğretmen/öğrenci profilleri geri yüklenir; demo hesaplar her zaman kullanılabilir kalır
+            // soft-deleted demo teacher/student profiles are restored; demo accounts always remain available
             foreach (var t in db.Teachers.IgnoreQueryFilters().Where(t => t.IsDeleted && t.User != null && t.User.Username == "demo_teacher"))
             { t.IsDeleted = false; t.DeletedAt = null; }
             foreach (var s in db.Students.IgnoreQueryFilters().Where(s => s.IsDeleted && s.User != null && s.User.Username == "demo_student"))
@@ -76,7 +76,7 @@ namespace EdTechApi.API.Helpers
             if (!db.Users.Any(u => u.Username == "demo_student"))
             {
                 var user = NewUser("demo_student", demoPass, "User", "Demo", "Student", "demo_student@example.test");
-                user.Balance = 1000m; // satın alma akışını hemen denemek için
+                user.Balance = 1000m; // to test the purchase flow immediately
                 db.Users.Add(user);
                 db.SaveChanges();
                 var student = new Student
@@ -91,7 +91,7 @@ namespace EdTechApi.API.Helpers
                 db.SaveChanges();
             }
 
-            // demo profiller de seed eğitmen/öğrencileri gibi aylar önce katılmış görünür
+            // demo profiles also appear to have joined months ago like seed teachers/students
             var teacherJoined = DateTime.UtcNow.AddDays(-330);
             foreach (var t in db.Teachers.Where(t => t.User != null && t.User.Username == "demo_teacher" && t.CreatedAt > teacherJoined))
                 t.CreatedAt = teacherJoined;

@@ -60,7 +60,7 @@ function EnrollmentsPage() {
 
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
-  // ÇOKLU SEÇİM VE DÜZENLEME MODU STATE'LERİ
+  // Multi-select and edit mode states
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedEnrollmentIds, setSelectedEnrollmentIds] = useState<number[]>([]);
 
@@ -120,7 +120,7 @@ function EnrollmentsPage() {
     setIsModalOpen(false);
   };
 
-  // YENİ: DÜZENLEME MODU VE SEÇİM FONKSİYONLARI
+  // Edit mode and selection functions
   const toggleEditMode = () => {
     setIsEditMode(!isEditMode);
     setSelectedEnrollmentIds([]);
@@ -177,7 +177,7 @@ function EnrollmentsPage() {
     }
   };
 
-  // TOPLU SİLME ONAY İŞLEMİ
+  // Bulk delete confirmation process
   const confirmDeleteEnrollment = async () => {
     if (selectedEnrollmentIds.length === 0) return;
 
@@ -230,7 +230,7 @@ function EnrollmentsPage() {
         onSearchChange={setSearchTerm}
         action={
           <div className="flex items-center gap-2">
-            {/* Sadece seçim yapıldığında görünen silme butonu */}
+            {/* Delete button visible only when a selection is made */}
             {isEditMode && selectedEnrollmentIds.length > 0 && (
               <button onClick={() => setIsConfirmOpen(true)} className={pillButton.danger}>
                 <Trash2 className="h-4 w-4" />
@@ -238,7 +238,7 @@ function EnrollmentsPage() {
               </button>
             )}
 
-            {/* Düzenleme modunu açıp kapatan buton */}
+            {/* Button that toggles edit mode */}
             <button onClick={toggleEditMode} className={pillButton.outline}>
               {isEditMode ? t("enrollments.cancel") : t("enrollments.editEnrollments")}
             </button>
@@ -262,7 +262,7 @@ function EnrollmentsPage() {
                   <th className="px-6 py-3 font-medium">{t("enrollments.student")}</th>
                   <th className="px-6 py-3 font-medium">{t("enrollments.course")}</th>
                   <th className="px-6 py-3 font-medium">{t("enrollments.enrollmentDate")}</th>
-                  {/* SADECE DÜZENLEME MODUNDAYKEN GÖRÜNECEK BAŞLIK */}
+                  {/* Header visible only in edit mode */}
                   {isEditMode && (
                     <th className="px-6 py-3 text-right font-medium">
                       <input
@@ -327,7 +327,7 @@ function EnrollmentsPage() {
                           {dateText}
                         </td>
 
-                        {/* SADECE DÜZENLEME MODUNDAYKEN GÖRÜNECEK HÜCRE */}
+                        {/* Cell visible only in edit mode */}
                         {isEditMode && (
                           <td className="px-6 py-4 text-right">
                             <input
@@ -439,7 +439,7 @@ function EnrollmentsPage() {
         </Modal>
       )}
 
-      {/* SİLME ONAY MODALI - ÇOKLU SİLME İÇİN GÜNCELLENDİ */}
+      {/* Delete confirmation modal for bulk delete */}
       {isConfirmOpen && (
         <Modal onClose={cancelDeleteEnrollment} className="max-w-sm rounded-2xl p-6">
           <div className="mb-4 flex items-center gap-3">

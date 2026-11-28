@@ -1,6 +1,6 @@
 namespace EdTechApi.Core.Entities
 {
-    // Bir kursun video dersi. VideoUrl yüklenen dosyanın göreli yolu (/uploads/videos/..) veya dış bir bağlantı olabilir.
+    // A course video lesson. VideoUrl can be relative path of uploaded file (/uploads/videos/..) or an external link.
     public class Lesson
     {
         public int Id { get; set; }
@@ -10,7 +10,7 @@ namespace EdTechApi.Core.Entities
         public string? Description { get; set; }
         public string? VideoUrl { get; set; }
         public int Order { get; set; }
-        // Video süresi (saniye); öğretmenin formu videodan ölçer, eski derslerde ilk tam izlemede yazılır. Katalogdaki süre süzgeci.
+        // Video duration (seconds); teacher's form measures from video, recorded on first complete watch for legacy lessons. Duration filter in catalog.
         public int? DurationSeconds { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public bool IsDeleted { get; set; } = false;

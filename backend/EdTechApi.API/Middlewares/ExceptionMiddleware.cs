@@ -20,27 +20,27 @@ namespace EdTechApi.API.Middlewares
         {
             try
             {
-                await _next(context); // Her şey yolundaysa sisteme devam et
+                await _next(context); // Continue pipeline if everything is fine
             }
             catch (Exception ex)
             {
-                // yanıt yazılmaya başlandıysa durum kodu artık değişmez; bağlantıyı sunucu kessin
+                // if response has already started, status code can no longer change; let server abort connection
                 if (context.Response.HasStarted) throw;
-                // Bir hata fırlatıldığında burası devreye girer
-                // Düz metin: diğer uç noktaların BadRequest("...") cevaplarıyla aynı biçim, frontend doğrudan gösterebilir
+                // Invoked when an exception is thrown
+                // Plain text: same format as BadRequest("...") responses of other endpoints, frontend can display directly
                 context.Response.ContentType = "text/plain; charset=utf-8";
 
-                // Bizim fırlattığımız iş kuralı hatalarıysa 400, sistem hatasıysa 500 dön
+                // Return 400 for business rule exceptions thrown by us, 500 for system errors
                 context.Response.StatusCode = ex switch
                 {
                     ArgumentException => StatusCodes.Status400BadRequest,
                     _ => StatusCodes.Status500InternalServerError
                 };
 
-                // 500'lerde iç hata ayrıntısını istemciye sızdırma; sadece logla
+                // Do not leak internal error details to client on 500s; only log them
                 if (context.Response.StatusCode == StatusCodes.Status500InternalServerError)
                     _logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
-                // iş kuralı mesajları gösterilir; çerçevenin null/aralık hataları ("Value cannot be null. (Parameter 'key')") iç ayrıntıdır
+                // business rule messages are shown; framework null/range errors ("Value cannot be null. (Parameter 'key')") are internal details
                 var message = ex switch
                 {
                     ArgumentNullException or ArgumentOutOfRangeException => "Geçersiz istek.",

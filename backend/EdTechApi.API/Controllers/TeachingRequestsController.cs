@@ -143,7 +143,7 @@ namespace EdTechApi.API.Controllers
             if (request == null) return NotFound();
             
             if (request.Status != "Pending") return BadRequest("Request is not pending.");
-            // kurs ya da öğretmen bu arada silinmiş olabilir (soft-delete filtresi navigasyonu boş bırakır)
+            // course or teacher might have been deleted in the meantime (soft-delete filter leaves navigation null)
             if (request.Course == null || request.Teacher == null)
                 return BadRequest("Kurs veya öğretmen artık mevcut değil.");
 

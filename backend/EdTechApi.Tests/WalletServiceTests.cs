@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.Tests
 {
-    // Gerçek ilişkisel davranış (ExecuteUpdate, transaction, filtreli unique index) için bellek içi SQLite.
+    // In-memory SQLite for real relational behavior (ExecuteUpdate, transaction, filtered unique index).
     public class WalletServiceTests : IDisposable
     {
         private readonly SqliteConnection _connection;
@@ -115,7 +115,7 @@ namespace EdTechApi.Tests
             var balance = await _wallet.PurchaseCourseAsync(_studentUser, _course.Id);
 
             Assert.Equal(50m, balance);
-            Assert.Equal(70m, BalanceOf(_teacherUser)); // varsayılan %70
+            Assert.Equal(70m, BalanceOf(_teacherUser)); // default 70%
             Assert.True(IsEnrolled());
         }
 
@@ -228,7 +228,7 @@ namespace EdTechApi.Tests
             Assert.Equal(100m, BalanceOf(_studentUser));
         }
 
-        // Kursun tek dersini bitirir: kurs tamamlanmış olur
+        // Completes the only lesson of the course: course is completed
         private async Task CompleteCourseAsync()
         {
             var lesson = new Lesson { CourseId = _course.Id, Title = "L1", Order = 1 };
@@ -241,7 +241,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task A_completed_course_left_without_a_purchase_stays_owned_and_cannot_be_bought_again()
         {
-            // ücretsizken katılıp bitirdiği kurs sonradan ücretlenmiş, öğrenci de kurstan ayrılmış
+            // course enrolled and completed while free was later monetized, and student left the course
             var student = _db.Students.Single(s => s.UserId == _studentUser.Id);
             var enrollments = new EnrollmentService(_db);
             await enrollments.EnrollStudentAsync(student.Id, _course.Id);

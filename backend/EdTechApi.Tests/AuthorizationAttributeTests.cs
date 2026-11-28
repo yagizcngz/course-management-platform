@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EdTechApi.Tests
 {
-    // Yetki öznitelikleri derleme anında denetlenmez: [AllowAnonymous] yanlış eyleme düşerse o eylem herkese açılır,
-    // asıl açık olması gereken eylem kilitlenir. Bu testler öznitelikleri yansıma ile okur.
+    // Authorization attributes are not checked at compile time: if [AllowAnonymous] lands on wrong action, that action is exposed to everyone,
+    // while the action that should actually be open gets locked. These tests read attributes via reflection.
     public class AuthorizationAttributeTests
     {
         private static IEnumerable<MethodInfo> Actions() =>

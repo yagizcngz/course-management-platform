@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace EdTechApi.API.Controllers
 {
-    // Profil fotoğrafı gibi küçük görselleri diske kaydedip sadece URL'sini döner.
-    // Böylece görsel, base64 olarak her API isteğinde dev bir metin gibi taşınmaz
-    // (önceki haliyle /api/profile/me tek başına 2-3 MB'a çıkıp saniyelerce sürüyordu).
+    // Saves small images like profile photo to disk and returns only their URL.
+    // This prevents image from being carried as huge base64 text in every API request
+    // (previously /api/profile/me alone reached 2-3 MB and took seconds).
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
@@ -27,21 +27,21 @@ namespace EdTechApi.API.Controllers
         private const long MaxVideoBytes = 524_288_000;
 
         [HttpPost("profile-picture")]
-        [RequestSizeLimit(MaxImageBytes)] // 20 MB üst sınır
+        [RequestSizeLimit(MaxImageBytes)] // 20 MB upper limit
         public async Task<IActionResult> UploadProfilePicture(IFormFile file)
         {
             var webRootPath = _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
             var (fileName, error) = await SaveAsync(file, FileSignature.Images, ImageTypeError,
                 Path.Combine(webRootPath, "uploads", "profile-pictures"));
-            // Frontend bu göreli URL'i API adresiyle birleştirip <img src> olarak kullanır
+            // Frontend combines this relative URL with API address and uses it as <img src>
             return error ?? Ok(new { url = $"/uploads/profile-pictures/{fileName}" });
         }
 
-        // Kurs kapak fotoğrafı yükleme (kursu düzenleyebilen yönetici/eğitmen). Düzenleme ekranında dışarıdan link
-        // yapıştırma seçeneği de var; bu endpoint yalnızca "dosya yükle" seçeneği için.
+        // Course cover image upload (admin/instructor who can edit course). On edit screen there is also option
+        // to paste external link; this endpoint is only for "dosya yükle" option.
         [HttpPost("course-image")]
         [Authorize(Roles = RoleNames.AdminsAndTeachers)]
-        [RequestSizeLimit(MaxImageBytes)] // 20 MB üst sınır
+        [RequestSizeLimit(MaxImageBytes)] // 20 MB upper limit
         public async Task<IActionResult> UploadCourseImage(IFormFile file)
         {
             var webRootPath = _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
@@ -50,7 +50,7 @@ namespace EdTechApi.API.Controllers
             return error ?? Ok(new { url = $"/uploads/course-images/{fileName}" });
         }
 
-        // Ders videosu yükleme. Dosya wwwroot dışına kaydedilir; LessonsController imzalı adresle sunar.
+        // Lesson video upload. File is saved outside wwwroot; LessonsController serves it with signed URL.
         [HttpPost("video")]
         [Authorize(Roles = RoleNames.AdminsAndTeachers)]
         [RequestSizeLimit(MaxVideoBytes)] // 500 MB
@@ -62,8 +62,8 @@ namespace EdTechApi.API.Controllers
             return error ?? Ok(new { url = $"{VideoUrlSigner.Prefix}{fileName}" });
         }
 
-        // Boyut üst sınırı RequestSizeLimit ile gövde okunmadan uygulanır. Uzantı izin listesinde, bildirilen MIME türü uzantıyla ve dosyanın ilk baytları ikisiyle aynı olmalı; görseller
-        // ayrıca gömülü HTML/betik için taranır. Dosya rastgele adla kaydedilir, istemcinin verdiği ad hiç kullanılmaz.
+        // Size limit is enforced via RequestSizeLimit before reading body. Extension must be in allowlist, reported MIME type must match extension, and first bytes of file must match both; images
+        // are also scanned for embedded HTML/script. File is saved with random name, client-provided name is never used.
         private static async Task<(string? FileName, IActionResult? Error)> SaveAsync(IFormFile? file,
             IReadOnlyDictionary<string, string> allowed, string typeError, string folder)
         {

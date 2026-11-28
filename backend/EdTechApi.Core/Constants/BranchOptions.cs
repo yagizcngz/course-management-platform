@@ -1,8 +1,8 @@
 namespace EdTechApi.Core.Constants
 {
-    // Öğretmen "Branş" alanı ile kurs "Kategori" alanı için ortak, varsayılan kategori listesi.
-    // Seed (DataSeeder, CategoriesController/seed) bu listeden kategori oluşturur; frontend'deki
-    // locales/*.json > dynamic.categories ve dynamic.categoryDescriptions anahtarları bu adlarla aynı tutulmalı.
+    // Default category list common to teacher "Branş" field and course "Kategori" field.
+    // Seed (DataSeeder, CategoriesController/seed) creates categories from this list; frontend's
+    // locales/*.json > dynamic.categories and dynamic.categoryDescriptions keys must match these names.
     public static class BranchOptions
     {
         public static readonly (string Name, string Description)[] Defaults =
@@ -28,7 +28,7 @@ namespace EdTechApi.Core.Constants
             ("Genel","Etkili çalışma teknikleri, zaman yönetimi ve genel kültür. Her alandaki öğrenmeyi destekleyen, branşlar arası beceri eğitimleri."),
         };
 
-        // Kategori -> alt kategori sözlüğü; adlar frontend'de dynamic.subCategories anahtarlarıyla aynı tutulmalı.
+        // Category -> subcategory dictionary; names must match dynamic.subCategories keys in frontend.
         public static readonly Dictionary<string, string[]> SubCategories = new(StringComparer.OrdinalIgnoreCase)
         {
             ["Matematik"] = new[] { "Analiz & Kalkülüs", "Lineer Cebir & Soyut Matematik", "Geometri & Trigonometri", "Olasılık & İstatistik", "TYT-AYT Matematik" },
@@ -55,22 +55,22 @@ namespace EdTechApi.Core.Constants
         public static string[] SubCategoriesOf(string? category) =>
             category != null && SubCategories.TryGetValue(category.Trim(), out var subs) ? subs : Array.Empty<string>();
 
-        // Kategorinin listesindeki kanonik alt kategori yazımı; boş veya listede yoksa null.
+        // Canonical subcategory spelling in category's list; null if empty or not in list.
         public static string? NormalizeSubCategory(string? category, string? value) =>
             string.IsNullOrWhiteSpace(value) ? null
                 : SubCategoriesOf(category).FirstOrDefault(s => SameName(s, value.Trim()));
 
         private static readonly System.Globalization.CultureInfo Turkish = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
 
-        // sıralı karşılaştırma "İ" ile "i"yi eşlemez ("İstatistik" / "istatistik"), Türkçe kültür eşler
+        // ordinal comparison does not match "İ" and "i" ("İstatistik" / "istatistik"), Turkish culture matches them
         private static bool SameName(string a, string b) =>
             string.Equals(a, b, StringComparison.OrdinalIgnoreCase)
             || string.Compare(a, b, Turkish, System.Globalization.CompareOptions.IgnoreCase) == 0;
 
         public static readonly string[] All = Defaults.Select(d => d.Name).ToArray();
 
-        // Eski seed'in kısa açıklamaları; yalnızca bunlar (veya boş açıklama) yenisiyle güncellenir,
-        // yöneticinin elle yazdığı açıklama ezilmez.
+        // Short descriptions from legacy seed; only these (or empty description) are updated with the new one,
+        // admin's manually entered description is not overwritten.
         public static readonly HashSet<string> LegacyDescriptions = new(StringComparer.OrdinalIgnoreCase)
         {
             "Yazılım ve Programlama Eğitimleri",
@@ -87,7 +87,7 @@ namespace EdTechApi.Core.Constants
 
         public static bool IsValid(string? value) => Normalize(value) != null;
 
-        // Geçerliyse listedeki "kanonik" yazımı döndürür, geçersizse null.
+        // Returns "kanonik" spelling in the list if valid, null if invalid.
         public static string? Normalize(string? value)
         {
             if (string.IsNullOrWhiteSpace(value)) return null;

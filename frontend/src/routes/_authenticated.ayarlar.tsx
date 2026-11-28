@@ -82,7 +82,7 @@ function SettingsPage() {
   // Account State
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
-  // e-posta değişikliği: önce mevcut şifreyle yeni adrese kod gönderilir, sonra kodla onaylanır
+  // email change: code is sent to the new address with current password first, then confirmed with the code
   const [emailPassword, setEmailPassword] = useState("");
   const [emailCode, setEmailCode] = useState("");
   const [emailCodeSent, setEmailCodeSent] = useState(false);

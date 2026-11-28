@@ -101,20 +101,20 @@ function CoursesPage() {
   const [newSubCategory, setNewSubCategory] = useState("");
   const [newLevel, setNewLevel] = useState("");
   const [newExtras, setNewExtras] = useState(emptyExtras);
-  // newTeacherId: teachers listesinden seçilen öğretmenin id'si (string olarak, select
-  // elemanının value'su için). Boş string = "henüz öğretmen seçilmedi".
+  // newTeacherId: ID of teacher selected from teachers list (as a string, for the select
+  // element's value). Empty string = "henüz öğretmen seçilmedi".
   const [newTeacherId, setNewTeacherId] = useState("");
 
-  // KURS DETAY MODALI İÇİN STATE'LER (düzenleme formu artık CourseDetailModal içinde)
+  // Course detail modal states (edit form is now inside CourseDetailModal)
   const [selectedCourse, setSelectedCourse] = useState<CourseData | null>(null);
   const [dbEnrollments, setDbEnrollments] = useState<EnrollmentDto[]>([]);
   const { relation } = useMyCourses();
-  // Kurs düzenleme formundaki öğretmen seçim dropdown'ı ve "Eğitmen Profili" (foto+bio)
-  // eşleştirmesi için /api/teachers'tan çekilen liste.
+  // Teacher selection dropdown in course edit form and "Eğitmen Profili" (photo+bio)
+  // mapping list fetched from /api/teachers.
   const [dbTeachers, setDbTeachers] = useState<TeacherLiteDto[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
 
-  // ÇOKLU SEÇİM VE DÜZENLEME MODU STATE'LERİ
+  // Multi-select and edit mode states
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedCourseIds, setSelectedCourseIds] = useState<(string | number)[]>([]);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -150,8 +150,8 @@ function CoursesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch once on mount
   }, []);
 
-  // Kurs detay modalında kayıtlı öğrenci sayısını göstermek ve öğretmen seçim
-  // dropdown'ını / eğitmen profilini doldurmak için gerekli listeler.
+  // Lists required to display the enrolled student count in the course detail modal and teacher selection
+  // dropdown / populate the instructor profile.
   useEffect(() => {
     const headers = authHeaders();
 
@@ -197,8 +197,8 @@ function CoursesPage() {
     setSelectedCourse(null);
   };
 
-  // Modal içinde bir kurs güncellendiğinde, hem açık olan detay görünümünü hem de
-  // arkadaki kart listesini (dbCourses) güncel tutuyoruz.
+  // When a course is updated inside the modal, both the open detail view and
+  // the background card list (dbCourses) are kept up to date.
   const handleCourseSaved = (updated: CourseData) => {
     setSelectedCourse(updated);
     setDbCourses((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
@@ -217,9 +217,9 @@ function CoursesPage() {
     setIsModalOpen(false);
   };
 
-  // "Yeni Kurs" modalını açarken, giriş yapan kullanıcı bir öğretmense (dbTeachers
-  // listesinde adı eşleşen bir kayıt varsa) formu onun branşı ve kendisiyle önceden
-  // dolduruyoruz; admin dilerse değiştirebilir.
+  // When opening the "Yeni Kurs" modal, if the logged-in user is a teacher (dbTeachers
+  // list has a record matching their name), we prefill the form with their branch and themselves;
+  // admin can change it if desired.
   const handleOpenAddModal = () => {
     const selfTeacher = dbTeachers.find((t) => t.id === myTeacherId);
     if (selfTeacher) {
@@ -311,7 +311,7 @@ function CoursesPage() {
     if (await leaveCourse(courseId, t)) await refreshEnrollments();
   };
 
-  // YENİ: DÜZENLEME MODU VE SEÇİM FONKSİYONLARI
+  // Edit mode and selection functions
   const toggleEditMode = () => {
     setIsEditMode(!isEditMode);
     setSelectedCourseIds([]);
@@ -326,15 +326,15 @@ function CoursesPage() {
 
   const handleSelectAll = () => {
     if (selectedCourseIds.length === filteredCourses.length && filteredCourses.length > 0) {
-      // Tümü seçiliyse temizle
+      // Clear if all are selected
       setSelectedCourseIds([]);
     } else {
-      // Tümünü seç
+      // Select all
       setSelectedCourseIds(filteredCourses.map((c) => c.id));
     }
   };
 
-  // TOPLU SİLME ONAY İŞLEMİ
+  // Bulk delete confirmation process
   const handleConfirmBulkDelete = async () => {
     if (selectedCourseIds.length === 0) return;
 
@@ -368,7 +368,7 @@ function CoursesPage() {
     }
   };
 
-  // Katalogda toplu düzenleme yöneticiye ait; öğretmenler kendi kurslarını "Verdiğim Kurslar"dan yönetir
+  // Bulk editing in catalog belongs to admin; teachers manage their own courses from "Verdiğim Kurslar"
   const canManage = isAdminRole(currentUser.role);
   const isStudent = isStudentRole(currentUser.role);
 
@@ -422,7 +422,7 @@ function CoursesPage() {
         action={
           canManage && (
             <div className="flex gap-2">
-              {/* Sadece seçim yapıldığında görünen silme butonu */}
+              {/* Delete button visible only when a selection is made */}
               {isEditMode && selectedCourseIds.length > 0 && (
                 <button onClick={() => setIsConfirmOpen(true)} className={pillButton.danger}>
                   <Trash2 className="size-4" />
@@ -430,7 +430,7 @@ function CoursesPage() {
                 </button>
               )}
 
-              {/* Tümünü Seç Butonu (Sadece düzenleme modunda) */}
+              {/* Select All button (only in edit mode) */}
               {isEditMode && (
                 <button onClick={handleSelectAll} className={pillButton.outline}>
                   {selectedCourseIds.length === filteredCourses.length && filteredCourses.length > 0
@@ -439,7 +439,7 @@ function CoursesPage() {
                 </button>
               )}
 
-              {/* Düzenleme modunu açıp kapatan buton */}
+              {/* Button that toggles edit mode */}
               <button onClick={toggleEditMode} className={pillButton.outline}>
                 {isEditMode ? t("courses.cancel") : t("courses.editCourses")}
               </button>
@@ -585,7 +585,7 @@ function CoursesPage() {
                       setSelectedCourse(c);
                     }}
                     title={t("courses.viewDetails")}
-                    // Seçim yapıldıysa karta ekstra çerçeve ve arka plan rengi ekliyoruz
+                    // If selected, we add an extra border and background color to the card
                     className={`group bg-card border transition-colors rounded-md overflow-hidden shadow-sm flex flex-col cursor-pointer ${
                       isSelected
                         ? "border-foreground bg-foreground/5 ring-1 ring-foreground"
@@ -635,7 +635,7 @@ function CoursesPage() {
                           )}
                       </div>
 
-                      {/* SADECE DÜZENLEME MODUNDAYKEN GÖRÜNECEK ONAY KUTUSU (Sil Butonu Yerine) */}
+                      {/* Checkbox visible only in edit mode (instead of delete button) */}
                       {canManage && isEditMode && (
                         <label
                           onClick={(e) => e.stopPropagation()}
@@ -818,7 +818,7 @@ function CoursesPage() {
         </Modal>
       )}
 
-      {/* SİLME ONAY MODALI - ÇOKLU SİLME İÇİN GÜNCELLENDİ */}
+      {/* Delete confirmation modal for bulk delete */}
       {isConfirmOpen && (
         <Modal onClose={() => !isDeleting && setIsConfirmOpen(false)} className="p-6">
           <div className="flex items-start gap-4">

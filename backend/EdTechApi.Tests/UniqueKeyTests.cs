@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.Tests
 {
-    // Ayar anahtarı ve eğitmen numarası veritabanında benzersiz; boş numara (kayıt anında geçici) serbest. Bellek içi SQLite.
+    // Setting key and instructor number are unique in database; empty number (temporary during registration) is allowed. In-memory SQLite.
     public class UniqueKeyTests : IDisposable
     {
         private readonly SqliteConnection _connection;

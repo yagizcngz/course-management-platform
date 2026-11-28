@@ -1,12 +1,12 @@
-// canlı derlemede VITE_API_BASE verilir (ör. https://api.ekurs.example); yoksa yerel API. Node testlerinde env yok.
+// VITE_API_BASE is provided in production build (e.g. https://api.ekurs.example); otherwise local API. No env in Node tests.
 // demo build: same origin, answered in the browser by src/demo/install.ts
 export const API_BASE: string =
   import.meta.env?.VITE_DEMO === "true"
     ? ""
     : import.meta.env?.VITE_API_BASE || "http://localhost:5157";
 
-// --- DİNAMİK KATEGORİ SİSTEMİ ---
-// Artık kategoriler backend'den dinamik olarak çekiliyor.
+// Dynamic category system
+// Categories are now fetched dynamically from the backend.
 export interface CategoryDto {
   id: number;
   name: string;
@@ -44,7 +44,7 @@ export interface CourseData {
   category?: string;
   price?: string | number;
   instructor?: string;
-  // --- YENİ EKLENEN ALANLAR ---
+  // Fields
   teacherId?: string | number | null;
   maxCapacity?: string | number;
   image?: string;
@@ -100,9 +100,9 @@ export interface EnrollmentDto {
   completedAt?: string | null;
 }
 
-// --- YENİ EKLENEN TİP ---
-// /api/teachers'tan dönen öğretmen listesini karşılıyor. Kurs düzenleme formundaki
-// öğretmen seçim dropdown'ı ve "Eğitmen Profili" (foto + bio) eşleştirmesi bunu kullanır.
+// Type
+// Handles the teacher list returned from /api/teachers. Used by the teacher selection
+// dropdown in course edit form and the "Eğitmen Profili" (photo + bio) mapping.
 export interface TeacherLiteDto {
   id?: string | number;
   userId?: string | number;
@@ -127,8 +127,8 @@ export const getTeacherBranches = (t: TeacherLiteDto) =>
 export const getTeacherFullName = (t: TeacherLiteDto) =>
   `${t.firstName || ""} ${t.lastName || ""}`.trim();
 
-// Bir kategoriyle aynı branştaki öğretmenleri döndürür. Branşı boş/tanımsız olan
-// öğretmenler hiçbir kategoriyle eşleşmez — önce profillerinden branş seçmeleri gerekir.
+// Returns teachers in the same branch as a category. Teachers whose branch is empty/undefined
+// do not match any category — they must select a branch in their profile first.
 export const getTeachersInBranch = (teachers: TeacherLiteDto[], category: string) => {
   const target = category.trim().toLowerCase();
   if (!target) return [];
@@ -153,7 +153,7 @@ export const getCourseEnrollments = (course: CourseData, enrollments: Enrollment
   const title = (course.title || "").trim().toLowerCase();
   return enrollments.filter((e) => {
     const enrCourseId = e.courseId;
-    // Id ile eşleşme; enrollment'ta courseId yoksa başlığa düşülür.
+    // Match by Id; falls back to title if courseId is missing in enrollment.
     if (enrCourseId != null && courseId != null) {
       return String(enrCourseId) === String(courseId);
     }

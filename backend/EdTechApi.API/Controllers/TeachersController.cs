@@ -31,7 +31,7 @@ namespace EdTechApi.API.Controllers
             return Ok(teachers);
         }
 
-        // E-posta ve eğitmen numarası yalnızca yöneticiye ve eğitmenin kendisine döner (kayıt izlenmez, kaydedilmez)
+        // Email and instructor number are returned only to admin and instructor themselves (enrollment not tracked, not saved)
         private void HidePrivate(Teacher t)
         {
             if (User.IsAdmin() || (t.UserId != null && t.UserId == User.GetUserId())) return;
@@ -39,7 +39,7 @@ namespace EdTechApi.API.Controllers
             t.TeacherNumber = "";
         }
 
-        // --- Branş değişikliği talepleri: öğretmen branşını doğrudan değiştiremez, yönetici onaylar ---
+        // --- Branch change requests: teacher cannot change branch directly, admin approves ---
 
         [Authorize(Roles = "Teacher")]
         [HttpGet("me/branch-request")]
@@ -87,7 +87,7 @@ namespace EdTechApi.API.Controllers
         public Task<IActionResult> RejectBranchRequest(int id) =>
             Run(async () => { await _teacherService.ReviewBranchRequestAsync(id, false); return NoContent(); });
 
-        // servisin kural hataları: yok -> 404, geçersiz girdi veya kural -> 400
+        // service rule errors: not found -> 404, invalid input or rule -> 400
         private static async Task<IActionResult> Run(Func<Task<IActionResult>> action)
         {
             try { return await action(); }
@@ -103,7 +103,7 @@ namespace EdTechApi.API.Controllers
                 .Select(t => (int?)t.Id).FirstOrDefaultAsync();
         }
 
-        // Giriş yapan eğitmenin kurs bazında panel verisi (Eğitmen Paneli sayfası)
+        // Dashboard data per course for logged-in instructor (Instructor Dashboard page)
         [Authorize(Roles = "Teacher")]
         [HttpGet("me/analytics")]
         public async Task<IActionResult> GetMyAnalytics()
@@ -114,7 +114,7 @@ namespace EdTechApi.API.Controllers
             return rows == null ? NotFound() : Ok(rows);
         }
 
-        // Eğitmen panelinde bir kursun öğrenci listesi ve ilerlemeleri (yalnızca kendi kursu)
+        // Student list and progress of a course on instructor dashboard (only their own course)
         [Authorize(Roles = "Teacher")]
         [HttpGet("me/analytics/{courseId}/students")]
         public async Task<IActionResult> GetMyCourseStudents(int courseId)
@@ -125,8 +125,8 @@ namespace EdTechApi.API.Controllers
             return rows == null ? NotFound("Kurs bulunamadı.") : Ok(rows);
         }
 
-        // Misafirlerin de görebildiği eğitmen vitrini: e-posta, numara ve hesap bilgisi dönmez.
-        // Profilini gizli yapan (IsProfilePublic=false) öğretmenin biyografisi ve fotoğrafı gösterilmez.
+        // Instructor showcase visible to guests: email, number, and account info are not returned.
+        // Biography and photo of teacher with private profile (IsProfilePublic=false) are not displayed.
         [AllowAnonymous]
         [HttpGet("public")]
         public async Task<IActionResult> GetPublic()
@@ -164,8 +164,8 @@ namespace EdTechApi.API.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateTeacher([FromBody] Teacher newTeacher)
         {
-            // Branş, kurs kategorileriyle eşleştirme yapılabilmesi için sabit listeden
-            // seçilmiş olmalı — serbest metin artık kabul edilmiyor.
+            // Branch, to allow matching with course categories, from a fixed list
+            // must be selected — free text is no longer accepted.
             var category = await _context.Categories.FirstOrDefaultAsync(c => c.Name.ToLower() == (newTeacher.Branch ?? "").ToLower());
             if (category == null)
             {
@@ -173,12 +173,12 @@ namespace EdTechApi.API.Controllers
                 return BadRequest($"Geçersiz branş. Lütfen şu değerlerden birini seçin: {string.Join(", ", allCategories)}");
             }
             newTeacher.Branch = category.Name;
-            // Gövdeden gelen ilişki/sistem alanlarını yok say (over-posting)
+            // Ignore relationship/system fields from body (over-posting)
             newTeacher.Id = 0; newTeacher.User = null; newTeacher.UserId = null; newTeacher.IsDeleted = false;
             newTeacher.Courses = new List<Course>();
 
             await _teacherService.AddTeacherAsync(newTeacher);
-            // kayıt ve başvuru onayıyla aynı numara biçimi: yıl + 7 haneli kimlik
+            // same number format as registration and application approval: year + 7-digit ID
             newTeacher.TeacherNumber = DateTime.UtcNow.ToString("yy") + newTeacher.Id.ToString().PadLeft(7, '0');
             await _context.SaveChangesAsync();
             return CreatedAtAction(nameof(GetById), new { id = newTeacher.Id }, newTeacher);
@@ -188,9 +188,9 @@ namespace EdTechApi.API.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateTeacher(int id, [FromBody] Teacher updatedTeacher)
         {
-            // Branş, kurs kategorileriyle eşleştirme yapılabilmesi için sabit listeden
-            // seçilmiş olmalı — serbest metin artık kabul edilmiyor.
-            // Branch virgülle ayrılmış birden fazla branş olabilir; her biri listeden olmalı
+            // Branch, to allow matching with course categories, from a fixed list
+            // must be selected — free text is no longer accepted.
+            // Branch can be multiple comma-separated branches; each must be from list
             var allCategoryNames = await _context.Categories.Select(c => c.Name).ToListAsync();
             var requested = (updatedTeacher.Branch ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             var normalized = requested.Select(b => allCategoryNames.FirstOrDefault(n => string.Equals(n, b, StringComparison.OrdinalIgnoreCase))).ToList();
@@ -207,9 +207,9 @@ namespace EdTechApi.API.Controllers
                 return NotFound("Öğretmen bulunamadı.");
             }
 
-            // Branş fiilen değiştiriliyorsa ve öğretmenin mevcut (eski) branşıyla eşleşen,
-            // hâlâ ona atanmış kurs(lar) varsa değişikliğe izin verme — aksi halde o kurslar
-            // öğretmenin yeni branşıyla eşleşmeyen "yetim" kayıtlar haline gelir.
+            // If branch is actually being changed and matching teacher's current (old) branch,
+            // there are still course(s) assigned to them, do not allow change — otherwise those courses
+            // become "yetim" records that do not match teacher's new branch.
             var removedBranches = (existingTeacher.Branch ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .Where(b => !normalized.Contains(b, StringComparer.OrdinalIgnoreCase)).ToList();
             if (removedBranches.Count > 0)
@@ -256,7 +256,7 @@ namespace EdTechApi.API.Controllers
             return Ok();
         }
 
-        // Silinmiş (soft-deleted) öğretmenler — Raporlar sayfasındaki "Silinen Öğretmenler" kartı için
+        // Soft-deleted teachers — for "Silinen Öğretmenler" card on Reports page
         [Authorize(Roles = RoleNames.Admins)]
         [HttpGet("deleted")]
         public async Task<IActionResult> GetDeletedTeachers()

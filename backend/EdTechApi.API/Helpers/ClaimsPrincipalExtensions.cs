@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.API.Helpers
 {
-    // [Authorize(Roles = ...)] için: yöneticinin her yazımı IsAdmin() ile aynı kabul edilir
+    // For [Authorize(Roles = ...)]: any spelling of admin is treated the same as IsAdmin()
     public static class RoleNames
     {
         public const string Admins = "Admin,SuperAdmin,superadmin";
@@ -15,14 +15,14 @@ namespace EdTechApi.API.Helpers
 
     public static class ClaimsPrincipalExtensions
     {
-        // Token kimliği değişmez kullanıcı Id'sidir (sub). Kullanıcı adı değişebilir ve boşalan ad başka hesaba
-        // geçebilir; bu yüzden token'daki ad hiçbir zaman kimlik için okunmaz.
-        public const string UsernameClaim = "edtech:db_username"; // OnTokenValidated veritabanından ekler
-        public const string DisplayUsernameClaim = "username";    // yalnızca arayüzde gösterim için
+        // Token identity is the immutable user Id (sub). Username can change and a released name can
+        // transfer to another account; therefore, the name in the token is never read for identity.
+        public const string UsernameClaim = "edtech:db_username"; // OnTokenValidated adds it from the database
+        public const string DisplayUsernameClaim = "username";    // only for display in the UI
         public const string SecurityStampClaim = "sst";
 
-        // Parola özetinden türeyen damga: parola değişince eski token'lar geçersiz olur (çalınan token şifre
-        // değiştirildikten sonra kullanılamaz). Özetin kendisi token'a girmez.
+        // Stamp derived from password hash: when password changes, old tokens become invalid (a stolen token
+        // cannot be used after password is changed). The hash itself does not go into the token.
         public static string SecurityStamp(string passwordHash) =>
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(passwordHash)))[..16];
 
@@ -30,12 +30,12 @@ namespace EdTechApi.API.Helpers
             int.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value,
                 out var id) ? id : null;
 
-        // Id'ye karşılık gelen güncel kullanıcı adı (her istekte veritabanından)
+        // Current username corresponding to Id (from database on each request)
         public static string? GetUsername(this ClaimsPrincipal user) => user.FindFirst(UsernameClaim)?.Value;
 
-        // Token doğrulandıktan sonra (Program.cs OnTokenValidated): hesap Id ile bulunur, rolü token'dakiyle aynı ve
-        // kapatılmamış, parolası token verildiğinden beri değişmemiş olmalı; güncel kullanıcı adı principal'a eklenir. Eski biçim token'ın sub'ı kullanıcı adıydı:
-        // "username" claim'i olmayan token reddedilir, yoksa "42" adlı kullanıcının eski token'ı 42 numaralı hesap sayılırdı.
+        // After token is validated (Program.cs OnTokenValidated): account is found by Id, its role matches token and
+        // is not closed, password must not have changed since token was issued; current username is added to principal. Old token format sub was username:
+        // Token without "username" claim is rejected, otherwise old token of user "42" would be treated as account 42.
         public static async Task<bool> AttachCurrentUserAsync(this ClaimsPrincipal principal, AppDbContext db)
         {
             var userId = principal.GetUserId();

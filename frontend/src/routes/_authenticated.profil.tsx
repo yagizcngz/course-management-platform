@@ -40,7 +40,7 @@ interface ProfileDto {
   source?: string;
   aboutMe?: string;
   profilePictureUrl?: string;
-  // BACKEND'DEN GELECEK İSİMLER İÇİN GÜVENLİK AĞI (BÜYÜK/KÜÇÜK HARF)
+  // Safety net for names coming from backend (case sensitivity)
   firstName?: string;
   lastName?: string;
   isProfilePublic?: boolean;
@@ -220,7 +220,7 @@ function ProfilePage() {
       return;
     }
 
-    // Backend null alanları siler; ad/soyadı ilk boşluktan ayırıyoruz.
+    // Backend deletes null fields; we split first/last name by the first space.
     const [firstName, ...lastParts] = currentUserName.split(" ");
     const lastName = lastParts.join(" ").trim();
 
@@ -268,7 +268,7 @@ function ProfilePage() {
       if (res.ok) {
         const data = await res.json();
         const fullUrl = `${API_BASE}${data.url}`;
-        // Backend AboutMe/ProfilePictureUrl null gelirse siler; mevcut değerleri de gönderiyoruz.
+        // Backend deletes AboutMe/ProfilePictureUrl if null; we also send current values.
         const saveRes = await fetch(`${API_BASE}/api/profile/me`, {
           method: "PUT",
           headers: authHeaders(),

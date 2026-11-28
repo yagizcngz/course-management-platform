@@ -13,10 +13,10 @@ namespace EdTechApi.DataAccess.Context
         public DbSet<Course> Courses { get; set; }
         public DbSet<Enrollment> Enrollments { get; set; }
         
-        // Yeni eklediğimiz Users tablosu
+        // Users table
         public DbSet<User> Users { get; set; } 
 
-        // Yeni eklediğimiz Teachers (Öğretmenler) tablosu
+        // Teachers table
         public DbSet<Teacher> Teachers { get; set; }
 
         public DbSet<SystemSetting> SystemSettings { get; set; }
@@ -37,8 +37,8 @@ namespace EdTechApi.DataAccess.Context
         public DbSet<Friendship> Friendships { get; set; }
         public DbSet<DirectMessage> DirectMessages { get; set; }
 
-        // Bütün tarihler UTC yazılır (DateTime.UtcNow) ama SQL Server datetime2 türü bilgisini saklamaz; okunan değer
-        // Unspecified olur ve JSON'a "Z"siz çıkınca tarayıcı yerel saat sanır (Türkiye'de 3 saat kayma). Okurken UTC işaretlenir.
+        // All dates are written in UTC (DateTime.UtcNow) but SQL Server datetime2 does not store kind info; read value
+        // becomes Unspecified, and when serialized to JSON without "Z" the browser assumes local time (a 3-hour shift in Turkey). Marked as UTC when reading.
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
             configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
@@ -50,14 +50,14 @@ namespace EdTechApi.DataAccess.Context
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // 1. Öğrenci numarasının benzersiz (Unique) olması kuralı:
+            // 1. Student number uniqueness rule:
              modelBuilder.Entity<Student>()
                .HasIndex(s => s.StudentNumber)
                 .IsUnique();
 
-            // 2. Soft-delete global query filter'ları: IsDeleted=true olan satırlar
-            //    normal sorgularda (GetAll, FindAsync vb.) otomatik olarak gizlenir.
-            //    "Silinenleri" görmek için servislerde IgnoreQueryFilters() kullanılıyor.
+            // 2. Soft-delete global query filters: rows with IsDeleted=true
+            //    are automatically hidden in normal queries (GetAll, FindAsync, etc.).
+            //    IgnoreQueryFilters() is used in services to view "Silinenleri".
             modelBuilder.Entity<Student>().HasQueryFilter(s => !s.IsDeleted);
             modelBuilder.Entity<Course>().HasQueryFilter(c => !c.IsDeleted);
             modelBuilder.Entity<Enrollment>().HasQueryFilter(e => !e.IsDeleted);
@@ -65,7 +65,7 @@ namespace EdTechApi.DataAccess.Context
             modelBuilder.Entity<Lesson>().HasQueryFilter(l => !l.IsDeleted);
 
             modelBuilder.Entity<SystemSetting>().HasIndex(s => s.SettingKey).IsUnique();
-            // eğitmen önce boş numarayla eklenir, numara kimlikten sonra yazılır: boş değerler indekse girmez
+            // instructor is added with empty number first, number is written after ID: null values are not indexed
             modelBuilder.Entity<Teacher>().HasIndex(t => t.TeacherNumber).IsUnique().HasFilter("[TeacherNumber] <> ''");
             modelBuilder.Entity<Course>().Property(c => c.Price).HasPrecision(18, 2);
             modelBuilder.Entity<Enrollment>().Property(e => e.Grade).HasPrecision(18, 2);
@@ -81,30 +81,30 @@ namespace EdTechApi.DataAccess.Context
                 .HasIndex(t => new { t.UserId, t.Reference })
                 .IsUnique()
                 .HasFilter("[Reference] IS NOT NULL");
-            // bir satın almanın en fazla bir iadesi, bir öğretmen payı ve bir pay geri alımı olur: eşzamanlı iki iade
-            // isteğinden ikincisi veritabanında reddedilir (bakiye iki kez artmaz)
+            // a purchase has at most one refund, one teacher share, and one share reversal: of two concurrent refund
+            // requests, the second is rejected in the database (balance does not increase twice)
             modelBuilder.Entity<WalletTransaction>()
                 .HasIndex(t => new { t.RelatedTransactionId, t.Type })
                 .IsUnique()
                 .HasFilter("[RelatedTransactionId] IS NOT NULL");
 
-            // Aynı öğrenci aynı kursa yalnızca bir aktif kayıt (soft-delete edilenler hariç)
+            // Only one active enrollment per student for the same course (excluding soft-deleted ones)
             modelBuilder.Entity<Enrollment>()
                 .HasIndex(e => new { e.StudentId, e.CourseId })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
 
-            // Bir ders öğrenci başına bir kez tamamlanır
+            // A lesson is completed once per student
             modelBuilder.Entity<LessonCompletion>().HasIndex(c => new { c.StudentId, c.LessonId }).IsUnique();
             modelBuilder.Entity<LessonCompletion>().HasOne<Student>().WithMany().HasForeignKey(c => c.StudentId);
 
-            // Bitirilen kurs öğrenci başına bir kez sayılır; Course'a FK yok, kurs kalıcı silinse de kayıt kalır
+            // Completed course is counted once per student; no FK to Course, record remains even if course is hard-deleted
             modelBuilder.Entity<CourseCompletion>().HasIndex(c => new { c.StudentId, c.CourseId }).IsUnique();
             modelBuilder.Entity<CourseCompletion>().HasOne<Student>().WithMany().HasForeignKey(c => c.StudentId);
 
-            // 3. Course - Teacher ilişkisi (Course.TeacherId nullable FK):
-            //    Bir öğretmen (hard-delete ile) silinirse buna bağlı kursların TeacherId'si
-            //    otomatik olarak null'a çekilir, kurs kaydı etkilenmez.
+            // 3. Course - Teacher relationship (Course.TeacherId nullable FK):
+            //    If a teacher is deleted (via hard-delete), TeacherId of associated courses
+            //    is automatically set to null; course record is unaffected.
             modelBuilder.Entity<CourseRating>().HasIndex(r => new { r.StudentId, r.CourseId }).IsUnique();
             modelBuilder.Entity<CourseRating>().HasIndex(r => r.CourseId);
             modelBuilder.Entity<CourseRating>().HasOne<Student>().WithMany().HasForeignKey(r => r.StudentId).OnDelete(DeleteBehavior.Cascade);
@@ -123,8 +123,8 @@ namespace EdTechApi.DataAccess.Context
                 .HasForeignKey(c => c.TeacherId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // Topluluk: kullanıcıya giden FK'lerin hiçbiri zincirleme silmez (SQL Server çoklu zincir yolunu reddeder);
-            // kalıcı temizlik (SoftDeleteCleanupService) bu satırları kendisi ayıklar
+            // Community: none of the FKs pointing to user cascade delete (SQL Server rejects multiple cascade paths);
+            // permanent cleanup (SoftDeleteCleanupService) purges these rows itself
             modelBuilder.Entity<ForumThread>().Property(t => t.Title).HasMaxLength(160);
             modelBuilder.Entity<ForumThread>().Property(t => t.Topic).HasMaxLength(32);
             modelBuilder.Entity<ForumThread>().HasIndex(t => new { t.Topic, t.LastActivityAt });
@@ -148,13 +148,13 @@ namespace EdTechApi.DataAccess.Context
             modelBuilder.Entity<DirectMessage>().HasOne<User>().WithMany().HasForeignKey(m => m.SenderId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<DirectMessage>().HasOne<User>().WithMany().HasForeignKey(m => m.RecipientId).OnDelete(DeleteBehavior.NoAction);
 
-            // NOT: Daha önce burada BCrypt.HashPassword(...) ile hash'lenmiş bir "admin" seed
-            // kullanıcısı vardı, ancak BCrypt her çağrıldığında farklı bir salt/hash ürettiği
-            // için (deterministik değil), EF Core'un migration karşılaştırmasını bozup
-            // "PendingModelChangesWarning" hatasına yol açıyordu. HasData içindeki değerler
-            // sabit olmak zorunda. Zaten "superadmin" hesabı /api/auth/register üzerinden
-            // normal şekilde oluşturulup düzgün hash'lenmiş halde veritabanında duruyor,
-            // bu yüzden buradaki seed'e ihtiyaç yok — kaldırıldı.
+            // NOTE: Previously there was an "admin" seed
+            // user here, but because BCrypt generates a different salt/hash on each call
+            // (non-deterministic), it broke EF Core's migration diffing and
+            // caused the "PendingModelChangesWarning" error. Values in HasData
+            // must be static. In any case, the "superadmin" account via /api/auth/register
+            // is created normally and stored properly hashed in the database,
+            // so there is no need for the seed here — removed.
 
             base.OnModelCreating(modelBuilder);
         }

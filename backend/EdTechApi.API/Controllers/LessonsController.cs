@@ -26,7 +26,7 @@ namespace EdTechApi.API.Controllers
             _enrollments = enrollments;
         }
 
-        // İmzalı video akışı; <video> etiketi Authorization başlığı gönderemediği için imza ile korunur.
+        // Signed video stream; protected by signature because <video> tag cannot send Authorization header.
         [AllowAnonymous]
         [HttpGet("/api/lessons/stream/{file}")]
         public IActionResult Stream(string file, [FromQuery] long exp, [FromQuery] string sig)
@@ -39,12 +39,12 @@ namespace EdTechApi.API.Controllers
             return PhysicalFile(path, contentType, enableRangeProcessing: true);
         }
 
-        // Herkese açık müfredat: kurs kimliği -> sıralı ders başlığı ve açıklaması (video bağlantısı içermez).
+        // Public curriculum: course id -> ordered lesson title and description (does not contain video link).
         [AllowAnonymous]
         [HttpGet("/api/lessons/outline")]
         public async Task<IActionResult> Outline() =>
             Ok((await _context.Lessons.AsNoTracking()
-                    // silinmiş kursun dersleri listelenmez (Course filtresi alt sorguda da uygulanır)
+                    // lessons of deleted course are not listed (Course filter also applied in subquery)
                     .Where(l => _context.Courses.Any(c => c.Id == l.CourseId))
                     .OrderBy(l => l.Order).ThenBy(l => l.Id)
                     .Select(l => new { l.CourseId, l.Title, l.Description })
@@ -54,7 +54,7 @@ namespace EdTechApi.API.Controllers
 
         public record LessonRequest(string Title, string? Description, string? VideoUrl, int? Order, int? DurationSeconds = null);
 
-        // Herkes ders başlıklarını görür; video bağlantısı yalnızca kayıtlı öğrenci, kursun öğretmeni ve yöneticiye döner.
+        // Everyone sees lesson titles; video link is only returned to enrolled student, course teacher, and admin.
         [AllowAnonymous]
         [HttpGet]
         public async Task<IActionResult> GetAll(int courseId)
@@ -76,10 +76,10 @@ namespace EdTechApi.API.Controllers
                     l.Id, l.Title, l.Description, l.Order, l.DurationSeconds,
                     VideoUrl = !hasAccess || l.VideoUrl == null ? null
                         : l.VideoUrl.StartsWith(VideoUrlSigner.Prefix) ? VideoUrlSigner.Sign(l.VideoUrl, key) : l.VideoUrl,
-                    // Düzenleme formu için saklanan ham değer
+                    // Raw value stored for edit form
                     StoredVideoUrl = canEdit ? l.VideoUrl : null
                 });
-            // ilerleme yalnızca kayıtlı öğrenciye döner
+            // progress is only returned to enrolled student
             var completed = studentId == null ? new List<int>() : await _context.LessonCompletions
                 .Where(c => c.StudentId == studentId && c.Lesson!.CourseId == courseId).Select(c => c.LessonId).ToListAsync();
             var progress = studentId == null ? null : (await _enrollments.GetProgressAsync(studentId.Value, new[] { courseId }))[courseId];
@@ -120,7 +120,7 @@ namespace EdTechApi.API.Controllers
             return Ok(new { lesson.Id, lesson.Title, lesson.Description, lesson.VideoUrl, lesson.Order });
         }
 
-        // Kayıtlı öğrenci dersi bitirdi (düğmeyle veya video sonunda); ilerleme döner
+        // Enrolled student completed lesson (via button or at video end); returns progress
         public const double WatchedShare = 0.85;
 
         [HttpPost("{id}/complete")]
@@ -128,14 +128,14 @@ namespace EdTechApi.API.Controllers
         {
             var studentId = await EnrolledStudentIdAsync(courseId);
             if (studentId == null) return StatusCode(403, "Bu kursa kayıtlı değilsiniz.");
-            // Videolu ders yalnızca sürenin en az %85'i gerçekten izlenince biter. Süreleri istemci ölçer (video sunucuda
-            // çözümlenmez); bu denetim atlanmış oynatıcıyı ve elle yapılan çağrıyı durdurur, kararlı bir saldırganı değil.
+            // A video lesson completes only when at least %85 of the duration is actually watched. Client measures duration (video on server
+            // is not decoded); this check stops a bypassed player and manual call, not a determined attacker.
             var hasVideo = await _context.Lessons.Where(l => l.Id == id && l.CourseId == courseId).Select(l => l.VideoUrl != null && l.VideoUrl != "").FirstOrDefaultAsync();
-            // Geliştirme ortamında "Tamamlandı" düğmesi (DevOverride) video koşulunu atlar; deneme için, üretimde yok sayılır.
+            // In development environment, the "Tamamlandı" button (DevOverride) bypasses video condition; for testing, ignored in production.
             var devOverride = request?.DevOverride == true && _env.IsDevelopment();
             if (hasVideo && !devOverride && (request == null || request.DurationSeconds <= 0 || request.WatchedSeconds < request.DurationSeconds * WatchedShare))
                 return BadRequest("Dersi tamamlamak için videonun en az %85'ini izleyin.");
-            // süresi bilinmeyen eski videolu derse oynatıcının ölçtüğü süre bir kez yazılır (katalog süre süzgeci için)
+            // player-measured duration is written once to old video lesson with unknown duration (for catalog duration filter)
             if (hasVideo && request != null && ValidDuration((int)request.DurationSeconds) is int measured)
                 await _context.Lessons.Where(l => l.Id == id && l.DurationSeconds == null)
                     .ExecuteUpdateAsync(u => u.SetProperty(l => l.DurationSeconds, measured));
@@ -155,14 +155,14 @@ namespace EdTechApi.API.Controllers
         {
             var lesson = await _context.Lessons.Include(l => l.Course).ThenInclude(c => c!.Teacher)
                 .FirstOrDefaultAsync(l => l.Id == id && l.CourseId == courseId);
-            // silinmiş bir kursun dersi: kurs filtresi navigasyonu boş bırakır
+            // lesson of a deleted course: course filter leaves navigation empty
             if (lesson?.Course == null) return NotFound("Ders bulunamadı.");
             if (!await CanEditAsync(lesson.Course)) return StatusCode(403, "Bu kursun derslerini düzenleyemezsiniz.");
             if (string.IsNullOrWhiteSpace(request.Title)) return BadRequest("Ders başlığı zorunludur.");
 
             lesson.Title = request.Title.Trim();
             lesson.Description = request.Description;
-            // yeni video eski süreyi geçersiz kılar; form ölçtüyse yenisi yazılır
+            // new video invalidates old duration; if measured by form, new one is written
             if (lesson.VideoUrl != request.VideoUrl || request.DurationSeconds != null)
                 lesson.DurationSeconds = ValidDuration(request.DurationSeconds);
             if (!EdTechApi.Core.Constants.SafeUrl.IsAllowed(request.VideoUrl, VideoUrlSigner.Prefix, "/uploads/"))
@@ -187,7 +187,7 @@ namespace EdTechApi.API.Controllers
             return NoContent();
         }
 
-        // 1 saniye - 6 saat dışındaki süre ölçüm hatasıdır, kaydedilmez
+        // duration outside 1 second - 6 hours is a measurement error, not saved
         private static int? ValidDuration(int? seconds) => seconds is > 0 and <= 6 * 3600 ? seconds : null;
 
         private async Task<bool> CanEditAsync(Course course)
@@ -199,7 +199,7 @@ namespace EdTechApi.API.Controllers
             return await _context.Users.AnyAsync(u => u.Id == teacherUserId && u.Username == username);
         }
 
-        // Kursa etkin kaydı olan öğrenci profili; yoksa null
+        // Student profile with active enrollment in the course; null otherwise
         private async Task<int?> EnrolledStudentIdAsync(int courseId)
         {
             var username = User.GetUsername();
@@ -214,7 +214,7 @@ namespace EdTechApi.API.Controllers
     {
         public double WatchedSeconds { get; set; }
         public double DurationSeconds { get; set; }
-        /// <summary>Yalnızca Development ortamında geçerli: izleme süresi aranmadan ders tamamlanır.</summary>
+        /// <summary>Valid only in Development environment: lesson is completed without requiring watch time.</summary>
         public bool DevOverride { get; set; }
     }
 }

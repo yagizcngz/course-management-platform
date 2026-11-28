@@ -1,7 +1,7 @@
 namespace EdTechApi.Core.Entities
 {
-    // Öğretmenin branş değişikliği talebi; Teacher.Branch yalnızca yönetici onayıyla değişir.
-    // Öğretmen başına en fazla bir Pending talep olur (yenisi eskisini geri çeker).
+    // Teacher's branch change request; Teacher.Branch only changes with admin approval.
+    // At most one Pending request per teacher (new one withdraws the old one).
     public class BranchChangeRequest
     {
         public int Id { get; set; }

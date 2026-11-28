@@ -40,7 +40,7 @@ namespace EdTechApi.API.Controllers
             if (course == null) return NotFound("Kurs bulunamadı.");
             if (course.Teacher?.UserId == user.Id) return BadRequest("Kendi kursunuza katılamazsınız.");
 
-            // Ücretli kurslar cüzdan üzerinden satın alınır; satın alınmış veya bitirilmişse tekrar katılım ücretsiz
+            // Paid courses are purchased via wallet; re-enrollment is free if already purchased or completed
             if (course.Price > 0 && !await _walletService.OwnsCourseAsync(user.Id, courseId))
                 return BadRequest("Bu kurs ücretli. Lütfen satın alın.");
 
@@ -86,7 +86,7 @@ namespace EdTechApi.API.Controllers
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
             if (user == null) return Unauthorized();
-            // Yöneticiler kursa katılmaz; ortak sayfalar bu ucu her rol için çağırdığından 403 yerine boş liste.
+            // Admins do not enroll in courses; since shared pages call this endpoint for every role, returns empty list instead of 403.
             var role = user.Role.ToLower();
             if (role != "student" && role != "user" && role != "teacher") return Ok(new List<object>());
 
@@ -113,8 +113,8 @@ namespace EdTechApi.API.Controllers
             return Ok(new { message = "Kayıt başarıyla silindi." });
         }
 
-        // Kapasite sayıları için herkes kayıtları görür; ad/numara yalnızca yöneticiye,
-        // kursun öğretmenine ve kaydın sahibine gösterilir.
+        // Everyone sees enrollments for capacity counts; name/number is shown only to admin,
+        // the course teacher, and the enrollment owner.
         [Authorize]
         [HttpGet]
         public async Task<IActionResult> GetAllEnrollments()
@@ -128,7 +128,7 @@ namespace EdTechApi.API.Controllers
             var myStudentId = await _context.Students.Where(s => s.UserId == user.Id).Select(s => (int?)s.Id).FirstOrDefaultAsync();
             var myCourseIds = await _context.Courses.Where(c => c.Teacher != null && c.Teacher.UserId == user.Id).Select(c => c.Id).ToListAsync();
 
-            // başkalarının satırı yalnızca "bu kursta bir kayıt" der: kart sayıları çalışır, kimin nerede olduğu görünmez
+            // other people's row only says "bu kursta bir kayıt": card counts work, who is where is not visible
             foreach (var e in enrollments.Where(e => e.StudentId != myStudentId && !myCourseIds.Contains(e.CourseId)))
             {
                 e.StudentId = 0;
@@ -138,7 +138,7 @@ namespace EdTechApi.API.Controllers
             return Ok(enrollments);
         }
 
-        // Silinmiş (soft-deleted) kayıtlar — Raporlar sayfasındaki "Silinen Kayıtlar" kartı için
+        // Soft-deleted records — for the "Silinen Kayıtlar" card on the Raporlar page
         [Authorize(Roles = RoleNames.Admins)]
         [HttpGet("deleted")]
         public async Task<IActionResult> GetDeletedEnrollments()

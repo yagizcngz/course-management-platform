@@ -3,7 +3,7 @@ namespace EdTechApi.Core.Entities
     public class SupportRequest
     {
         public int Id { get; set; }
-        public int? UserId { get; set; } // Hangi kullanıcı gönderdi (Guest ise null)
+        public int? UserId { get; set; } // Which user sent it (null if Guest)
         public string Name { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string? Phone { get; set; }

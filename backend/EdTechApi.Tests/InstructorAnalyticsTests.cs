@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.Tests
 {
-    // Eğitmen panelinin öğrenci listesi ve ortalama ilerlemesi; bellek içi SQLite.
+    // Instructor dashboard student list and average progress; in-memory SQLite.
     public class InstructorAnalyticsTests : IDisposable
     {
         private readonly SqliteConnection _connection;

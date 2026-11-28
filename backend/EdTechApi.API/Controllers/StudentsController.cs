@@ -26,13 +26,13 @@ namespace EdTechApi.API.Controllers
             _context = context;
         }
 
-        // Yönetici herkesi, öğretmen yalnızca kendi kurslarındaki öğrencileri görür; öğrenciler listeyi göremez.
+        // Admin sees everyone, teacher sees only students in their own courses; students cannot see the list.
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
             if (User.IsAdmin()) return Ok(await _studentService.GetAllStudentsAsync());
             if (!User.IsInRole("Teacher")) return StatusCode(403, "Öğrenci listesini görme yetkiniz yok.");
-            // eğitmen kendi öğrencilerinin e-postasını görmez (eğitmen analizleriyle aynı kural)
+            // instructor cannot see their students' emails (same rule as instructor analytics)
             var mine = await StudentsOfMyCourses().AsNoTracking().ToListAsync();
             foreach (var s in mine) s.Email = "";
             return Ok(mine);
@@ -69,7 +69,7 @@ namespace EdTechApi.API.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateStudent([FromBody] Student newStudent)
         {
-            // Gövdeden gelen ilişki/sistem alanlarını yok say (over-posting)
+            // Ignore relationship/system fields from body (over-posting)
             newStudent.Id = 0; newStudent.User = null; newStudent.UserId = null; newStudent.IsDeleted = false;
             newStudent.Enrollments = new List<Enrollment>();
             try
@@ -79,7 +79,7 @@ namespace EdTechApi.API.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                // Servisten gelen benzersizlik hatasını yakalayıp arayüze iletiyoruz
+                // Catch uniqueness error from service and forward to UI
                 return BadRequest(ex.Message);
             }
         }
@@ -104,7 +104,7 @@ namespace EdTechApi.API.Controllers
             return NoContent();
         }
 
-        // Silinmiş (soft-deleted) öğrenciler — Raporlar sayfasındaki "Silinen Öğrenciler" kartı için
+        // Soft-deleted students — for "Silinen Öğrenciler" card on Reports page
         [Authorize(Roles = RoleNames.Admins)]
         [HttpGet("deleted")]
         public async Task<IActionResult> GetDeletedStudents()

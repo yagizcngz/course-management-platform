@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
-// Kontrolü tek bir yerden yapıp gerekirse login'e atan yardımcı fonksiyon
+// Helper function that performs the check in one place and redirects to login if needed
 const checkAndHandleExpiry = (navigate: ReturnType<typeof useNavigate>) => {
   const token = localStorage.getItem("jwt_token");
 
@@ -30,17 +30,17 @@ function AuthenticatedLayout() {
   const pathname = useRouterState({ select: (s) => s.resolvedLocation?.pathname });
   const reduceMotion = useReducedMotion();
 
-  // "idle" -> henüz kontrol edilmedi (ilk render)
-  // "authed" -> token var ve süresi dolmamış, sayfayı göster
-  // "unauthed" -> token yok veya süresi dolmuş, login'e yönlendiriliyor
+  // "idle" -> not checked yet (initial render)
+  // "authed" -> token exists and not expired, show page
+  // "unauthed" -> token missing or expired, redirecting to login
   const [authState, setAuthState] = useState<"idle" | "authed" | "unauthed">("idle");
 
   useEffect(() => {
-    // GÜVENLİK KALKANI — sadece tarayıcıda çalışır (SSR sırasında localStorage
-    // yok, bu yüzden bu kontrolü beforeLoad'da değil, component mount olduktan
-    // sonra client-side'da yapıyoruz).
+    // Security shield — runs only in the browser (during SSR, localStorage
+    // is unavailable, so we do this check not in beforeLoad, but after component
+    // mounts on the client side).
 
-    // 1) Layout ilk mount olduğunda hemen kontrol et
+    // 1) Check immediately when Layout first mounts
     const stillValid = checkAndHandleExpiry(navigate);
     setAuthState(stillValid ? "authed" : "unauthed");
     // the API rejects a token whose account was closed (or renamed) even before it expires
@@ -53,11 +53,11 @@ function AuthenticatedLayout() {
         })
         .catch(() => {});
 
-    // 2) ÖNEMLİ: _authenticated layout'u, /ogrenciler, /kurslar, /kayitlar gibi
-    // sayfalar arasında sidebar'dan gezinirken yeniden mount OLMUYOR — sadece
-    // Outlet içeriği değişiyor. Bu yüzden tek seferlik kontrol yeterli değil;
-    // token süresi uygulama açıkken dolarsa da yakalamak için periyodik olarak
-    // (her 15 saniyede bir) tekrar kontrol ediyoruz.
+    // 2) IMPORTANT: The _authenticated layout, when navigating between pages like /ogrenciler, /kurslar, /kayitlar
+    // from the sidebar does NOT remount — only
+    // the Outlet content changes. That is why a one-time check is not enough;
+    // to also catch if the token expires while the app is open, we periodically
+    // recheck (every 15 seconds).
     const intervalId = setInterval(() => {
       checkAndHandleExpiry(navigate);
     }, 15_000);
@@ -65,8 +65,8 @@ function AuthenticatedLayout() {
     return () => clearInterval(intervalId);
   }, [navigate]);
 
-  // Kontrol tamamlanana kadar veya yönlendirme gerçekleşene kadar
-  // korumalı içeriği asla göstermiyoruz.
+  // Until the check is completed or redirect occurs,
+  // we never show protected content.
   if (authState !== "authed") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">

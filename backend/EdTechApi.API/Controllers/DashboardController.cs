@@ -33,8 +33,8 @@ namespace EdTechApi.API.Controllers
             });
         }
 
-        // GET: api/dashboard/pending-requests — yöneticinin bekleyen işleri; kenar çubuğu rozeti ve İstekler sekmeleri bunu okur.
-        // Sayımlar İstekler sayfasındaki listelerle aynı kayıtları görür (silinmiş kurs/öğretmen ve yöneticinin sildiği istekler hariç).
+        // GET: api/dashboard/pending-requests — the admin's pending work; the sidebar badge and the Requests page tabs read it.
+        // The counts see the same rows as the lists on the Requests page (except deleted courses/teachers and requests the admin deleted).
         [HttpGet("pending-requests")]
         [Authorize(Roles = RoleNames.Admins)]
         public async Task<IActionResult> GetPendingRequests()

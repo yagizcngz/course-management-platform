@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle, ThemeToggle } from "./DisplayToggles";
 
-// Arama kutusu için dışarıdan alacağımız özellikleri (props) tanımlıyoruz
+// Defining props received for the search box
 interface PageHeaderProps {
   crumb: string;
   action?: ReactNode;
@@ -22,8 +22,8 @@ export function PageHeader({ crumb, action, searchValue, onSearchChange }: PageH
           <input
             type="text"
             placeholder={t("searchPlaceholder")}
-            value={searchValue || ""} // Kutudaki yazı
-            onChange={(e) => onSearchChange(e.target.value)} // Yazı değiştikçe haber ver
+            value={searchValue || ""} // Text in the box
+            onChange={(e) => onSearchChange(e.target.value)} // Notify when text changes
             className="h-9 bg-card border border-border text-sm px-4 rounded-full w-32 sm:w-64 transition-[box-shadow,border-color] focus:border-gold focus:ring-4 focus:ring-gold/15 outline-none"
           />
         )}

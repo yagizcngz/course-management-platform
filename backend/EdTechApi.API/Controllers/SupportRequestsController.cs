@@ -27,7 +27,7 @@ namespace EdTechApi.API.Controllers
             _logger = logger;
         }
 
-        // Herkese açık form: alanlar sınırlı, aşan istek [ApiController] doğrulamasıyla 400 döner
+        // Public form: fields are limited, exceeding request returns 400 via [ApiController] validation
         public class CreateSupportRequestDto
         {
             [StringLength(100)] public string Name { get; set; } = string.Empty;
@@ -37,7 +37,7 @@ namespace EdTechApi.API.Controllers
         }
 
         // POST /api/supportrequests
-        // Herkes (Guest dahil) form gönderebilir. Giriş yaptıysa UserId eklenir.
+        // Anyone (including Guest) can submit form. UserId is added if logged in.
         [HttpPost]
         [EnableRateLimiting("support")]
         public async Task<IActionResult> CreateSupportRequest([FromBody] CreateSupportRequestDto dto)
@@ -52,18 +52,18 @@ namespace EdTechApi.API.Controllers
                 {
                     userId = currentUser.Id;
                     
-                    // Oturum açmış kullanıcının adını ve e-postasını otomatik doldur
+                    // Auto-fill name and email of logged-in user
                     dto.Name = $"{currentUser.FirstName} {currentUser.LastName}".Trim();
                     dto.Email = currentUser.Email ?? "";
                 }
             }
 
-            // Guest kullanıcılar için boşluk kontrolü (sadece oturum açmamışsa)
+            // Whitespace check for Guest users (only if not logged in)
             if (userId == null && (string.IsNullOrWhiteSpace(dto.Name) || string.IsNullOrWhiteSpace(dto.Email)))
             {
                 return BadRequest(new { message = "Name and Email are required for guest users." });
             }
-            // yönetici yanıtı bu adrese e-postayla gider; adres olmayan metin kabul edilmez
+            // admin reply is emailed to this address; non-address text is not accepted
             if (userId == null && !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(dto.Email))
                 return BadRequest("Geçerli bir e-posta adresi giriniz.");
 
@@ -85,7 +85,7 @@ namespace EdTechApi.API.Controllers
         }
 
         // GET /api/supportrequests
-        // Sadece Admin görebilir. Tüm destek talepleri.
+        // Only Admin can view. All support requests.
         [HttpGet]
         [Authorize(Roles = RoleNames.Admins)]
         public async Task<IActionResult> GetAllRequests()
@@ -114,7 +114,7 @@ namespace EdTechApi.API.Controllers
         }
 
         // GET /api/supportrequests/my-requests
-        // Giriş yapan öğrenci/öğretmen kendi taleplerini ve adminin yanıtlarını görebilir.
+        // Logged-in student/teacher can see their own requests and admin replies.
         [HttpGet("my-requests")]
         [Authorize]
         public async Task<IActionResult> GetMyRequests()
@@ -136,7 +136,7 @@ namespace EdTechApi.API.Controllers
             return Ok(requests);
         }
 
-        private const int MaxReply = 4000; // talep metniyle aynı sınır
+        private const int MaxReply = 4000; // same limit as request text
 
         public class ReplySupportRequestDto
         {
@@ -144,7 +144,7 @@ namespace EdTechApi.API.Controllers
         }
 
         // POST /api/supportrequests/{id}/reply
-        // Admin tarafından bir talebe cevap vermek
+        // Reply to a request by Admin
         [HttpPost("{id}/reply")]
         [Authorize(Roles = RoleNames.Admins)]
         public async Task<IActionResult> ReplyToRequest(int id, [FromBody] ReplySupportRequestDto dto)
@@ -164,7 +164,7 @@ namespace EdTechApi.API.Controllers
 
             await _context.SaveChangesAsync();
 
-            // yanıt e-postası: hesabı olan kullanıcı Ayarlar'daki e-posta bildirimlerini kapattıysa gönderilmez
+            // reply email: not sent if registered user disabled email notifications in Settings
             var owner = request.UserId == null ? null
                 : await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == request.UserId);
             var to = owner?.Email ?? request.Email;
@@ -177,7 +177,7 @@ namespace EdTechApi.API.Controllers
                 }
                 catch (Exception ex)
                 {
-                    // yanıt kaydedildi; e-posta gidemese de talep sahibi uygulamada görür
+                    // reply saved; even if email fails to send, requester sees it in app
                     _logger.LogWarning(ex, "Destek yanıtı e-postası gönderilemedi (talep {Id}).", id);
                 }
             }

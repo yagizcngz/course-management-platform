@@ -1,11 +1,11 @@
 namespace EdTechApi.Core.Constants
 {
-    // Kullanıcının kaydettiği görsel/video adresi: yalnızca https, sitenin kendi yüklemeleri (verilen önekler) veya
-    // eski satırlardaki gömülü görsel. javascript:, http: ve başka şemalar başka kullanıcıların tarayıcısına gitmez.
+    // Image/video URL saved by user: only https, site's own uploads (given prefixes), or
+    // embedded image in legacy rows. javascript:, http: and other schemes are not sent to other users' browsers.
     public static class SafeUrl
     {
         public const string Error = "Geçersiz bağlantı adresi.";
-        // eski satırların gömülü fotoğrafları (~1,5 MB görsel) geçer; her profil/kurs listesine gömülen dev metin geçmez
+        // embedded photos in legacy rows (~1,5 MB image) pass; giant text embedded in every profile/course list does not pass
         public const int MaxDataImageLength = 2_000_000;
 
         public static bool IsAllowed(string? url, params string[] localPrefixes)

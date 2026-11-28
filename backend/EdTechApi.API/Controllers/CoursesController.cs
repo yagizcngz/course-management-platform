@@ -56,7 +56,7 @@ namespace EdTechApi.API.Controllers
             return Ok(courses);
         }
 
-        // Katalog vitrinleri için kurs başına kayıt sayıları (kimlik gerekmez; kişisel veri yok)
+        // Enrollment counts per course for catalog showcases (no auth required; no personal data)
         [HttpGet("stats")]
         public async Task<IActionResult> GetStats() => Ok(await _courseService.GetCourseStatsAsync());
 
@@ -71,7 +71,7 @@ namespace EdTechApi.API.Controllers
             return Ok(course);
         }
 
-        // Puan özeti herkese açık; oturum açmış öğrenci kendi puanını ve puan verip veremeyeceğini de görür
+        // Rating summary is public; logged-in student also sees their own rating and whether they can rate
         [HttpGet("{id}/rating")]
         public async Task<IActionResult> GetRating(int id)
         {
@@ -105,7 +105,7 @@ namespace EdTechApi.API.Controllers
             return Ok(await _courseService.RemoveRatingAsync(studentId.Value, id));
         }
 
-        // Oturumdaki kullanıcının öğrenci kaydı (öğretmenler kurs alınca oluşur); yönetici ve misafirde null
+        // Current user's student record (created when teachers take courses); null for admin and guest
         private async Task<int?> OwnStudentIdAsync()
         {
             var username = User.GetUsername();
@@ -116,22 +116,22 @@ namespace EdTechApi.API.Controllers
                 .FirstOrDefaultAsync();
         }
 
-        // NOT: Önceden sadece "Admin" idi. Frontend'de (kurslar.tsx) canManage kontrolü
-        // "Eğitmen", "Admin" ve "superadmin" rollerine izin veriyordu; bu yüzden Eğitmen
-        // veya superadmin ile giriş yapan biri kurs oluşturma butonunu görüyor ama backend
-        // 403 döndürüyordu. Rol listesi frontend'deki canManage ile eşleşecek şekilde
-        // genişletildi.
+        // NOTE: Previously was only "Admin". Frontend (kurslar.tsx) canManage check
+        // allowed "Eğitmen", "Admin", and "superadmin" roles; therefore an Instructor
+        // or superadmin logged in could see the course creation button, but backend
+        // returned 403. Role list to match canManage in the frontend was
+        // expanded.
         [Authorize(Roles = RoleNames.AdminsAndTeachers)]
         [HttpPost]
         public async Task<IActionResult> CreateCourse([FromBody] Course newCourse)
         {
-            // Gövdeden gelen ilişki/sistem alanlarını yok say (over-posting)
+            // Ignore relationship/system fields from body (over-posting)
             newCourse.Id = 0; newCourse.Teacher = null; newCourse.IsDeleted = false; newCourse.DeletedAt = null;
             newCourse.CreatedAt = DateTime.UtcNow;
-            if (!User.IsAdmin()) newCourse.IsFeatured = false; // öne çıkarma yönetici kararı
+            if (!User.IsAdmin()) newCourse.IsFeatured = false; // featuring is an admin decision
             newCourse.Enrollments = new List<Enrollment>();
 
-            // Öğretmen yalnızca kendi adına kurs açabilir
+            // Teacher can only create courses in their own name
             var ownTeacherId = await GetOwnTeacherIdAsync();
             if (User.IsInRole("Teacher"))
             {
@@ -167,8 +167,8 @@ namespace EdTechApi.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = newCourse.Id }, newCourse);
         }
 
-        // NOT: Aynı sebeple PUT de "Eğitmen" ve "superadmin" rollerine açıldı — öğretmen
-        // atama/düzenleme işlemi CourseDetailModal üzerinden bu rollerle yapılabilsin.
+        // NOTE: For the same reason, PUT was opened to "Eğitmen" and "superadmin" roles — so teacher
+        // assignment/editing can be done with these roles via CourseDetailModal.
         [Authorize(Roles = RoleNames.AdminsAndTeachers)]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateCourse(int id, [FromBody] Course updatedCourse)
@@ -178,7 +178,7 @@ namespace EdTechApi.API.Controllers
                 var ownTeacherId = await GetOwnTeacherIdAsync();
                 var ownerId = await _context.Courses.Where(c => c.Id == id).Select(c => c.TeacherId).FirstOrDefaultAsync();
                 if (ownTeacherId == null || ownerId != ownTeacherId) return StatusCode(403, "Sadece kendi kurslarınızı düzenleyebilirsiniz.");
-                updatedCourse.TeacherId = ownTeacherId; // öğretmen kursu başkasına devredemez
+                updatedCourse.TeacherId = ownTeacherId; // teacher cannot transfer the course to someone else
             }
 
             var (isValid, error) = await ValidateCategoryAndTeacherAsync(updatedCourse);
@@ -195,8 +195,8 @@ namespace EdTechApi.API.Controllers
             return NoContent();
         }
 
-        // NOT: Önceden hiç [Authorize] yoktu, yani kimlik doğrulaması olmadan da
-        // çağrılabiliyordu. POST/PUT ile aynı rol setine kısıtlandı.
+        // NOTE: Previously had no [Authorize] at all, meaning even without authentication it
+        // could be called. Restricted to the same set of roles as POST/PUT.
         [Authorize(Roles = RoleNames.AdminsAndTeachers)]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteCourse(int id)
@@ -211,7 +211,7 @@ namespace EdTechApi.API.Controllers
             return NoContent();
         }
 
-        // Silinmiş (soft-deleted) kurslar — Raporlar sayfasındaki "Silinen Kurslar" kartı için
+        // Soft-deleted courses — for the "Silinen Kurslar" card on the Raporlar page
         [Authorize(Roles = RoleNames.Admins)]
         [HttpGet("deleted")]
         public async Task<IActionResult> GetDeletedCourses()
@@ -230,10 +230,10 @@ namespace EdTechApi.API.Controllers
                 .FirstOrDefaultAsync();
         }
 
-        // Bir kursun Kategori'sinin sabit listeden olduğunu ve atanan öğretmenin branşının
-        // bu kategoriyle eşleştiğini doğrular. Bir öğretmen sadece kendi branşıyla aynı
-        // kategorideki bir kursa eğitmen olarak atanabilir. Geçerliyse Category alanını
-        // listedeki kanonik yazıma normalize eder (örn. "fen bilimleri" -> "Fen Bilimleri").
+        // Validates that a course's Category is from the fixed list and the assigned teacher's branch
+        // matches this category. A teacher can only be assigned as an instructor to a course in the same
+        // category as their own branch. If valid, normalizes the Category field
+        // to canonical casing in the list (e.g. "fen bilimleri" -> "Fen Bilimleri").
         private async Task<(bool IsValid, string? Error)> ValidateCategoryAndTeacherAsync(Course course)
         {
             var categoryName = (course.Category ?? "").ToLower();
@@ -246,7 +246,7 @@ namespace EdTechApi.API.Controllers
             }
             var normalizedCategory = category.Name;
             course.Category = normalizedCategory;
-            // kategoriye ait olmayan alt kategori sessizce düşer; seviye yalnızca bilinen üç değerden biri olabilir
+            // subcategories not belonging to category are silently dropped; level can only be one of three known values
             course.SubCategory = BranchOptions.NormalizeSubCategory(normalizedCategory, course.SubCategory);
             if (!string.IsNullOrWhiteSpace(course.Level) && course.Level is not ("Beginner" or "Intermediate" or "Advanced"))
                 return (false, "Geçersiz seviye. Beginner, Intermediate veya Advanced olmalı.");
@@ -267,7 +267,7 @@ namespace EdTechApi.API.Controllers
                 return (false, "Seçilen öğretmen bulunamadı.");
             }
 
-            // Branch virgülle ayrılmış birden fazla branş tutabilir
+            // Branch can hold multiple comma-separated branches
             var branches = (teacher.Branch ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (!branches.Contains(normalizedCategory, StringComparer.OrdinalIgnoreCase))
             {

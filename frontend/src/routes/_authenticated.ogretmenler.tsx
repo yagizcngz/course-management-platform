@@ -55,11 +55,11 @@ function TeachersPage() {
   const [newBranch, setNewBranch] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // ÇOKLU SEÇİM VE DÜZENLEME MODU STATE'LERİ
+  // Multi-select and edit mode states
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedTeacherIds, setSelectedTeacherIds] = useState<(string | number)[]>([]);
 
-  // PROFİL GÖRÜNTÜLEME İÇİN STATE
+  // State for profile viewing
   const [selectedProfileTeacher, setSelectedProfileTeacher] = useState<TeacherData | null>(null);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -151,7 +151,7 @@ function TeachersPage() {
     if (selectedTeacherIds.length === 0) return;
 
     try {
-      // Backend'de bunun için ayrı bir toplu silme uç noktası var, tek tek istek atmaya gerek yok.
+      // Backend has a separate bulk delete endpoint for this, no need to send requests one by one.
       const response = await fetch(`${API_BASE}/api/teachers/bulk-delete`, {
         method: "POST",
         headers: authHeaders(),
@@ -189,7 +189,7 @@ function TeachersPage() {
 
     setIsSubmitting(true);
     try {
-      // yönetici uç noktası giriş hesabını ve eğitmen profilini (branşıyla) birlikte açar
+      // admin endpoint creates the login account and instructor profile (with branch) together
       const res = await fetch(`${API_BASE}/api/auth/admin-create`, {
         method: "POST",
         headers: authHeaders(),
@@ -234,8 +234,8 @@ function TeachersPage() {
     ),
   );
 
-  // Aktif: en az bir kursun eğitmeni. Kurstaki TeacherId'ye bakılır; adla eşleştirme
-  // aynı adlı (veya adı başka bir adın içinde geçen) eğitmenleri karıştırıyordu.
+  // Active: instructor of at least one course. Checks TeacherId on course; matching by name
+  // confused instructors with the same name (or whose name was contained in another).
   const getTeacherStatus = (teacher: TeacherData) =>
     dbCourses.some((c) => isTaughtBy(c, teacher.id, ""))
       ? t("teachers.active")
@@ -479,7 +479,7 @@ function TeachersPage() {
                       }`}
                     >
                       <td className="px-6 py-4">
-                        {/* TIKLANABİLİR PROFİL ALANI */}
+                        {/* Clickable profile area */}
                         <div
                           className="flex items-center gap-3 cursor-pointer group w-fit"
                           onClick={() => setSelectedProfileTeacher(teacher)}
@@ -535,7 +535,7 @@ function TeachersPage() {
         </div>
       </div>
 
-      {/* PROFİL MODALI */}
+      {/* Profile modal */}
       {selectedProfileTeacher && (
         <Modal
           onClose={() => setSelectedProfileTeacher(null)}
@@ -797,7 +797,7 @@ function TeachersPage() {
         </Modal>
       )}
 
-      {/* YENİ ÖĞRETMEN EKLEME MODALI */}
+      {/* Add teacher modal */}
       {isModalOpen && (
         <Modal onClose={() => setIsModalOpen(false)} className="p-6">
           <button

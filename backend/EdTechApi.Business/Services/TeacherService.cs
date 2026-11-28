@@ -50,7 +50,7 @@ namespace EdTechApi.Business.Services
             return true;
         }
 
-        // Course.Instructor eğitmen adının kopyasıdır: ad değişince eğitmenin bütün kurslarında güncellenir
+        // Course.Instructor is a copy of instructor name: updated across all instructor's courses when name changes
         public static Task SyncInstructorNameAsync(AppDbContext db, Teacher teacher)
         {
             var name = $"{teacher.FirstName} {teacher.LastName}".Trim();
@@ -60,22 +60,22 @@ namespace EdTechApi.Business.Services
 
         public async Task DeleteTeacherAsync(int id)
         {
-            // Teacher kaydı hard-delete değil, soft-delete yapılıyor: satır DB'de kalır,
-            // sadece IsDeleted=true işaretlenir.
+            // Teacher record is soft-deleted, not hard-deleted: row remains in DB,
+            // only marked IsDeleted=true.
             var teacher = await _context.Teachers.FindAsync(id);
             if (teacher != null)
             {
                 teacher.IsDeleted = true;
                 teacher.DeletedAt = DateTime.UtcNow;
 
-                // Bağlı giriş hesabı kapatılır (AccountRetirement): kullanıcı adı boşa çıkar, cüzdan geçmişi kalır.
+                // Associated login account is closed (AccountRetirement): username is released, wallet history remains.
                 if (teacher.UserId.HasValue)
                 {
                     var user = await _context.Users.FindAsync(teacher.UserId.Value);
                     if (user != null)
                     {
                         teacher.UserId = null;
-                        // aynı hesaba bağlı kalmış bir öğrenci profili (ör. eğitmenliğe geçmiş öğrenci) silmeyi engellemesin
+                        // prevent a student profile remaining linked to the same account (e.g. student transitioned to instructor) from blocking deletion
                         foreach (var s in await _context.Students.IgnoreQueryFilters().Where(s => s.UserId == user.Id).ToListAsync())
                             s.UserId = null;
                         await AccountRetirement.RetireAsync(_context, user);
@@ -94,7 +94,7 @@ namespace EdTechApi.Business.Services
                 .ToListAsync();
         }
 
-        // --- Branş değişikliği: öğretmen talep eder, yönetici onaylar ---
+        // --- Branch change: teacher requests, admin approves ---
 
         public async Task<BranchRequestView?> GetLatestBranchRequestAsync(int teacherId) =>
             await View(_context.BranchChangeRequests.Where(r => r.TeacherId == teacherId)
@@ -114,7 +114,7 @@ namespace EdTechApi.Business.Services
                 throw new InvalidOperationException("Seçtiğiniz branşlar zaten mevcut branşlarınız.");
             await EnsureNoOrphanedCoursesAsync(teacher, branch);
 
-            // yeni talep bekleyen eskisinin yerini alır
+            // new request replaces the pending previous one
             await CancelBranchRequestAsync(teacherId);
             _context.BranchChangeRequests.Add(new BranchChangeRequest
             {
@@ -144,7 +144,7 @@ namespace EdTechApi.Business.Services
             if (request.Status != BranchRequestStatus.Pending) throw new InvalidOperationException("Bu talep zaten sonuçlandırılmış.");
             if (approve)
             {
-                // talepten sonra eski branşta kurs açılmış olabilir: onay anında yeniden denetlenir
+                // a course may have been created in the old branch after request: re-checked at approval time
                 var branch = await NormalizeBranchesAsync(request.RequestedBranch);
                 await EnsureNoOrphanedCoursesAsync(request.Teacher, branch);
                 request.Teacher.Branch = branch;
@@ -154,13 +154,13 @@ namespace EdTechApi.Business.Services
             await _context.SaveChangesAsync();
         }
 
-        // sıralama ve süzme varlık üzerinde yapılır; kayıt (record) projeksiyonu en sonda
+        // sorting and filtering are done on the entity; record projection is at the very end
         private static IQueryable<BranchRequestView> View(IQueryable<BranchChangeRequest> q) =>
             q.AsNoTracking().Select(r => new BranchRequestView(
                 r.Id, r.TeacherId, r.Teacher.FirstName + " " + r.Teacher.LastName, r.CurrentBranch, r.RequestedBranch,
                 r.Status, r.CreatedAt, r.ReviewedAt));
 
-        // Her branş kategori listesinden olmalı; kanonik yazımla, tekrarsız ve ", " ile birleşik döner
+        // Each branch must be from the category list; returned in canonical casing, deduplicated, and joined with ", "
         private async Task<string> NormalizeBranchesAsync(string? csv)
         {
             var names = await _context.Categories.AsNoTracking().Select(c => c.Name).ToListAsync();
@@ -172,7 +172,7 @@ namespace EdTechApi.Business.Services
             return string.Join(", ", picked.Distinct(StringComparer.OrdinalIgnoreCase));
         }
 
-        // Bırakılan branşta hâlâ verdiği kurs varsa değişiklik o kursları branşsız bırakırdı
+        // If there are still courses taught in the abandoned branch, the change would leave those courses branchless
         private async Task EnsureNoOrphanedCoursesAsync(Teacher teacher, string branch)
         {
             var kept = SplitBranches(branch);
@@ -200,7 +200,7 @@ namespace EdTechApi.Business.Services
             var ids = courses.Select(c => c.Id).ToList();
             var since = DateTime.UtcNow.AddDays(-30);
 
-            // aktif kayıtlar; ayrılan ve iade edenler (soft-delete) "toplam katılım"a girer
+            // active enrollments; dropped and refunded ones (soft-delete) count toward "toplam katılım"
             var active = await _context.Enrollments.Where(e => ids.Contains(e.CourseId))
                 .GroupBy(e => e.CourseId)
                 .Select(g => new { g.Key, Count = g.Count(), Recent = g.Count(e => e.EnrollmentDate >= since) })
@@ -217,14 +217,14 @@ namespace EdTechApi.Business.Services
             var ratings = await _context.CourseRatings.Where(r => ids.Contains(r.CourseId))
                 .GroupBy(r => r.CourseId).Select(g => new { g.Key, Sum = g.Sum(r => r.Stars), Count = g.Count() })
                 .ToDictionaryAsync(x => x.Key);
-            // aktif öğrencilerin ortalama ilerlemesi: bitirilen ders / toplam ders
+            // average progress of active students: completed lessons / total lessons
             var done = await _context.LessonCompletions
                 .Where(lc => lc.Lesson != null && ids.Contains(lc.Lesson.CourseId)
                              && _context.Enrollments.Any(e => e.StudentId == lc.StudentId && e.CourseId == lc.Lesson.CourseId))
                 .GroupBy(lc => lc.Lesson!.CourseId).Select(g => new { g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.Key, x => x.Count);
-            // satış ve iade kursun kendisine ait (kurs sonradan başka eğitmene geçmiş olabilir); kazanç bu eğitmenin payı:
-            // satışta Earning, iadede EarningReversal (eksi tutar)
+            // sales and refunds belong to the course itself (course might have been transferred to another instructor later); earnings are this instructor's share:
+            // Earning on sale, EarningReversal on refund (negative amount)
             var sales = await _context.WalletTransactions
                 .Where(t => t.CourseId != null && ids.Contains(t.CourseId.Value) && (t.Type == "Purchase" || t.Type == "Refund"))
                 .GroupBy(t => t.CourseId!.Value)
@@ -250,14 +250,14 @@ namespace EdTechApi.Business.Services
                 ratings.TryGetValue(c.Id, out var r) ? Math.Round((double)r.Sum / r.Count, 2) : 0,
                 r?.Count ?? 0,
                 l?.Seconds ?? 0,
-                // ortalama ilerleme (%): aktif öğrencilerin bitirdiği ders payı
+                // average progress (%): share of lessons completed by active students
                 a == null || l == null || l.Count == 0 ? 0
                     : (int)Math.Round(100.0 * Math.Min(done.GetValueOrDefault(c.Id), a.Count * l.Count) / (a.Count * l.Count))))
                 .OrderByDescending(x => x.Students).ToList();
         }
 
-        // Kursun öğrencileri ve ilerlemesi: etkin kaydı olanlar ile kurstan ayrılmış olsa da bitirenler.
-        // Kurs bu eğitmenin değilse null.
+        // Course students and progress: those with active enrollments and those who completed even if they left the course.
+        // null if course does not belong to this instructor.
         public async Task<List<CourseStudentProgress>?> GetCourseStudentsForUserAsync(int userId, int courseId)
         {
             var owns = await _context.Courses.AnyAsync(c => c.Id == courseId && c.Teacher != null && c.Teacher.UserId == userId);
@@ -285,7 +285,7 @@ namespace EdTechApi.Business.Services
                 var p = progress.GetValueOrDefault(id);
                 var finishedAt = completions.TryGetValue(id, out var at) ? at : (DateTime?)null;
                 var doneCount = p?.Done ?? 0;
-                // bitiren %100 sayılır: sonradan eklenen ders mezuniyeti geri almaz
+                // completer counts as 100%: lessons added later do not revoke graduation
                 var percent = finishedAt != null ? 100
                     : lessonIds.Count == 0 ? 0 : (int)Math.Round(100.0 * doneCount / lessonIds.Count);
                 return new CourseStudentProgress(id, s.UserId, $"{s.FirstName} {s.LastName}".Trim(), s.StudentNumber,
@@ -300,13 +300,13 @@ namespace EdTechApi.Business.Services
     public record BranchRequestView(int Id, int TeacherId, string TeacherName, string? CurrentBranch, string RequestedBranch,
         string Status, DateTime CreatedAt, DateTime? ReviewedAt);
 
-    // Eğitmen panelindeki bir kurs satırı. EverEnrolled ayrılan/iade edenleri de sayar; Earned iadeler düşülmüş paydır.
+    // A course row in instructor panel. EverEnrolled also counts dropped/refunded; Earned is share net of refunds.
     public record CourseAnalytics(int CourseId, string Title, string Category, decimal Price, int Students, int JoinedLast30,
         int EverEnrolled, int Graduates, int Lessons, int Sales, int Refunds, decimal Earned,
         double RatingAverage, int RatingCount, int DurationSeconds, int AverageProgress);
 
-    // Eğitmen panelinde bir öğrencinin kurstaki durumu. Active: etkin kaydı var (yoksa bitirip ayrılmış);
-    // CompletedAt bitirdiği an (kalıcı), LastActivity son bitirdiği dersin zamanı.
+    // A student's status in the course on instructor panel. Active: has active enrollment (otherwise completed and left);
+    // CompletedAt is completion time (permanent), LastActivity is the time of the last completed lesson.
     public record CourseStudentProgress(int StudentId, int? UserId, string Name, string StudentNumber, string? ProfilePictureUrl,
         DateTime? EnrolledAt, int CompletedLessons, int TotalLessons, int Percent, DateTime? CompletedAt,
         DateTime? LastActivity, bool Active);

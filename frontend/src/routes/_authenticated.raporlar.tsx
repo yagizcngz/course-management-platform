@@ -116,7 +116,7 @@ function ReportsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [sales, setSales] = useState<SalesSummary | null>(null);
 
-  // Veritabanından verileri çek
+  // Fetch data from database
   useEffect(() => {
     const fetchReportsData = async () => {
       const headers = authHeaders();
@@ -161,7 +161,7 @@ function ReportsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load once; t only words the failure toast
   }, []);
 
-  // --- DİNAMİK KPI (BÜYÜME) HESAPLAMALARI ---
+  // --- Dynamic KPI (growth) calculations ---
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
@@ -169,14 +169,14 @@ function ReportsPage() {
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
   const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
 
-  // 1. Yeni öğrenciler: bu ay katılanlar geçen ay katılanlarla karşılaştırılır
+  // 1. New students: those who joined this month are compared to last month
   const newStudents = thisAndLastMonth(
     dbStudents.map((s) => s.createdAt || s.date),
     now,
   );
   const studentGrowth = growthPercent(newStudents.current, newStudents.previous);
 
-  // 2. Yeni Kayıtlar (son 30 gün vs önceki 30 gün ivmesi)
+  // 2. New enrollments (last 30 days vs previous 30 days momentum)
   let enrollmentsLast30 = 0;
   let enrollmentsPrev30 = 0;
   dbEnrollments.forEach((e) => {
@@ -191,7 +191,7 @@ function ReportsPage() {
   });
   const enrollmentGrowth = growthPercent(enrollmentsLast30, enrollmentsPrev30);
 
-  // 3. Gelir: cüzdan satın alma kayıtlarından (iadeler düşülmüş, net) — /api/wallet/summary
+  // 3. Revenue: from wallet purchase records (refunds deducted, net) — /api/wallet/summary
   const monthRevenue = (year: number, month: number) =>
     sales?.monthly.find((m) => m.year === year && m.month === month + 1)?.revenue ?? 0;
   const lastMonthDate = new Date(currentYear, currentMonth - 1, 1);
@@ -201,22 +201,22 @@ function ReportsPage() {
 
   const dynamicRevenue = formatTry(revThisMonth);
 
-  // --- DİĞER METRİK HESAPLAMALARI ---
+  // --- Other metric calculations ---
 
   // Toplamlar
   const totalStudents = dbStudents.length;
   const activeCourses = dbCourses.length;
   const totalTeachers = dbTeachers.length;
 
-  // Silinenler (soft-delete edilmiş kayıtlar)
+  // Deleted items (soft-deleted records)
   const totalDeletedStudents = deletedStudents.length;
   const totalDeletedCourses = deletedCourses.length;
   const totalDeletedTeachers = deletedTeachers.length;
   const totalDeletedEnrollments = deletedEnrollments.length;
 
-  // Aylık Kayıt Trendi (Grafik Verisi) — takvim yılına (örn. sabit "2026") bağlı kalmayan,
-  // bugünden geriye doğru son 12 ayı kapsayan kayan pencere. Eskiden "d.getFullYear() === currentYear"
-  // filtresi vardı; kayıt tarihleri farklı bir yıla denk gelince grafik tamamen boş görünüyordu.
+  // Monthly Enrollment Trend (Chart Data) — not tied to calendar year (e.g. fixed "2026"),
+  // rolling window covering last 12 months backwards from today. Previously had "d.getFullYear() === currentYear"
+  // filter; when enrollment dates fell in a different year, the chart appeared completely empty.
   const trendMonths = Array.from({ length: 12 }).map((_, i) => {
     const d = new Date(currentYear, currentMonth - 11 + i, 1);
     return { year: d.getFullYear(), month: d.getMonth() };
@@ -232,7 +232,7 @@ function ReportsPage() {
       }).length,
   );
 
-  // Farklı bir yıla denk gelen aylarda karışıklık olmasın diye kısa yıl ekleniyor (örn. "Oca '25")
+  // Short year is added to avoid confusion for months falling in a different year (e.g. "Oca '25")
   const monthLabel = (year: number, month: number) =>
     t(`reports.months.${month}`) + (year !== currentYear ? ` '${String(year).slice(2)}` : "");
   const dynamicMonthlyTrend = trendMonths.map(({ year, month }, index) => ({
@@ -249,7 +249,7 @@ function ReportsPage() {
       <PageHeader crumb={t("reports.breadcrumb")} />
 
       <div className="p-8 space-y-8 animate-reveal">
-        {/* Son Eklenen Öğrenciler — en üstte */}
+        {/* Recently Added Students — at the top */}
         <section className="space-y-4">
           <SectionHeader title={t("reports.recentlyAddedStudents")} />
           <div className="bg-card border border-border overflow-x-auto rounded-md shadow-sm">
@@ -394,7 +394,7 @@ function ReportsPage() {
           </div>
         </section>
 
-        {/* KPI kartları — üst sıra: toplamlar, alt sıra: aynı sütunda ilgili "silinen" kartı */}
+        {/* KPI cards — top row: totals, bottom row: related "silinen" card in the same column */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <KpiCard
             label={t("reports.totalStudents")}
@@ -446,7 +446,7 @@ function ReportsPage() {
           />
         </div>
 
-        {/* Aylık Gelir ve Yıllık Gelir (Projeksiyon) — yan yana */}
+        {/* Monthly Revenue and Annual Revenue (Projection) — side by side */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <KpiCard
             label={t("reports.monthlyRevenue")}

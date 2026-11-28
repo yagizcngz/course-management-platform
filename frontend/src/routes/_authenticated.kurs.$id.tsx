@@ -62,7 +62,7 @@ interface CourseLessons {
   lessons: Lesson[];
 }
 
-// YouTube bağlantısını gömülebilir adrese çevirir; yüklenen dosyalar API sunucusundan gelir
+// Converts YouTube link to embeddable address; uploaded files come from the API server
 const toPlayable = (url: string) => {
   const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{11})/);
   if (yt) return { kind: "embed" as const, src: `https://www.youtube.com/embed/${yt[1]}` };
@@ -137,7 +137,7 @@ function CoursePage() {
     if (!data) return;
     setBusy(true);
     try {
-      // Ücretsiz veya sahip olunan kurs: katıl; değilse satın al
+      // Free or owned course: join; otherwise buy
       const paid = data.course.price > 0 && !owned;
       const url = paid
         ? `${API_BASE}/api/wallet/purchase/${id}`

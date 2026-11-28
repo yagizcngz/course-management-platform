@@ -6,14 +6,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.API.Helpers
 {
-    // Forum, arkadaşlık ve mesajlaşmanın ortak parçaları
+    // Shared parts of forum, friendships, and messaging
     public static class CommunityHelpers
     {
-        // hesabın varlığı ve rolü OnTokenValidated'da (Program.cs) denetlenir
+        // account existence and role are checked in OnTokenValidated (Program.cs)
         public static Task<int?> CurrentUserIdAsync(this AppDbContext db, ClaimsPrincipal principal) =>
             Task.FromResult(principal.GetUserId());
 
-        // Profil kartının küçük hâli: forumda yazar, mesajlarda karşı taraf
+        // Compact profile card: author in forum, peer in messages
         public record UserCard(int Id, string Username, string FirstName, string LastName, string Role, string? ProfilePictureUrl);
 
         public static readonly Expression<Func<User, UserCard>> ToCard =

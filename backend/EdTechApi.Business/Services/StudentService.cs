@@ -31,7 +31,7 @@ namespace EdTechApi.Business.Services
             
             if (isNumberExist)
             {
-                // Varsa bir istisna (exception) fırlatıyoruz, bunu Controller yakalayacak
+                // Throw an exception if present, which the Controller will catch
                 throw new InvalidOperationException("Bu öğrenci numarası sistemde zaten kayıtlı. Lütfen farklı bir numara giriniz.");
             }
 
@@ -41,9 +41,9 @@ namespace EdTechApi.Business.Services
 
         public async Task DeleteStudentsAsync(params int[] ids)
         {
-            // Student kaydı hard-delete değil, soft-delete yapılıyor: satır DB'de kalır,
-            // sadece IsDeleted=true işaretlenir. Böylece Raporlar sayfası gerçek
-            // "silinen öğrenci" sayısını gösterebiliyor. Tek SaveChanges: ya hepsi silinir ya hiçbiri.
+            // Student record is soft-deleted, not hard-deleted: row remains in DB,
+            // only marked IsDeleted=true. That way the Reports page can show actual
+            // deleted-student count. Single SaveChanges: either all are deleted or none.
             foreach (var id in ids)
             {
                 var student = await _context.Students.FindAsync(id);
@@ -51,7 +51,7 @@ namespace EdTechApi.Business.Services
                 student.IsDeleted = true;
                 student.DeletedAt = DateTime.UtcNow;
 
-                // Bağlı giriş hesabı kapatılır (AccountRetirement): kullanıcı adı boşa çıkar, cüzdan geçmişi kalır.
+                // Associated login account is closed (AccountRetirement): username is released, wallet history remains.
                 if (student.UserId.HasValue)
                 {
                     var user = await _context.Users.FindAsync(student.UserId.Value);
@@ -86,7 +86,7 @@ namespace EdTechApi.Business.Services
     student.Email = updatedStudent.Email;
     student.AboutMe = updatedStudent.AboutMe;
     student.ProfilePictureUrl = updatedStudent.ProfilePictureUrl;
-    // StudentNumber ve CreatedAt'e bilerek dokunmuyoruz — bunlar sabit kalmalı
+    // Intentionally not touching StudentNumber and CreatedAt — these must remain fixed
 
     await _context.SaveChangesAsync();
     return true;

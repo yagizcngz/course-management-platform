@@ -57,7 +57,7 @@ function HomePage() {
 
   const [showAllPopular, setShowAllPopular] = useState(false);
 
-  // Kurs tanıtım/düzenleme modalı için (Kurslar sayfasındakiyle aynı bileşen)
+  // For course preview/edit modal (same component as on the Kurslar page)
   const [currentUser, setCurrentUser] = useState({
     name: t("dashboard.unknown"),
     role: t("dashboard.studentRole"),

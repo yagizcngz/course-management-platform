@@ -4,18 +4,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.Business.Services
 {
-    // Silinen giriş hesabının satırı kalır: cüzdan hareketleri (satışlar, öğretmen payları, iadeler) ona bağlı ve
-    // satır silinirse raporlardaki gelir geçmişi de silinirdi. Kullanıcı adı ve e-posta boşa çıkar, giriş kapanır.
-    // Finansal olmayan geçici veriler (ders ilerlemesi, bekleyen başvurular, arkadaşlıklar, beğeniler) hemen silinir;
-    // forum mesajları ve gönderilmiş özel mesajlar karşı tarafın geçmişi olduğu için kalır.
-    // Kayıt SaveChanges çağıranındır: değişiklikler aynı işlemde yazılır.
+    // Row of deleted login account remains: wallet transactions (sales, teacher shares, refunds) are linked to it and
+    // if row were deleted, revenue history in reports would also be lost. Username and email are cleared, login is disabled.
+    // Non-financial transient data (lesson progress, pending applications, friendships, likes) is deleted immediately;
+    // forum posts and sent private messages remain as they belong to the other party's history.
+    // Persistence belongs to caller's SaveChanges: changes are written in the same transaction.
     public static class AccountRetirement
     {
         public const string DeletedRole = "Deleted";
 
         public static async Task RetireAsync(AppDbContext db, User user)
         {
-            // sorgular veritabanındaki hâli okur: çağıranın bellekte UserId'yi boşaltmış olması sonucu değiştirmez
+            // queries read database state: caller clearing UserId in memory does not change the result
             var studentIds = await db.Students.IgnoreQueryFilters().Where(s => s.UserId == user.Id).Select(s => s.Id).ToListAsync();
             var teacherIds = await db.Teachers.IgnoreQueryFilters().Where(t => t.UserId == user.Id).Select(t => t.Id).ToListAsync();
 

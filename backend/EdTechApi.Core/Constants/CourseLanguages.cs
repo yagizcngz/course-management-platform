@@ -1,6 +1,6 @@
 namespace EdTechApi.Core.Constants
 {
-    // Kursun anlatım ve altyazı dilleri (ISO 639-1). Katalog süzgeci ve kurs formu bu listeyi kullanır.
+    // Course instruction and subtitle languages (ISO 639-1). Catalog filter and course form use this list.
     public static class CourseLanguages
     {
         public static readonly string[] All = ["tr", "en", "de", "fr", "es", "ar"];
@@ -13,7 +13,7 @@ namespace EdTechApi.Core.Constants
             return c != null && All.Contains(c) ? c : null;
         }
 
-        // "en, de,xx" -> "en,de": bilinmeyen ve anlatım diliyle aynı olanlar düşer, sıra listeyi izler
+        // "en, de,xx" -> "en,de": unknown ones and those matching instruction language are dropped, order follows list
         public static string? NormalizeList(string? csv, string language)
         {
             var picked = (csv ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)

@@ -44,7 +44,7 @@ namespace EdTechApi.API.Controllers
             });
         }
 
-        // Profil kartındaki düğme için: none | friends | outgoing | incoming
+        // For the button on profile card: none | friends | outgoing | incoming
         [HttpGet("status/{userId:int}")]
         public async Task<IActionResult> Status(int userId)
         {
@@ -55,7 +55,7 @@ namespace EdTechApi.API.Controllers
             return Ok(new { status, friendshipId = f?.Id, self = me == userId });
         }
 
-        // Kullanıcı arama (arkadaş eklemek için); en az 2 karakter
+        // User search (to add friends); at least 2 characters
         [HttpGet("search")]
         public async Task<IActionResult> Search([FromQuery] string? q)
         {
@@ -71,7 +71,7 @@ namespace EdTechApi.API.Controllers
             return Ok(users);
         }
 
-        // Karşı taraf zaten istek göndermişse bu çağrı onu kabul eder
+        // If other party already sent a request, this call accepts it
         [EnableRateLimiting("community")]
         [HttpPost("requests/{userId:int}")]
         public async Task<IActionResult> Send(int userId)
@@ -104,7 +104,7 @@ namespace EdTechApi.API.Controllers
                 return Conflict("Bu kullanıcıyla zaten bir arkadaşlık isteği var.");
             }
 
-            // A→B ve B→A aynı anda kaydedildiyse iki satır olur; iki istek de aynı kararı versin diye eski satır kalır ve kabul edilir
+            // If A→B and B→A were recorded simultaneously, there are two rows; older row remains and is accepted so both requests yield the same decision
             var reverse = await _context.Friendships.FirstOrDefaultAsync(x => x.RequesterId == userId && x.AddresseeId == me);
             if (reverse != null && reverse.Id < f.Id)
             {
@@ -129,7 +129,7 @@ namespace EdTechApi.API.Controllers
             return Ok(new { status = "friends" });
         }
 
-        // Reddet, isteği geri çek veya arkadaşlıktan çıkar
+        // Reject, retract request, or unfriend
         [EnableRateLimiting("community")]
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Remove(int id)

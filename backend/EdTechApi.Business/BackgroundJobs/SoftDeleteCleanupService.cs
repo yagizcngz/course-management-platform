@@ -7,8 +7,8 @@ using Microsoft.Extensions.Logging;
 
 namespace EdTechApi.Business.BackgroundJobs
 {
-    // Günde bir: saklama süresini (30 gün) dolduran silinmiş kayıtları kalıcı kaldırır. Raporlar silinenleri bu
-    // süre boyunca sayar; cüzdan hareketi olan kapatılmış hesaplar gelir geçmişi için hiç silinmez.
+    // Daily: permanently removes deleted records that exceeded retention period (30 days). Reports count deleted items during this
+    // period; closed accounts with wallet transactions are never deleted to preserve revenue history.
     public class SoftDeleteCleanupService : BackgroundService
     {
         public static readonly TimeSpan Retention = TimeSpan.FromDays(30);
@@ -39,7 +39,7 @@ namespace EdTechApi.Business.BackgroundJobs
                 }
                 catch (Exception ex)
                 {
-                    // veritabanı hazır değilse (ilk kurulum) uygulama ayakta kalır, ertesi gün yeniden denenir
+                    // if database is not ready (initial setup), app stays alive and retries the next day
                     _logger.LogError(ex, "Soft-delete temizlik görevi sırasında bir hata oluştu.");
                 }
 
@@ -47,23 +47,23 @@ namespace EdTechApi.Business.BackgroundJobs
             }
         }
 
-        // Testlerden de çağrılır (SQLite); yalnızca EF sorguları kullanır
+        // Also called from tests (SQLite); only uses EF queries
         public static async Task<int> PurgeAsync(AppDbContext db, DateTime threshold, CancellationToken ct = default)
         {
             var students = await db.Students.IgnoreQueryFilters()
                 .Where(s => s.IsDeleted && s.DeletedAt != null && s.DeletedAt < threshold).ToListAsync(ct);
-            db.Students.RemoveRange(students); // kayıtları ve ders tamamlamaları zincirle silinir
+            db.Students.RemoveRange(students); // enrollments and lesson completions are cascade deleted
 
             var teachers = await db.Teachers.IgnoreQueryFilters()
                 .Where(t => t.IsDeleted && t.DeletedAt != null && t.DeletedAt < threshold).ToListAsync(ct);
-            db.Teachers.RemoveRange(teachers); // kursları kalır (TeacherId null olur), talepleri zincirle silinir
+            db.Teachers.RemoveRange(teachers); // courses remain (TeacherId becomes null), requests are cascade deleted
 
             var courses = await db.Courses.IgnoreQueryFilters()
                 .Where(c => c.IsDeleted && c.DeletedAt != null && c.DeletedAt < threshold).ToListAsync(ct);
             db.Courses.RemoveRange(courses);
             await db.SaveChangesAsync(ct);
 
-            // kapatılmış hesap: cüzdan hareketi yoksa ona bağlı topluluk satırları ayıklanıp hesap silinir
+            // closed account: if no wallet activity, linked community rows are cleaned up and account is deleted
             var userIds = await db.Users
                 .Where(u => u.Role == AccountRetirement.DeletedRole && u.DeletedAt != null && u.DeletedAt < threshold
                             && !db.WalletTransactions.Any(w => w.UserId == u.Id))
@@ -83,7 +83,7 @@ namespace EdTechApi.Business.BackgroundJobs
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, (int?)null), ct);
                 await db.Teachers.IgnoreQueryFilters().Where(t => t.UserId != null && userIds.Contains(t.UserId.Value))
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, (int?)null), ct);
-                await db.Users.Where(u => userIds.Contains(u.Id)).ExecuteDeleteAsync(ct); // başvuruları zincirle silinir
+                await db.Users.Where(u => userIds.Contains(u.Id)).ExecuteDeleteAsync(ct); // applications are cascade deleted
             }
 
             return students.Count + teachers.Count + courses.Count + userIds.Count;

@@ -16,14 +16,14 @@ namespace EdTechApi.Business.Interfaces
 
         Task<Dictionary<int, CourseProgress>> GetProgressAsync(int studentId, IReadOnlyCollection<int> courseIds);
 
-        // Dersi bitmiş sayar; tüm dersler bitince kaydın durumu "Tamamlandı" olur
+        // Marks lesson as completed; when all lessons are finished, enrollment status becomes "Tamamlandı"
         Task<CourseProgress> CompleteLessonAsync(int studentId, int courseId, int lessonId);
 
-        // Öğrencinin bitirdiği kurslar (CourseCompletion): ayrılmak, iade veya sonradan eklenen ders bunu geri almaz
+        // Courses completed by student (CourseCompletion): unenrolling, refund, or later added lessons do not revert this
         Task<List<int>> GetCompletedCourseIdsAsync(int studentId);
         Task<List<EdTechApi.Core.Entities.CourseCompletion>> GetCompletionsAsync(int studentId);
 
-        // Kullanıcının Student kaydını döner; öğretmense ilk seferde oluşturur. Yoksa null.
+        // Returns user's Student record; creates on first run if teacher. Otherwise null.
         Task<EdTechApi.Core.Entities.Student?> GetOrCreateStudentForUserAsync(EdTechApi.Core.Entities.User user);
     }
 }

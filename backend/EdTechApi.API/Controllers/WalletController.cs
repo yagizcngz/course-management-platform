@@ -24,8 +24,8 @@ namespace EdTechApi.API.Controllers
             _simulatedTopUp = SimulatedTopUpEnabled(configuration, env);
         }
 
-        // Bakiye yükleme simüle: gerçek ödeme alınmadan bakiye artar. Geliştirmede açık; test/staging ortamı
-        // Wallet:SimulatedTopUp=true ile açabilir; Production'da hiçbir ayarla açılmaz (gerçek ödeme sağlayıcısı bağlanana kadar).
+        // Simulated top-up: balance increases without actual payment. Enabled in development; test/staging environment
+        // can enable via Wallet:SimulatedTopUp=true; never enabled in Production with any setting (until real payment provider is integrated).
         public static bool SimulatedTopUpEnabled(IConfiguration configuration, IWebHostEnvironment env) =>
             !env.IsProduction() && (configuration.GetValue<bool?>("Wallet:SimulatedTopUp") ?? env.IsDevelopment());
 
@@ -40,7 +40,7 @@ namespace EdTechApi.API.Controllers
             var ownedCourseIds = await _walletService.GetOwnedCourseIdsAsync(user.Id);
             var purchases = await _walletService.GetActivePurchasesAsync(user.Id);
             var refundableCourseIds = purchases.Where(p => p.Refundable).Select(p => p.CourseId).ToList();
-            // toplamlar bütün geçmişten (liste son 100 hareketle sınırlı): net harcama ve iadeler düşülmüş eğitmen kazancı
+            // totals from entire history (list is limited to last 100 transactions): net spending and instructor earnings minus refunds
             var mine = _context.WalletTransactions.Where(t => t.UserId == user.Id);
             var spent = -await mine.Where(t => t.Type == "Purchase" || t.Type == "Refund").SumAsync(t => t.Amount);
             var earned = await mine.Where(t => t.Type == "Earning" || t.Type == "EarningReversal").SumAsync(t => t.Amount);
@@ -87,12 +87,12 @@ namespace EdTechApi.API.Controllers
             return Ok(new { balance, message = "İade edildi." });
         }
 
-        // Yönetici özeti: satış adedi, toplam ciro, öğretmenlere ödenen ve platform payı
+        // Admin summary: sales count, total revenue, amount paid to teachers, and platform share
         [Authorize(Roles = RoleNames.Admins)]
         [HttpGet("summary")]
         public async Task<IActionResult> Summary()
         {
-            // Satış ve iadeler net hesaplanır: Purchase negatif, Refund pozitif tutar
+            // Sales and refunds are calculated net: Purchase is negative, Refund is positive amount
             var sales = _context.WalletTransactions.Where(t => t.Type == "Purchase" || t.Type == "Refund");
             var gross = -(await sales.SumAsync(t => (decimal?)t.Amount) ?? 0);
             var teacherEarnings = await _context.WalletTransactions

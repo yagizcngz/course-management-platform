@@ -55,21 +55,21 @@ namespace EdTechApi.Tests
 
             var teachers = _db.Teachers.ToList();
             Assert.All(teachers, t => Assert.False(string.IsNullOrWhiteSpace(t.AboutMe)));
-            // her kursun öğretmeni o kursun kategorisinde branşa sahip
+            // teacher of each course has a branch in that course's category
             Assert.All(courses, c => Assert.Contains(c.Category,
                 teachers.Single(t => t.Id == c.TeacherId).Branch!.Split(", ")));
 
             Assert.True(_db.Enrollments.Any());
             Assert.True(courses.Count(c => c.Category == "Matematik") >= 6);
             Assert.All(courses, c => Assert.Contains(c.Level, new[] { "Beginner", "Intermediate", "Advanced" }));
-            // her kategoride en az dört kurs; Türkçe kursları da katalogda
+            // at least four courses in each category; Turkish-language courses are in the catalogue too
             Assert.All(courses.GroupBy(c => c.Category), g => Assert.True(g.Count() >= 4, g.Key));
             Assert.True(courses.Count(c => c.Category == "Türk Dili ve Edebiyatı") >= 5);
-            // alt kategoriler kursun kendi kategorisinden; yeni kategoriler de dolu
+            // subcategories from the course's own category; new categories also populated
             Assert.All(courses.Where(c => c.SubCategory != null),
                 c => Assert.Contains(c.SubCategory!, BranchOptions.SubCategoriesOf(c.Category)));
             Assert.True(courses.Count(c => c.SubCategory != null) >= courses.Count - 1);
-            // taksonomideki her alt kategoride en az bir kurs var
+            // at least one course in every subcategory in the taxonomy
             Assert.All(BranchOptions.SubCategories.SelectMany(kv => kv.Value),
                 sub => Assert.True(courses.Any(c => c.SubCategory == sub), sub));
             Assert.True(courses.Count(c => c.Category == "Hukuk & Kamu Yönetimi") >= 4);
@@ -81,7 +81,7 @@ namespace EdTechApi.Tests
         {
             CatalogSeed.SeedCategories(_db);
             CatalogSeed.SeedCatalog(_db);
-            // eski seed'in bıraktığı gibi bir öğrenciyi 20 kursa yaz
+            // enroll a student in 20 courses as left by the old seed
             var student = _db.Students.Single(s => s.Email == "ali.vural@ogrenci.example");
             foreach (var c in _db.Courses.ToList().Where(c => !_db.Enrollments.Any(e => e.StudentId == student.Id && e.CourseId == c.Id)).Take(20))
                 _db.Enrollments.Add(new Enrollment { StudentId = student.Id, CourseId = c.Id });
@@ -102,7 +102,7 @@ namespace EdTechApi.Tests
             Assert.Contains(tx, t => t.Type == "Earning");
             Assert.Contains(tx, t => t.Type == "Refund");
             Assert.Contains(tx, t => t.Type == "EarningReversal");
-            // her etkin ücretli kaydın bir satın alması var; bakiye hareketlerin toplamı ve eksi değil
+            // every active paid enrollment has a purchase; balance is sum of transactions and non-negative
             foreach (var e in _db.Enrollments.Include(e => e.Course).Include(e => e.Student).Where(e => e.Course.Price > 0).ToList())
                 Assert.Contains(tx, t => t.Type == "Purchase" && t.CourseId == e.CourseId && t.UserId == e.Student.UserId);
             foreach (var u in _db.Users.ToList())
@@ -119,7 +119,7 @@ namespace EdTechApi.Tests
         {
             CatalogSeed.SeedCategories(_db);
             CatalogSeed.SeedCatalog(_db);
-            // seed ilerlemesi: bitmiş ve devam eden kayıtlar birlikte var
+            // seed progress: completed and in-progress enrollments coexist
             Assert.Contains(_db.Enrollments, e => e.Status == EnrollmentService.Completed);
             Assert.Contains(_db.Enrollments, e => e.Status == EnrollmentService.InProgress);
 
@@ -140,7 +140,7 @@ namespace EdTechApi.Tests
             Assert.Equal(100, mine.ProgressPercent);
             Assert.NotNull(mine.CompletedAt);
 
-            // yeni ders eklenince kurs yeniden yüzde 100'ün altına iner
+            // when a new lesson is added, course drops below 100 percent again
             _db.Lessons.Add(new Lesson { CourseId = course.Id, Title = "Ek ders" });
             _db.SaveChanges();
             Assert.True((await service.GetProgressAsync(student.Id, new[] { course.Id }))[course.Id].Percent < 100);
@@ -197,8 +197,8 @@ namespace EdTechApi.Tests
             CatalogSeed.SeedCatalog(_db);
             var calc = _db.Courses.Single(c => c.Title == "Kalkülüs ve Analiz");
             var geo = _db.Courses.Single(c => c.Title == "Matematik Geometri");
-            calc.SubCategory = "TYT-AYT Matematik"; // yöneticinin geçerli seçimi
-            geo.SubCategory = "Makine Öğrenmesi";   // başka kategoriye ait, geçersiz
+            calc.SubCategory = "TYT-AYT Matematik"; // admin's valid selection
+            geo.SubCategory = "Makine Öğrenmesi";   // belongs to another category, invalid
             _db.SaveChanges();
 
             CatalogSeed.SeedCatalog(_db);

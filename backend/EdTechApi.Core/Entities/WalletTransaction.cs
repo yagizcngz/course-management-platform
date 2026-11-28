@@ -1,6 +1,6 @@
 namespace EdTechApi.Core.Entities
 {
-    // Cüzdan hareketi. Amount kullanıcının bakiyesine etkisidir: TopUp/Earning pozitif, Purchase negatif.
+    // Wallet transaction. Amount is the impact on user balance: TopUp/Earning positive, Purchase negative.
     public class WalletTransaction
     {
         public int Id { get; set; }
@@ -10,11 +10,11 @@ namespace EdTechApi.Core.Entities
         public decimal Amount { get; set; }
         public string Type { get; set; } = string.Empty; // TopUp | Purchase | Earning | Refund | EarningReversal
         public int? CourseId { get; set; }
-        // Earning/Refund/EarningReversal hangi satın almaya ait (iade hesabı için)
+        // Which purchase Earning/Refund/EarningReversal belongs to (for refund calculation)
         public int? RelatedTransactionId { get; set; }
         public string? Description { get; set; }
-        // TopUp için tekrar anahtarı: ödeme sağlayıcısının ödeme kimliği veya istemcinin Idempotency-Key'i. Kullanıcı başına
-        // benzersiz; aynı anahtarla gelen ikinci istek (ağ tekrarı, webhook'un yeniden gönderimi) bakiyeyi ikinci kez artırmaz.
+        // Idempotency key for TopUp: payment provider's payment ID or client's Idempotency-Key. Per user
+        // unique; a second request with the same key (network retry, webhook resend) does not increase balance a second time.
         public string? Reference { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }

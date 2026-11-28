@@ -22,7 +22,7 @@ namespace EdTechApi.Business.Services
 
         public async Task<IEnumerable<WalletTransaction>> GetTransactionsAsync(int userId, int take = 100)
         {
-            // AsNoTracking: izlenen User'a bağlanıp parola hash'iyle birlikte JSON'a girmesin
+            // AsNoTracking: prevent attaching to tracked User and being included in JSON with password hash
             return await _context.WalletTransactions
                 .AsNoTracking()
                 .Where(t => t.UserId == userId)
@@ -31,7 +31,7 @@ namespace EdTechApi.Business.Services
                 .ToListAsync();
         }
 
-        // reference: tekrar anahtarı (bkz. WalletTransaction.Reference). Aynı anahtar ikinci kez gelirse bakiye değişmez.
+        // reference: idempotency key (see WalletTransaction.Reference). If same key arrives a second time, balance does not change.
         public async Task<decimal> TopUpAsync(int userId, decimal amount, string? reference = null)
         {
             if (amount <= 0 || amount > MaxTopUp || decimal.Round(amount, 2) != amount)
@@ -51,10 +51,10 @@ namespace EdTechApi.Business.Services
                 }
                 catch (DbUpdateException) when (reference != null)
                 {
-                    // aynı anahtarla eşzamanlı ikinci istek: benzersiz indeks reddetti, bakiye artışı geri alınır
+                    // concurrent second request with same key: unique index rejected, balance increment is rolled back
                     await tx.RollbackAsync();
                     _context.Entry(entry).State = EntityState.Detached;
-                    // başka bir veritabanı hatası yükleme yapılmış gibi yanıtlanmaz
+                    // other database errors are not responded to as if a top-up succeeded
                     if (!await _context.WalletTransactions.AnyAsync(t => t.UserId == userId && t.Reference == reference)) throw;
                 }
             }
@@ -73,13 +73,13 @@ namespace EdTechApi.Business.Services
                 throw new ArgumentException("Bu kursun eğitmeni artık platformda değil; kurs satın alınamaz.");
             if (course.Teacher?.UserId == buyer.Id)
                 throw new ArgumentException("Kendi kursunuzu satın alamazsınız.");
-            // satın alınmış veya bitirilmiş kurs tekrar satın alınmaz; ücretsiz yeniden katılım açık
+            // a purchased or completed course cannot be purchased again; free re-enrollment is available
             if (await OwnsCourseAsync(buyer.Id, courseId))
                 throw new ArgumentException("Bu kursa zaten sahipsiniz. Kurs sayfasından ücretsiz olarak tekrar katılabilirsiniz.");
 
             var student = await _enrollmentService.GetOrCreateStudentForUserAsync(buyer)
                 ?? throw new ArgumentException("Katılımcı profili bulunamadı.");
-            // kayıt varken ödeme alınmaz (ör. ücretsizken katılınmış, sonra ücretlendirilmiş kurs)
+            // no payment is taken if already enrolled (e.g. joined while free, later priced course)
             if (await _context.Enrollments.AnyAsync(e => e.StudentId == student.Id && e.CourseId == courseId))
                 throw new ArgumentException("Bu kursa zaten kayıtlısınız.");
 
@@ -91,14 +91,14 @@ namespace EdTechApi.Business.Services
 
             await using var tx = await _context.Database.BeginTransactionAsync();
 
-            // Atomik düşüm: bakiye yetersizse hiçbir satır güncellenmez (eşzamanlı isteklerde eksiye düşmez)
+            // Atomic deduction: no rows updated if balance is insufficient (does not go negative on concurrent requests)
             var debited = await _context.Users
                 .Where(u => u.Id == buyer.Id && u.Balance >= course.Price)
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.Balance, u => u.Balance - course.Price));
             if (debited == 0)
                 throw new ArgumentException("Yetersiz bakiye. Lütfen cüzdanınıza bakiye yükleyin.");
 
-            // Kapasite ve mükerrer kayıt kontrolleri EnrollStudentAsync içinde; hata fırlarsa işlem geri alınır
+            // Capacity and duplicate enrollment checks inside EnrollStudentAsync; if error is thrown, transaction is rolled back
             await _enrollmentService.EnrollStudentAsync(student.Id, courseId);
 
             var purchase = new WalletTransaction
@@ -126,8 +126,8 @@ namespace EdTechApi.Business.Services
             return await _context.Users.Where(u => u.Id == buyer.Id).Select(u => u.Balance).FirstAsync();
         }
 
-        // İade: son satın alma 7 gün içindeyse (kurs bitirilmiş olsa da) ücret öğrenciye döner, öğretmen payı geri alınır,
-        // kayıt silinir. Bitirme kaydı (CourseCompletion) ve rozetler kalır; kurs başına yalnızca bir iade yapılır.
+        // Refund: if last purchase is within 7 days (even if course completed), fee returned to student, teacher share clawed back,
+        // enrollment deleted. Completion record (CourseCompletion) and badges remain; only one refund per course allowed.
         public async Task<decimal> RefundCourseAsync(User buyer, int courseId)
         {
             var purchase = await _context.WalletTransactions
@@ -138,7 +138,7 @@ namespace EdTechApi.Business.Services
                 throw new ArgumentException("Bu kurs için iade edilebilir bir satın alma yok.");
             if (DateTime.UtcNow - purchase.CreatedAt > RefundWindow)
                 throw new ArgumentException($"İade süresi ({RefundWindow.TotalDays:0} gün) doldu.");
-            // al-izle-iade döngüsünü kapatır: iade edilmiş bir kursu yeniden alan öğrenci ikinci kez iade edemez
+            // closes buy-watch-refund loop: a student who repurchases a refunded course cannot refund a second time
             if (await RefundedCourseIdsQuery(buyer.Id).ContainsAsync(courseId))
                 throw new ArgumentException("Bu kurs daha önce iade edildi; ikinci kez iade edilemez.");
 
@@ -158,7 +158,7 @@ namespace EdTechApi.Business.Services
 
             if (earning != null)
             {
-                // Öğretmen bakiyesi bu yüzden eksiye düşebilir; sonraki kazançlardan mahsup edilir
+                // Teacher balance may go negative because of this; offset against future earnings
                 await _context.Users.Where(u => u.Id == earning.UserId)
                     .ExecuteUpdateAsync(s => s.SetProperty(u => u.Balance, u => u.Balance - earning.Amount));
                 _context.WalletTransactions.Add(new WalletTransaction
@@ -185,7 +185,7 @@ namespace EdTechApi.Business.Services
             }
             catch (DbUpdateException)
             {
-                // aynı satın alma için eşzamanlı ikinci iade: benzersiz indeks reddetti, işlem geri alınır
+                // concurrent second refund for same purchase: unique index rejected, transaction is rolled back
                 throw new ArgumentException("Bu kurs için iade edilebilir bir satın alma yok.");
             }
             await tx.CommitAsync();
@@ -193,13 +193,13 @@ namespace EdTechApi.Business.Services
             return await _context.Users.Where(u => u.Id == buyer.Id).Select(u => u.Balance).FirstAsync();
         }
 
-        // İade edilmemiş satın alma var mı (satın alma sayısı iade sayısından fazla)
+        // Whether there is an unrefunded purchase (purchase count exceeds refund count)
         public async Task<bool> HasActivePurchaseAsync(int userId, int courseId) =>
             (await GetActivePurchaseCourseIdsAsync(userId)).Contains(courseId);
 
-        // Sahip olunan kurslar: iade edilmemiş satın almalar ve bitirilmiş kurslar. Bunlara tekrar ücretsiz katılınır,
-        // bir daha satın alınamaz. Bitirilip iade edilen kursun parası döndüğü için sahipliği de biter (yeniden alınır).
-        // Arayüz aynı listeyi /api/wallet/me'den alır.
+        // Owned courses: unrefunded purchases and completed courses. These can be re-joined for free,
+        // cannot be purchased again. Since money is refunded for a completed and refunded course, ownership ends (can be bought again).
+        // UI gets the same list from /api/wallet/me.
         public async Task<List<int>> GetOwnedCourseIdsAsync(int userId)
         {
             var active = await GetActivePurchaseCourseIdsAsync(userId);
@@ -210,12 +210,12 @@ namespace EdTechApi.Business.Services
         public async Task<bool> OwnsCourseAsync(int userId, int courseId) =>
             (await GetOwnedCourseIdsAsync(userId)).Contains(courseId);
 
-        // İade süresi içindeki, iade edilmemiş satın almalar; daha önce iade edilmiş kurs hariç (RefundCourseAsync'in kuralları)
+        // Unrefunded purchases within refund window; excluding previously refunded courses (RefundCourseAsync rules)
         public async Task<List<int>> GetRefundableCourseIdsAsync(int userId) =>
             (await GetActivePurchasesAsync(userId))
                 .Where(p => p.Refundable).Select(p => p.CourseId).ToList();
 
-        // İade edilmemiş satın almalar: son satın alma anı, iade son günü ve iade edilebilir mi (arayüz nedenini gösterir)
+        // Unrefunded purchases: last purchase time, refund deadline, and whether refundable (UI shows the reason)
         public async Task<List<ActivePurchase>> GetActivePurchasesAsync(int userId)
         {
             var active = await GetActivePurchaseCourseIdsAsync(userId);

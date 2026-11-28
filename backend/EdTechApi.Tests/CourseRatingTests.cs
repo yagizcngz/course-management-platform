@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.Tests
 {
-    // Kurs puanı: yalnızca kayıtlı veya bitirmiş öğrenci 1-5 yıldız verir; bellek içi SQLite.
+    // Course rating: only enrolled or completed students give 1-5 stars; in-memory SQLite.
     public class CourseRatingTests : IDisposable
     {
         private readonly SqliteConnection _connection;

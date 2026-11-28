@@ -1,6 +1,6 @@
 namespace EdTechApi.Core.Entities
 {
-    // Öğrencinin bir kursa verdiği yıldız (1-5); öğrenci+kurs başına bir satır, yeniden puanlamak üzerine yazar.
+    // Star rating given by student to a course (1-5); one row per student+course, rating again overwrites.
     public class CourseRating
     {
         public int Id { get; set; }

@@ -114,7 +114,7 @@ namespace EdTechApi.Business.Services
                 }
                 catch (DbUpdateException)
                 {
-                    // eşzamanlı ikinci istek önce yazdı: o satır bu puanla güncellenir
+                    // concurrent second request wrote first: that row is updated with this rating
                     _context.Entry(added).State = EntityState.Detached;
                     await _context.CourseRatings.Where(r => r.StudentId == studentId && r.CourseId == courseId)
                         .ExecuteUpdateAsync(s => s.SetProperty(r => r.Stars, stars).SetProperty(r => r.UpdatedAt, DateTime.UtcNow));
@@ -135,7 +135,7 @@ namespace EdTechApi.Business.Services
             return await GetRatingAsync(courseId, studentId);
         }
 
-        // Kayıtlı (aktif kayıt) veya bitirmiş öğrenci puan verebilir; iade edip ayrılan veremez
+        // Enrolled (active enrollment) or completed students can rate; refunded and withdrawn students cannot
         private async Task<bool> OwnsCourseAsync(int studentId, int courseId) =>
             await _context.Enrollments.AnyAsync(e => e.StudentId == studentId && e.CourseId == courseId)
             || await _context.CourseCompletions.AnyAsync(c => c.StudentId == studentId && c.CourseId == courseId);
@@ -172,11 +172,11 @@ namespace EdTechApi.Business.Services
             course.Description = updatedCourse.Description;
             course.ImageUrl = updatedCourse.ImageUrl;
 
-            // Önce gelen TeacherId'yi ve (varsa) elle girilmiş Instructor metnini yazıyoruz.
-            // TeacherId set edilmişse aşağıdaki SyncInstructorFromTeacherAsync bunun üzerine
-            // yazıp Instructor'ı seçilen öğretmenin adıyla senkronize edecek. TeacherId null
-            // ise (öğretmen seçilmemiş, serbest metin kullanılmışsa) elle girilen Instructor
-            // olduğu gibi kalır.
+            // First write incoming TeacherId and (if any) manually entered Instructor text.
+            // If TeacherId is set, SyncInstructorFromTeacherAsync below will overwrite
+            // and synchronize Instructor with selected teacher's name. If TeacherId is null
+            // (no teacher selected, free text used), manually entered Instructor
+            // remains as is.
             course.TeacherId = updatedCourse.TeacherId;
             course.Instructor = updatedCourse.Instructor;
 
@@ -188,8 +188,8 @@ namespace EdTechApi.Business.Services
 
         public async Task DeleteCourseAsync(int id)
         {
-            // Artık hard-delete değil, soft-delete yapıyoruz: satır DB'de kalır,
-            // sadece IsDeleted=true işaretlenir.
+            // Soft delete instead of hard delete: row remains in DB,
+            // only marked as IsDeleted=true.
             var course = await _context.Courses.FindAsync(id);
             if (course != null)
             {
@@ -222,10 +222,10 @@ namespace EdTechApi.Business.Services
                 .ToListAsync();
         }
 
-        // Bir kursa TeacherId atanmışsa, Instructor serbest metin alanını o öğretmenin
-        // adıyla otomatik senkronize eder. Böylece eski kod yolları (raporlar, kart
-        // görünümü vb.) Instructor string'ini okumaya devam edebilir, ama artık bu alan
-        // TeacherId'den türetilmiş "tek doğru kaynak" (source of truth) haline gelir.
+        // If TeacherId is assigned to a course, automatically syncs Instructor free text field with that teacher's
+        // name. This way legacy code paths (reports, card
+        // view, etc.) can continue reading Instructor string, but this field
+        // becomes "tek doğru kaynak" (source of truth) derived from TeacherId.
         private async Task SyncInstructorFromTeacherAsync(Course course)
         {
             if (!course.TeacherId.HasValue)
@@ -241,10 +241,10 @@ namespace EdTechApi.Business.Services
         }
     }
 
-    // Aktif kayıtlar (toplam, son 7 gün, ondan önceki 7 gün, son 30 gün), puan ortalaması ve sayısı, ders sayısı ve toplam video süresi
+    // Active enrollments (total, last 7 days, prior 7 days, last 30 days), rating average and count, lesson count and total video duration
     public record CourseStats(int CourseId, int Students, int Last7, int Prev7, int Last30,
         double RatingAverage, int RatingCount, int Lessons, int DurationSeconds);
 
-    // Ortalama 0-5 (puan yoksa 0); Mine oturumdaki öğrencinin puanı, CanRate kursa sahip olup olmadığı
+    // Average 0-5 (0 if no ratings); Mine is session student's rating, CanRate is whether they have the course
     public record CourseRatingSummary(double Average, int Count, int? Mine, bool CanRate);
 }

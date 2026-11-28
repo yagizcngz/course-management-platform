@@ -40,7 +40,7 @@ namespace EdTechApi.API.Controllers
             _logger = logger;
         }
 
-        // Rozetler için ham sayılar (öğrenme ve öğretme); rozet kuralları arayüzde, lib/badges.ts
+        // Raw counts for badges (learning and teaching); badge rules in UI, lib/badges.ts
         [HttpGet("achievements")]
         public async Task<IActionResult> GetAchievements()
         {
@@ -54,8 +54,8 @@ namespace EdTechApi.API.Controllers
             return Ok(new { learning = await LearningAsync(studentId), teaching = await TeachingAsync(teacher), social = await SocialAsync(userId.Value) });
         }
 
-        // Herkese açık profil kartı (forum, mesajlar, eğitmenler) ve yönetici görünümü. kind: user | student | teacher.
-        // Gizli profilde öğrenme ilerlemesi ve rozetler yalnızca yöneticiye ve sahibine görünür; öğretim bilgisi zaten herkese açık.
+        // Public profile card (forum, messages, instructors) and admin view. kind: user | student | teacher.
+        // In private profile, learning progress and badges are visible only to admin and owner; teaching info is already public.
         [AllowAnonymous]
         [HttpGet("public/{kind}/{id:int}")]
         public async Task<IActionResult> GetPublicProfile(string kind, int id)
@@ -89,7 +89,7 @@ namespace EdTechApi.API.Controllers
                 studentId ??= await _context.Students.Where(x => x.UserId == user.Id).Select(x => (int?)x.Id).FirstOrDefaultAsync();
                 teacher ??= await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == user.Id);
             }
-            // hesabı olmayan (yöneticinin eklediği) öğrenci herkese açık değildir; eğitmen zaten /egitmenler'de görünür
+            // a student without an account (added by admin) is not public; instructor is already visible at /egitmenler
             if (user == null && teacher == null && !User.IsAdmin()) return NotFound();
 
             var full = User.IsAdmin() || (user != null && (user.IsProfilePublic || user.Id == User.GetUserId()));
@@ -119,7 +119,7 @@ namespace EdTechApi.API.Controllers
 
         public const int MaxFeaturedBadges = 5;
 
-        // Profilde öne çıkarılacak rozetler (en fazla 5). Rozet kuralları arayüzde olduğu için yalnızca biçim denetlenir.
+        // Badges to feature on profile (max 5). Since badge rules are in UI, only format is checked.
         [HttpPut("badges")]
         public async Task<IActionResult> UpdateFeaturedBadges([FromBody] FeaturedBadgesRequest request)
         {
@@ -142,8 +142,8 @@ namespace EdTechApi.API.Controllers
         private record LearningCourse(int CourseId, string Category, string Title, string? ImageUrl, int Percent,
             DateTime? StartedAt, DateTime? CompletedAt, string? Level = null);
 
-        // Rozetlerin ham verisi. Bitirilen kurslar kalıcı bitirme kaydından (CourseCompletion) gelir: kurstan ayrılmak,
-        // iade, sonradan eklenen ders veya kursun silinmesi bitişi düşürmez; aynı kursu yeniden bitirmek bir kez sayılır.
+        // Raw badge data. Completed courses come from permanent completion record (CourseCompletion): leaving a course,
+        // refund, newly added lessons, or course deletion does not drop completion; recompleting the same course counts once.
         private async Task<object?> LearningAsync(int? studentId)
         {
             if (studentId == null) return null;
@@ -154,7 +154,7 @@ namespace EdTechApi.API.Controllers
             var progress = await _enrollmentService.GetProgressAsync(sid, enrolled.Select(c => c.CourseId).ToList());
             var lessonTimes = await _context.LessonCompletions.Where(c => c.StudentId == sid && c.Lesson != null)
                 .Select(c => new { c.Lesson!.CourseId, c.CompletedAt }).ToListAsync();
-            // hız rozeti için: kursta bitirilen ilk dersin anı
+            // for speed badge: timestamp of the first completed lesson in course
             var startedAt = lessonTimes.GroupBy(x => x.CourseId).ToDictionary(g => g.Key, g => g.Min(x => x.CompletedAt));
             DateTime? Started(int id) => startedAt.TryGetValue(id, out var at) ? at : null;
             var leftIds = completions.Keys.Except(enrolled.Select(e => e.CourseId)).ToList();
@@ -170,9 +170,9 @@ namespace EdTechApi.API.Controllers
             return new
             {
                 completedLessons = await _context.LessonCompletions.CountAsync(c => c.StudentId == sid),
-                // seri rozetleri için ders bitirilen günler (UTC)
+                // days lessons were completed (UTC) for streak badges
                 lessonDays = lessonTimes.Select(x => x.CompletedAt.ToString("yyyy-MM-dd")).Distinct().Order().ToList(),
-                // izlenen video süresi: bitirilen derslerin bilinen uzunlukları
+                // watched video duration: known lengths of completed lessons
                 watchedSeconds = await _context.LessonCompletions.Where(c => c.StudentId == sid && c.Lesson != null)
                     .SumAsync(c => c.Lesson!.DurationSeconds ?? 0),
                 ratingsGiven = await _context.CourseRatings.CountAsync(r => r.StudentId == sid),
@@ -180,9 +180,9 @@ namespace EdTechApi.API.Controllers
             };
         }
 
-        // Topluluk rozetleri için: açtığı başlıkların ve katıldığı (başkasının açtığı) tartışmalara ilk yanıtının
-        // tarihleri, kabul edilmiş arkadaş sayısı ve başkalarından aldığı beğeni. Sayılar kayıtlardan türediği için
-        // rozetler geriye dönük de açılır.
+        // For community badges: for created threads and first replies to discussions (started by others), the
+        // dates, accepted friend count, and likes received from others. Because numbers derive from records,
+        // badges are also unlocked retroactively.
         private async Task<object> SocialAsync(int userId) => new
         {
             Threads = await _context.ForumThreads.Where(t => t.AuthorId == userId).Select(t => t.CreatedAt).ToListAsync(),
@@ -207,23 +207,23 @@ namespace EdTechApi.API.Controllers
                 Students = await _context.Enrollments.Where(e => courseIds.Contains(e.CourseId)).Select(e => e.StudentId).Distinct().CountAsync(),
                 Lessons = await _context.Lessons.CountAsync(l => courseIds.Contains(l.CourseId)),
                 Fields = courses.Select(c => c.Category).Distinct().Count(),
-                // iade edilen satışlar düşülür (her iade bir pay geri alımı yazar)
+                // refunded sales are deducted (each refund records a share clawback)
                 Sales = await _context.WalletTransactions.CountAsync(t => t.UserId == userId && t.Type == "Earning")
                         - await _context.WalletTransactions.CountAsync(t => t.UserId == userId && t.Type == "EarningReversal"),
                 Graduates = await _context.CourseCompletions.CountAsync(c => courseIds.Contains(c.CourseId)),
                 RatingsReceived = await _context.CourseRatings.CountAsync(r => courseIds.Contains(r.CourseId)),
-                // en az 5 puanla ortalaması 4,5 ve üzeri olan kurslar
+                // courses with at least 5 ratings and an average of 4,5 and above
                 TopRatedCourses = await _context.CourseRatings.Where(r => courseIds.Contains(r.CourseId))
                     .GroupBy(r => r.CourseId)
                     .Select(g => new { Count = g.Count(), Average = g.Average(r => (double)r.Stars) })
                     .CountAsync(x => x.Count >= 5 && x.Average >= 4.5),
-                // yayımlanan video süresi
+                // published video duration
                 ContentSeconds = await _context.Lessons.Where(l => courseIds.Contains(l.CourseId)).SumAsync(l => l.DurationSeconds ?? 0)
             };
         }
 
         // Self-service account deletion; reuses the admin soft-delete so reports stay correct.
-        // Mevcut şifre istenir: çalınan bir token tek başına hesabı kapatamaz.
+        // Current password is required: a stolen token alone cannot close the account.
         [EnableRateLimiting("auth")]
         [HttpDelete("me")]
         public async Task<IActionResult> DeleteMe([FromBody] DeleteAccountRequest request)
@@ -345,7 +345,7 @@ namespace EdTechApi.API.Controllers
                 teacher.FirstName = user.FirstName;
                 teacher.LastName = user.LastName;
 
-                // branş buradan değişmez: POST /api/teachers/me/branch-request yönetici onayına gönderir
+                // branch cannot be changed here: POST /api/teachers/me/branch-request submits for admin approval
             }
 
             await _context.SaveChangesAsync();
@@ -355,7 +355,7 @@ namespace EdTechApi.API.Controllers
 
         public const int MaxNameLength = 50;
 
-        // şifre değişince parola özetinden türeyen damga değişir; bu dahil tüm oturumlar kapanır (yeniden giriş gerekir)
+        // when password changes, the stamp derived from password hash changes; all sessions including this one close (re-login required)
         [EnableRateLimiting("auth")]
         [HttpPut("change-password")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
@@ -386,8 +386,8 @@ namespace EdTechApi.API.Controllers
         private static string EmailChangeKey(int userId) => $"email-change:{userId}";
         private static string EmailChangeFailKey(int userId) => $"email-change-fail:{userId}";
 
-        // E-posta değişikliği iki adımlı: önce mevcut şifreyle yeni adrese kod istenir, adres ancak o kodla değişir.
-        // Şifre istenmesi çalınan bir token'ın hesabı kendi adresine taşımasını keser; kod adresin sahibini doğrular.
+        // Email change is two-step: first request a code to the new address using current password, address changes only with that code.
+        // Requiring password prevents a stolen token from moving account to its own address; code verifies address owner.
         [EnableRateLimiting("auth")]
         [HttpPost("change-email/send-code")]
         public async Task<IActionResult> SendEmailChangeCode([FromBody] EmailChangeCodeRequest request)
@@ -403,7 +403,7 @@ namespace EdTechApi.API.Controllers
             if (await _context.Users.AnyAsync(u => u.Email == newEmail && u.Id != user.Id))
                 return BadRequest("Bu e-posta adresi zaten kullanımda.");
 
-            // kayıt koduyla aynı sınır: bir adrese dakikada bir kod
+            // same rate limit as registration code: one code per address per minute
             var cooldownKey = $"otp-sent:{newEmail.ToLowerInvariant()}";
             if (_cache.TryGetValue(cooldownKey, out _))
                 return StatusCode(429, "Bu adrese az önce kod gönderildi. Lütfen bir dakika sonra tekrar deneyin.");
@@ -432,7 +432,7 @@ namespace EdTechApi.API.Controllers
             if (!_cache.TryGetValue(key, out PendingEmailChange? pending) || pending == null
                 || pending.Code != request.VerificationCode || !string.Equals(pending.Email, newEmail, StringComparison.OrdinalIgnoreCase))
             {
-                // kaba kuvvete karşı: 5 yanlış denemede kod geçersiz olur, yenisi istenmeli
+                // against brute force: code becomes invalid after 5 failed attempts, a new one must be requested
                 var failKey = EmailChangeFailKey(user.Id);
                 var fails = _cache.Get<int>(failKey) + 1;
                 _cache.Set(failKey, fails, EmailCodeLifetime);
@@ -440,7 +440,7 @@ namespace EdTechApi.API.Controllers
                 return BadRequest("Geçersiz veya süresi dolmuş doğrulama kodu.");
             }
 
-            // kod istendikten sonra adres başka bir hesaba geçmiş olabilir
+            // address might have been transferred to another account after code was requested
             if (await _context.Users.AnyAsync(u => u.Email == pending.Email && u.Id != user.Id))
                 return BadRequest("Bu e-posta adresi zaten kullanımda.");
 
@@ -454,7 +454,7 @@ namespace EdTechApi.API.Controllers
             _cache.Remove(key);
             _cache.Remove(EmailChangeFailKey(user.Id));
 
-            // eski adrese bilgi: değişikliği sahibi yapmadıysa fark etsin. Gönderim hatası değişikliği geri almaz.
+            // notify old address: so owner notices if they didn't make the change. Delivery failure does not revert change.
             if (!string.IsNullOrWhiteSpace(oldEmail))
             {
                 try

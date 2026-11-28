@@ -11,17 +11,17 @@ namespace EdTechApi.Core.Entities
         public string? ProfilePictureUrl { get; set; }
         public string? AboutMe { get; set; }
 
-        // Bu öğrenci kaydının hangi giriş hesabına (User) ait olduğunu belirtir.
-        // Nullable, çünkü admin panelinden eklenen bir öğrencinin henüz bir giriş
-        // hesabı (User) olmayabilir.
+        // Indicates which login account (User) this student record belongs to.
+        // Nullable, because a student added from admin panel might not yet have a login
+        // account (User).
         public int? UserId { get; set; }
         public User? User { get; set; }
 
         // Navigation property indicating a student can have many enrollments
         public ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
 
-        // Soft-delete: "silme" işlemi artık satırı DB'den kaldırmıyor, sadece işaretliyor.
-        // Böylece Raporlar sayfasındaki "Silinen Öğrenciler" gerçek veriye dayanabiliyor.
+        // Soft-delete: "silme" operation no longer removes the row from DB, only marks it.
+        // This allows "Silinen Öğrenciler" on Reports page to be based on actual data.
         public bool IsDeleted { get; set; } = false;
         public DateTime? DeletedAt { get; set; }
     }

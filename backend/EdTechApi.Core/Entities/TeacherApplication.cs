@@ -1,7 +1,7 @@
 namespace EdTechApi.Core.Entities
 {
-    // Davet kodu olmadan "eğitmen olarak başvur" diyen kullanıcının başvurusu. Hesap öğrenci olarak açılır;
-    // yönetici onaylayınca rolü Teacher olur ve bu branş/biyografiyle öğretmen profili oluşturulur.
+    // Application of a user who clicks "eğitmen olarak başvur" without an invite code. Account created as student;
+    // once admin approves, role becomes Teacher and teacher profile is created with this branch/bio.
     public class TeacherApplication
     {
         public int Id { get; set; }

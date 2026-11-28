@@ -34,7 +34,7 @@ namespace EdTechApi.API.Controllers
         }
 
         private const int MaxOtpAttempts = 5;
-        public const int MinPasswordLength = 8; // kayıt ve şifre değiştirme aynı kuralı kullanır
+        public const int MinPasswordLength = 8; // registration and password change use the same rule
         private const int MinTeacherBio = 40;
         public const int MaxTeacherBio = 2000;
         private const int MaxLoginFailures = 5;
@@ -43,7 +43,7 @@ namespace EdTechApi.API.Controllers
         private static readonly TimeSpan SignupCodeLifetime = TimeSpan.FromMinutes(5);
         private static readonly TimeSpan ResetCodeLifetime = TimeSpan.FromMinutes(10);
 
-        // E-postayla giden tek kullanımlık kod: 8 karakter, karışan harfler (0/O, 1/I) yok; ~10^12 olasılık
+        // One-time code sent via email: 8 characters, no confusing letters (0/O, 1/I); ~10^12 possibilities
         public const int CodeLength = 8;
         private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         private sealed record PendingCode(string Code, DateTime ExpiresAt);
@@ -51,7 +51,7 @@ namespace EdTechApi.API.Controllers
 
         private static string CodeKey(string purpose, string email) => $"{purpose}:{email.Trim().ToLowerInvariant()}";
 
-        // Süresi dolmamış kod varsa aynısı yeniden gönderilir: başkasının "kod gönder"i sahibinin kodunu değiştiremez
+        // If an unexpired code exists, the same one is resent: someone else's "kod gönder" cannot change the owner's code
         private PendingCode IssueCode(string purpose, string email, TimeSpan lifetime)
         {
             var key = CodeKey(purpose, email);
@@ -63,15 +63,15 @@ namespace EdTechApi.API.Controllers
             return fresh;
         }
 
-        // Yanlış denemeler adres + istemci (IP) başına sayılır: yabancının denemeleri sahibinin 5 hakkını tüketmez.
-        // Sayaç koda bağlıdır; kilitlenen istemci kodun süresi dolunca yeni kod ister.
+        // Failed attempts are counted per address + client (IP): attempts by a stranger do not exhaust the owner's 5 attempts.
+        // Counter is tied to the code; a locked client requests a new code once the code expires.
         private CodeCheck CheckCode(string purpose, string email, string? typed)
         {
             if (!_memoryCache.TryGetValue(CodeKey(purpose, email), out PendingCode? live) || live == null) return CodeCheck.Wrong;
             var failKey = $"{CodeKey(purpose, email)}:fail:{HttpContext.Connection.RemoteIpAddress}:{live.Code}";
             var fails = _memoryCache.TryGetValue(failKey, out int f) ? f : 0;
             if (fails >= MaxOtpAttempts) return CodeCheck.Locked;
-            // boşluk, tire ve küçük harf kabul edilir ("abcd-2345")
+            // spaces, dashes, and lowercase letters are accepted ("abcd-2345")
             if (new string((typed ?? "").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant() == live.Code) return CodeCheck.Ok;
             _memoryCache.Set(failKey, fails + 1, live.ExpiresAt);
             return fails + 1 >= MaxOtpAttempts ? CodeCheck.Locked : CodeCheck.Wrong;
@@ -94,7 +94,7 @@ namespace EdTechApi.API.Controllers
             if (emailExists)
                 return BadRequest("Bu e-posta adresi zaten kullanımda.");
 
-            // aynı adrese dakikada bir kod: IP başına sınır, farklı IP'lerden bir kişinin kutusunu doldurmayı durdurmaz
+            // one code per minute to the same address: per-IP limit does not stop filling someone's inbox from different IPs
             var cooldownKey = $"otp-sent:{request.Email.ToLowerInvariant()}";
             if (_memoryCache.TryGetValue(cooldownKey, out _))
                 return StatusCode(429, "Bu adrese az önce kod gönderildi. Lütfen bir dakika sonra tekrar deneyin.");
@@ -119,21 +119,21 @@ namespace EdTechApi.API.Controllers
             });
         }
 
-        // Herkese açık kayıt: yalnızca öğrenci hesabı açar; eğitmen adayının başvurusu yönetici onayına düşer.
-        // Yönetici veya eğitmen hesabı bu uçtan hiçbir koşulda açılmaz (bkz. AdminCreate).
+        // Public registration: only creates student accounts; instructor applicant's request goes to admin approval.
+        // Admin or instructor accounts are never created from this endpoint under any condition (see AdminCreate).
         [EnableRateLimiting("auth")]
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
         {
             var check = CheckCode(SignupPurpose, request.Email, request.VerificationCode);
             if (check != CodeCheck.Ok) return CodeError(check);
-            // kod burada silinmez: 5 dakikalık süresi boyunca geçerli kalır, böylece alınmış kullanıcı adı gibi
-            // bir doğrulama hatasında kullanıcı yeni kod istemeden tekrar dener; kayıt tamamlanınca silinir
+            // code is not deleted here: remains valid during its 5-minute duration, so that in case of a taken username
+            // validation error, user can retry without requesting a new code; deleted once registration completes
 
             var invalid = await ValidateAccountAsync(request.Email, request.Username, request.Password);
             if (invalid != null) return BadRequest(invalid);
 
-            // Eğitmen başvurusu: branş mevcut bir kategori olmalı, biyografi kısa bir özgeçmiş kadar uzun olmalı
+            // Instructor application: branch must be an existing category, bio must be as long as a short resume
             var branch = request.Branch?.Trim();
             var aboutMe = request.AboutMe?.Trim();
             if (request.ApplyAsTeacher)
@@ -150,7 +150,7 @@ namespace EdTechApi.API.Controllers
                 request.Password, "User", null, request.ApplyAsTeacher ? aboutMe : null,
                 request.ApplyAsTeacher ? new TeacherApplication { Branch = branch!, AboutMe = aboutMe! } : null);
 
-            // Kayıt başarılı olduysa kodu önbellekten siliyoruz (tek kullanımlık)
+            // If registration was successful, we delete the code from cache (single use)
             _memoryCache.Remove(CodeKey(SignupPurpose, request.Email));
 
             return Ok(new
@@ -163,7 +163,7 @@ namespace EdTechApi.API.Controllers
             });
         }
 
-        // Şifre sıfırlama: kod yalnızca kayıtlı adrese gider; yanıt hesabın var olup olmadığını söylemez
+        // Password reset: code goes only to registered address; response does not state whether account exists
         [EnableRateLimiting("auth")]
         [HttpPost("forgot-password")]
         public async Task<IActionResult> ForgotPassword([FromBody] SendVerificationEmailRequest request)
@@ -192,7 +192,7 @@ namespace EdTechApi.API.Controllers
             return Ok(new { message = "Bu adrese kayıtlı bir hesap varsa sıfırlama kodu gönderildi." });
         }
 
-        // Yeni şifre eskisinin güvenlik damgasını değiştirir, bu yüzden açık oturumlar da kapanır
+        // New password changes the old one's security stamp, so active sessions are also closed
         [EnableRateLimiting("auth")]
         [HttpPost("reset-password")]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
@@ -214,7 +214,7 @@ namespace EdTechApi.API.Controllers
             return Ok(new { message = "Şifreniz güncellendi." });
         }
 
-        // Yönetici panelinden öğrenci, eğitmen veya yönetici hesabı açma. Yetki JWT'deki rolden gelir; e-posta doğrulaması gerekmez.
+        // Creating student, instructor, or admin account from admin panel. Permission comes from role in JWT; email verification not required.
         [Authorize(Roles = RoleNames.Admins)]
         [HttpPost("admin-create")]
         public async Task<IActionResult> AdminCreate([FromBody] AdminCreateUserRequest request)
@@ -248,16 +248,16 @@ namespace EdTechApi.API.Controllers
             return null;
         }
 
-        // Harf, rakam, _ . - ve 3-30 karakter. "@" yasak: giriş e-postayla da yapıldığından başkasının e-postası
-        // kullanıcı adı olursa iki hesap aynı girdiyle eşleşir.
+        // Letters, digits, _ . - and 3-30 characters. "@" forbidden: since login is also by email, if someone else's email
+        // becomes a username, two accounts will match the same input.
         public static string? UsernameError(string? username) =>
             System.Text.RegularExpressions.Regex.IsMatch(username ?? "", @"^[\p{L}\p{N}_.\-]{3,30}$")
                 ? null : "Geçerli bir kullanıcı adı giriniz.";
 
-        // eşleşen kullanıcı yokken de BCrypt çalışır: yanıt süresi hesabın var olup olmadığını ele vermez
+        // BCrypt runs even when there is no matching user: response time does not give away whether account exists
         private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword("timing-equaliser");
 
-        // Giriş hesabı ve role uygun profil (öğrenci veya eğitmen) tek işlemde açılır
+        // Login account and role-appropriate profile (student or instructor) are created in a single transaction
         private async Task<User> CreateAccountAsync(string firstName, string lastName, string username, string email,
             string password, string role, string? branch, string? aboutMe, TeacherApplication? application)
         {
@@ -306,14 +306,14 @@ namespace EdTechApi.API.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
-            // kilit hesap + IP başına: başka bir IP'den yanlış parola denemek gerçek sahibini hesabından atamaz
+            // lockout is per account + IP: attempting wrong passwords from another IP cannot lock the real owner out of their account
             var lockKey = $"login-fail:{request.Username?.ToLowerInvariant()}:{HttpContext.Connection.RemoteIpAddress}";
             if (_memoryCache.TryGetValue(lockKey, out int failures) && failures >= MaxLoginFailures)
                 return StatusCode(429, "Çok fazla hatalı giriş denemesi. Lütfen 5 dakika sonra tekrar deneyin.");
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == request.Username || u.Email == request.Username);
 
-            // kapatılmış hesabın parolası yoktur; doğrulamaya hiç girmez
+            // a closed account has no password; never enters verification
             var passwordOk = BCrypt.Net.BCrypt.Verify(request.Password ?? "", user?.Password is { Length: > 0 } hash ? hash : DummyHash);
             if (user == null || user.Role == EdTechApi.Business.Services.AccountRetirement.DeletedRole || !passwordOk)
             {
@@ -353,7 +353,7 @@ namespace EdTechApi.API.Controllers
 
             var claims = new[]
             {
-                // kimlik değişmez Id'dir; kullanıcı adı yalnızca arayüzde gösterim için taşınır
+                // identity is the immutable Id; username is carried only for display in the UI
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(ClaimsPrincipalExtensions.DisplayUsernameClaim, user.Username),
                 new Claim(ClaimsPrincipalExtensions.SecurityStampClaim, ClaimsPrincipalExtensions.SecurityStamp(user.Password)),
@@ -394,7 +394,7 @@ namespace EdTechApi.API.Controllers
         public string Email { get; set; } = string.Empty;
         public string VerificationCode { get; set; } = string.Empty;
 
-        // Eğitmen başvurusu: hesap öğrenci olarak açılır, başvuru yönetici onayına gider
+        // Instructor application: account is opened as student, application goes to admin approval
         public bool ApplyAsTeacher { get; set; }
         public string? Branch { get; set; }
         public string? AboutMe { get; set; }

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.Tests
 {
-    // Yöneticinin bekleyen istek rozeti, İstekler sayfasının gösterdiği bekleyen kayıtları sayar; bellek içi SQLite.
+    // The admin's pending-request badge counts the pending rows the Requests page shows; in-memory SQLite.
     public class PendingRequestCountTests : IDisposable
     {
         private readonly SqliteConnection _connection;

@@ -11,7 +11,7 @@ using static EdTechApi.API.Helpers.CommunityHelpers;
 
 namespace EdTechApi.API.Controllers
 {
-    // Herkese açık topluluk forumu: okumak serbest, yazmak/beğenmek giriş ister
+    // Public community forum: reading is free, posting/liking requires login
     [Route("api/[controller]")]
     [ApiController]
     public class ForumController : ControllerBase
@@ -37,7 +37,7 @@ namespace EdTechApi.API.Controllers
             }));
         }
 
-        // shortcut: en yeni 50 başlık; sayfalama forum büyüyünce eklenir
+        // shortcut: 50 newest threads; pagination will be added when forum grows
         [HttpGet("topics/{slug}/threads")]
         public async Task<IActionResult> Threads(string slug)
         {
@@ -120,7 +120,7 @@ namespace EdTechApi.API.Controllers
             return Ok(new { post.Id });
         }
 
-        // beğeni aç/kapa
+        // toggle like
         [Authorize]
         [EnableRateLimiting("community")]
         [HttpPost("posts/{id:int}/like")]
@@ -144,7 +144,7 @@ namespace EdTechApi.API.Controllers
             return Ok(new { liked = like == null, likes = await _context.ForumPostLikes.CountAsync(l => l.PostId == id) });
         }
 
-        // Yazar veya yönetici siler; başlığın ilk mesajı silinirse başlık da gider
+        // Author or admin deletes; if first post of thread is deleted, thread is also removed
         [Authorize]
         [EnableRateLimiting("community")]
         [HttpDelete("posts/{id:int}")]

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.Tests
 {
-    // Öğretmen branşı yalnızca yönetici onayıyla değişir; bellek içi SQLite.
+    // Teacher branch changes only with admin approval; in-memory SQLite.
     public class BranchChangeRequestTests : IDisposable
     {
         private readonly SqliteConnection _connection;

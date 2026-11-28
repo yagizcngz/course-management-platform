@@ -43,7 +43,7 @@ namespace EdTechApi.API.Controllers
             var exists = await _context.Categories.AnyAsync(c => c.Name.ToLower() == request.Name.ToLower());
             if (exists) return BadRequest("Bu kategori adı zaten mevcut.");
 
-            request.Id = 0; // kimlik veritabanında üretilir
+            request.Id = 0; // id is generated in the database
             _context.Categories.Add(request);
             await _context.SaveChangesAsync();
 
@@ -69,7 +69,7 @@ namespace EdTechApi.API.Controllers
             category.Name = newName;
             category.Description = request.Description;
 
-            // kurslar, branşlar ve başvurular kategoriyi adıyla tutar: hepsi yeni ada taşınır, yoksa doğrulamadan geçemezler
+            // courses, branches, and applications hold category by name: all are migrated to the new name, otherwise they fail validation
             await using var tx = await _context.Database.BeginTransactionAsync();
             if (oldName != newName)
             {
@@ -96,7 +96,7 @@ namespace EdTechApi.API.Controllers
         private static List<string> Branches(string? csv) =>
             (csv ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
 
-        // virgüllü branş listesinde yalnızca tam eşleşen adı değiştirir ("Matematik" -> "Fen" "Matematik Tarihi"ne dokunmaz)
+        // in comma-separated branch list, only changes exact matching name ("Matematik" -> "Fen" does not touch "Matematik Tarihi")
         private static string? Rename(string? csv, string from, string to) =>
             csv == null ? null
                 : string.Join(", ", Branches(csv).Select(b => string.Equals(b, from, StringComparison.OrdinalIgnoreCase) ? to : b));
@@ -125,7 +125,7 @@ namespace EdTechApi.API.Controllers
         [HttpPost("seed")]
         public IActionResult SeedDefaultCategories()
         {
-            // eksikleri ekler, boş/eski kısa açıklamaları günceller (liste: BranchOptions.Defaults)
+            // adds missing ones, updates empty/old short descriptions (list: BranchOptions.Defaults)
             var count = EdTechApi.API.Helpers.CatalogSeed.SeedCategories(_context);
             return Ok(new { message = $"{count} varsayılan kategori eklendi." });
         }

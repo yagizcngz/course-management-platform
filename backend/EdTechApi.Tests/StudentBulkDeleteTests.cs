@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace EdTechApi.Tests
 {
-    // Toplu öğrenci silme ya hepsini ya hiçbirini siler: biri kaydedilemezse öncekiler de silinmiş kalmaz. Bellek içi SQLite.
+    // Bulk student deletion deletes all or none: if one cannot be saved, previous ones do not remain deleted. In-memory SQLite.
     public class StudentBulkDeleteTests : IDisposable
     {
         private readonly SqliteConnection _connection;
@@ -16,7 +16,7 @@ namespace EdTechApi.Tests
         private readonly FailOnStudent _fail = new();
         private readonly int _a, _b;
 
-        // kaydedilecek değişiklikler arasında FailId'li öğrenci varsa veritabanı hatası taklit edilir
+        // if there is a student with FailId among changes to save, database error is simulated
         private sealed class FailOnStudent : SaveChangesInterceptor
         {
             public int? FailId;

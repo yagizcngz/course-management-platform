@@ -12,8 +12,8 @@ namespace EdTechApi.Core.Entities
         public Student Student { get; set; } = null!;
         public Course Course { get; set; } = null!;
 
-        // Soft-delete: "silme" işlemi artık satırı DB'den kaldırmıyor, sadece işaretliyor.
-        // Böylece Raporlar sayfasındaki "Silinen Kayıtlar" gerçek veriye dayanabiliyor.
+        // Soft-delete: "silme" operation no longer removes the row from DB, only marks it.
+        // This allows "Silinen Kayıtlar" on Reports page to be based on actual data.
         public bool IsDeleted { get; set; } = false;
         public DateTime? DeletedAt { get; set; }
     }

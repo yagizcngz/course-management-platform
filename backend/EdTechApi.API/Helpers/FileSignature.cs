@@ -2,8 +2,8 @@ using System.Text;
 
 namespace EdTechApi.API.Helpers
 {
-    // Yüklenen dosyanın gerçek türü: uzantı ve istemcinin bildirdiği MIME türü ilk baytlarla (imza) aynı türü söylemeli.
-    // Uzantıya güvenmek .jpg adlı bir HTML/betik dosyasının kabul edilmesine yol açar.
+    // Actual type of uploaded file: extension and client-reported MIME type must match first bytes (signature).
+    // Relying on extension causes an HTML/script file named .jpg to be accepted.
     public static class FileSignature
     {
         public static readonly IReadOnlyDictionary<string, string> Images = new Dictionary<string, string>
@@ -29,12 +29,12 @@ namespace EdTechApi.API.Helpers
             _ => false
         };
 
-        // Görsel içine gömülmüş HTML/betik (polyglot): tarayıcı veya başka bir araç dosyayı belge olarak yorumlarsa çalışır
+        // HTML/script embedded inside an image (polyglot): executes if browser or another tool interprets file as document
         private static readonly string[] Markup = { "<script", "<html", "<svg", "<iframe", "<?php", "<!doctype", "javascript:" };
 
         public static bool ContainsMarkup(ReadOnlySpan<byte> data)
         {
-            var text = Encoding.Latin1.GetString(data); // bayt başına bir karakter; büyük/küçük harf duyarsız arama için
+            var text = Encoding.Latin1.GetString(data); // one character per byte; for case-insensitive search
             return Markup.Any(m => text.Contains(m, StringComparison.OrdinalIgnoreCase));
         }
 

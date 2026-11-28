@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.API.Helpers
 {
-    // Demo topluluğu (yalnızca Development): forum başlıkları, demo hesapların arkadaşlıkları ve mesajları, deneme videoları.
-    // İdempotent: forum hiç başlık yoksa, arkadaşlık/mesaj demo hesabın hiç kaydı yoksa yazılır. Yazarlar CatalogSeed'in
-    // hesaplarıdır (kullanıcı adı = e-postanın @ öncesi); eksik olan atlanır.
+    // Demo community (Development only): forum threads, demo account friendships and messages, sample videos.
+    // Idempotent: forum is written if no threads exist, friendship/message if demo account has no records. Authors are CatalogSeed's
+    // accounts (username = before @ in email); missing ones are skipped.
     public static class CommunitySeed
     {
         private record Thread(string Topic, string Author, string Title, int DaysAgo, (string Author, string Body)[] Posts);
@@ -35,7 +35,7 @@ namespace EdTechApi.API.Helpers
                 {
                     if (!users.TryGetValue(who, out var u)) continue;
                     var post = new ForumPost { AuthorId = u.Id, Body = body, CreatedAt = at };
-                    // her mesaj birkaç beğeni alır: forumdaki hesaplardan sırayla
+                    // each post gets a few likes: sequentially from accounts in the forum
                     foreach (var liker in users.Values.Where(x => x.Id != u.Id).Skip(postIndex % 7).Take(postIndex * 3 % 5))
                         post.Likes.Add(new ForumPostLike { UserId = liker.Id });
                     thread.Posts.Add(post);
@@ -110,15 +110,15 @@ namespace EdTechApi.API.Helpers
             }
         }
 
-        // Deneme için: demo öğrencinin bitirmediği kurslarda ilk bitmemiş derse kısa bir örnek video (MDN'nin CC0
-        // örnek klipleri, birkaç saniyelik). Öğretmenin eklediği videoya dokunulmaz.
+        // For testing: short sample video for first unfinished lesson in courses demo student has not finished (MDN's CC0
+        // sample clips, a few seconds long). Video added by teacher is not touched.
         private static readonly string[] SampleVideos =
         {
             "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
             "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/friday.mp4"
         };
 
-        // Google'ın örnek kova adresi artık 403 döndürüyor; önceki tohumlamadan kalan dersler yeni kliplere taşınır.
+        // Google's sample bucket URL now returns 403; lessons remaining from previous seeding are migrated to new clips.
         private const string DeadSamplePrefix = "https://commondatastorage.googleapis.com/gtv-videos-bucket/";
 
         private static void SeedSampleVideos(AppDbContext db)

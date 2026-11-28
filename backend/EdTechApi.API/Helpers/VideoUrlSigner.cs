@@ -3,8 +3,8 @@ using System.Text;
 
 namespace EdTechApi.API.Helpers
 {
-    // Yüklenen ders videoları wwwroot dışında durur ("vid:{dosya}" olarak saklanır) ve yalnızca
-    // erişimi olan kullanıcıya verilen süreli, imzalı bir adresle izlenebilir (<video> başlık gönderemediği için).
+    // Uploaded lesson videos reside outside wwwroot (stored as "vid:{dosya}") and can only be
+    // watched via a timed, signed URL given to authorized users (since <video> cannot send headers).
     public static class VideoUrlSigner
     {
         public const string Prefix = "vid:";

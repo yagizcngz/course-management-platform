@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.Tests
 {
-    // Yönetici ayarları: sistemin "_" anahtarları elle değişmez, eğitmen payı 0-100 arası bir sayı olmalı
+    // Admin settings: system "_" keys cannot be changed manually, instructor share must be a number between 0-100
     public class SystemSettingsTests : IDisposable
     {
         private readonly SqliteConnection _connection;

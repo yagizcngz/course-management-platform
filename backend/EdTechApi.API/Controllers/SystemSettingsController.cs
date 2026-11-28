@@ -13,7 +13,7 @@ namespace EdTechApi.API.Controllers
     public class SystemSettingsController : ControllerBase
     {
         private readonly AppDbContext _context;
-        // "_" ile başlayan anahtarları sistem yazar (ör. CatalogSeed.OfferedDefaultsKey); elle değişmeleri tohumlamayı bozar
+        // System writes keys starting with "_" (e.g. CatalogSeed.OfferedDefaultsKey); manual changes break seeding
         private const string SystemKeyMessage = "Sistem ayarları değiştirilemez.";
 
         public SystemSettingsController(AppDbContext context)
@@ -24,7 +24,7 @@ namespace EdTechApi.API.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAllSettings()
         {
-            // "_" ile başlayan anahtarlar sistemin kendi kayıtlarıdır (ör. CatalogSeed.OfferedDefaultsKey)
+            // Keys starting with "_" are system's own records (e.g. CatalogSeed.OfferedDefaultsKey)
             var settings = await _context.SystemSettings.Where(s => !s.SettingKey.StartsWith("_")).ToListAsync();
             return Ok(settings);
         }
@@ -41,7 +41,7 @@ namespace EdTechApi.API.Controllers
         public async Task<IActionResult> UpdateSetting(string key, [FromBody] UpdateSettingRequest request)
         {
             if (key.StartsWith("_")) return BadRequest(SystemKeyMessage);
-            // WalletService ile aynı ayrıştırma: aralık dışı değeri sessizce yok sayıp 70 kullanırdı
+            // Same parsing as WalletService: silently ignored out-of-range value and used 70
             if (key == "TEACHER_SHARE_PERCENT" && !(decimal.TryParse(request.SettingValue, out var share) && share >= 0 && share <= 100))
                 return BadRequest("Eğitmen payı 0 ile 100 arasında bir sayı olmalı.");
 

@@ -30,12 +30,12 @@ namespace EdTechApi.Business.Services
             var email = _configuration["Smtp:Email"];
             var password = _configuration["Smtp:Password"];
 
-            // SMTP ayarlanmamışsa (boş veya appsettings.example.json'daki örnek değerler) gerçek gönderim yerine konsola yaz
+            // If SMTP is not configured (empty or the sample values from appsettings.example.json), log the e-mail instead of sending it
             var notConfigured = string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password)
                 || password.StartsWith("YOUR_") || password == "BURAYA_UYGULAMA_SIFRESI_GELECEK" || email == "your-email@gmail.com";
             if (notConfigured)
             {
-                // canlıda doğrulama kodları günlüğe düşmez ve "gönderildi" denmez: gönderim açıkça başarısız olur
+                // outside development, codes never go to the log and nothing claims the mail was sent: sending fails
                 if (!_env.IsDevelopment())
                     throw new InvalidOperationException("Smtp yapılandırılmamış; e-posta gönderilemiyor.");
                 _logger.LogInformation("Simulated e-mail to {To}. Subject: {Subject}. Body: {Body}", toEmail, subject, body);

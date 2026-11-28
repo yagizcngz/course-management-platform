@@ -6,10 +6,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.API.Helpers
 {
-    // Kategoriler (her ortamda) ve demo katalog (öğretmen, öğrenci, kurs, ders, kayıt; yalnızca Development).
-    // İdempotent: kategoriler ada, öğretmen/öğrenci e-postaya, kurslar başlığa, dersler kurs+başlığa göre eşleşir.
-    // Seed kayıtları her açılışta "etkin" hale getirilir: soft-delete edilmişse geri yüklenir, kategorisi seed'deki
-    // kategoriye çekilir (arama ve filtreler buna dayanır), açıklama yalnızca boş/yer tutucuysa güncellenir.
+    // Categories (in all environments) and demo catalog (teacher, student, course, lesson, enrollment; Development only).
+    // Idempotent: categories match by name, teacher/student by email, courses by title, lessons by course+title.
+    // Seed records are made "etkin" on every startup: restored if soft-deleted, category reset to seed
+    // category (search and filters rely on this), description updated only if empty/placeholder.
     public static class CatalogSeed
     {
         private record SeedTeacher(string Email, string First, string Last, string Branch, string About);
@@ -17,16 +17,16 @@ namespace EdTechApi.API.Helpers
             string Description, (string Title, string Description)[] Lessons);
         private record SeedStudent(string Email, string First, string Last);
 
-        /// <summary>Eksik kategorileri ekler, boş/eski kısa açıklamaları günceller. Eklenen kategori sayısını döner.</summary>
-        // varsayılan adların hangileri sunuldu; "_" ile başlayan anahtar Sistem Ayarları listesinde görünmez
+        /// <summary>Adds missing categories, updates empty/outdated short descriptions. Returns number of added categories.</summary>
+        // which default names were offered; key starting with "_" does not appear in System Settings list
         public const string OfferedDefaultsKey = "_OFFERED_DEFAULT_CATEGORIES";
 
-        // Açılışta her varsayılan kategori bir kez eklenir: yöneticinin adını değiştirdiği veya sildiği geri gelmez,
-        // sonraki bir sürümde listeye eklenen yeni varsayılan bir sonraki açılışta eklenir.
+        // On startup each default category is added once: if admin changed name or deleted, it is not restored,
+        // a new default added to list in a later version is added on next startup.
         public static void SeedNewDefaultCategories(AppDbContext db)
         {
             var marker = db.SystemSettings.FirstOrDefault(s => s.SettingKey == OfferedDefaultsKey);
-            // işaret yoksa: boş veritabanına hepsi eklenir; dolu veritabanında eski açılışlar hepsini zaten eklemişti
+            // if flag is not set: all are added to empty database; in populated database previous startups had already added all
             var offered = marker == null
                 ? (db.Categories.Any() ? BranchOptions.All : Array.Empty<string>())
                 : marker.SettingValue.Split('\n', StringSplitOptions.RemoveEmptyEntries);
@@ -76,7 +76,7 @@ namespace EdTechApi.API.Helpers
             for (var i = 0; i < Teachers.Length; i++)
             {
                 var s = Teachers[i];
-                // eğitmenler 10-12 ay önce katılmış görünür; hepsi aynı anda değil
+                // instructors appear to have joined 10-12 months ago; not all at once
                 var joined = now.AddDays(-(300 + i * 11 % 65));
                 var t = teachers.FirstOrDefault(x => string.Equals(x.Email, s.Email, StringComparison.OrdinalIgnoreCase));
                 if (t == null)
@@ -95,7 +95,7 @@ namespace EdTechApi.API.Helpers
                 t.User = EnsureAccount(db, users, t.UserId, s.Email, s.First, s.Last, "Teacher");
                 t.IsDeleted = false;
                 t.DeletedAt = null;
-                // seed branşları korunur, öğretmenin sonradan eklediği branşlar silinmez
+                // seed branches are preserved, branches added later by teacher are not deleted
                 t.Branch = string.Join(", ", Split(t.Branch).Union(Split(s.Branch), StringComparer.OrdinalIgnoreCase));
                 if (IsBlankBio(t.AboutMe)) t.AboutMe = s.About;
                 if (string.IsNullOrWhiteSpace(t.ProfilePictureUrl)) t.ProfilePictureUrl = Avatar(s.Email);
@@ -109,9 +109,9 @@ namespace EdTechApi.API.Helpers
             {
                 var s = Courses[i];
                 var teacher = teachers.First(x => x.Email == s.TeacherEmail);
-                // kurslar eğitmenlerden sonra, 6-10 ay önce açılmış görünür
+                // courses appear to have been created 6-10 months ago, after instructors
                 var opened = now.AddDays(-(190 + i * 17 % 100));
-                // aynı başlıkta hem silinmiş hem etkin kurs varsa etkin olan tercih edilir
+                // if there are both deleted and active courses with same title, active one is preferred
                 var c = courses.Where(x => string.Equals(x.Title.Trim(), s.Title, StringComparison.OrdinalIgnoreCase))
                     .OrderBy(x => x.IsDeleted).FirstOrDefault();
                 if (c == null)
@@ -133,7 +133,7 @@ namespace EdTechApi.API.Helpers
                     c.Category = s.Category;
                     if (IsPlaceholder(c.Description, c.Title)) c.Description = s.Description;
                     if (c.MaxCapacity <= 0) c.MaxCapacity = s.Capacity;
-                    // öğretmen yalnızca kendi branşındaki kursa atanabilir (TeachersController kuralıyla aynı)
+                    // teacher can only be assigned to course in their own branch (same as TeachersController rule)
                     var current = teachers.FirstOrDefault(x => x.Id == c.TeacherId);
                     if (current == null || current.IsDeleted || !Split(current.Branch).Contains(c.Category, StringComparer.OrdinalIgnoreCase))
                     {
@@ -143,11 +143,11 @@ namespace EdTechApi.API.Helpers
                 }
                 if (c.CreatedAt > opened) c.CreatedAt = opened;
                 if (string.IsNullOrWhiteSpace(c.Level) && Levels.TryGetValue(s.Title, out var level)) c.Level = level;
-                // alt kategori boşsa veya artık kategorisine ait değilse seed'dekiyle doldurulur; geçerli seçim korunur
+                // if subcategory is empty or no longer belongs to its category, filled from seed; valid selection is preserved
                 if (BranchOptions.NormalizeSubCategory(c.Category, c.SubCategory) == null)
                     c.SubCategory = SubCategoryOf.TryGetValue(s.Title, out var sub) ? sub : null;
                 if (c.Topic == null) c.Topic = TopicByTitle.TryGetValue(s.Title, out var topic) ? topic : TopicOf(s.Title);
-                // dil ve altyazı bir kez yazılır: her seed kursunun altyazısı olduğundan boş altyazı "hiç ayarlanmamış" demektir
+                // language and subtitle are written once: since every seed course has subtitles, empty subtitle means "hiç ayarlanmamış"
                 if (c.SubtitleLanguages == null)
                 {
                     c.Language = LanguageOf.TryGetValue(s.Title, out var lang) ? lang : CourseLanguages.Default;
@@ -155,7 +155,7 @@ namespace EdTechApi.API.Helpers
                 }
                 seeded.Add(c);
 
-                // müfredat: seed derslerinden eksik olanlar eklenir, silinmiş olanlar geri yüklenir
+                // curriculum: missing seed lessons are added, deleted ones are restored
                 var own = lessons.Where(l => l.CourseId == c.Id).ToList();
                 for (var j = 0; j < s.Lessons.Length; j++)
                 {
@@ -172,8 +172,8 @@ namespace EdTechApi.API.Helpers
                         l.IsDeleted = false;
                         l.DeletedAt = null;
                     }
-                    // katalogdaki süre süzgeci için ders uzunluğu; gerçek ölçüm korunur. Eski formülün değeri (hepsi 6-28 dk,
-                    // kursların neredeyse tamamı "1-3 saat" bandına düşüyordu) seed'in yazdığı bilindiği için yenisiyle değişir.
+                    // lesson duration for catalog duration filter; actual measurement is preserved. Value from old formula (all 6-28 min,
+                    // almost all courses fell into "1-3 saat" band) is replaced with new one since it is known to be written by seed.
                     if (l.DurationSeconds is null || l.DurationSeconds == (6 + (i * 37 + j * 53) % 23) * 60)
                         l.DurationSeconds = LessonMinutes(i, j) * 60;
                 }
@@ -182,16 +182,16 @@ namespace EdTechApi.API.Helpers
 
             SeedStudentsAndEnrollments(db, seeded, users, Students, 0,
                 (i, k) => TimeSpan.FromDays(3 + (i * 31 + k * 47) % 170) + TimeSpan.FromHours((i + k) % 9), _ => 0, stride: 13);
-            // son haftaların hareketi: her öğrencinin iki kaydı son 6 günde, biri 8-27 gün önce. "En sıcak" (30 gün) ve
-            // "Yükselen" (bu hafta / geçen hafta) sıralamaları bu kayıtlarla 20'şer kurs doldurur.
+            // recent weeks activity: two enrollments per student in last 6 days, one 8-27 days ago. "En sıcak" (30 days) and
+            // "Yükselen" (this week / last week) rankings populate 20 courses each with these enrollments.
             SeedStudentsAndEnrollments(db, seeded, users, RecentStudents, Students.Length,
                 (i, k) => k < 2 ? TimeSpan.FromDays((i + k * 3) % 6) + TimeSpan.FromHours(1 + i % 20) : TimeSpan.FromDays(8 + (i * 5 + k) % 20),
                 _ => 3, stride: 7);
             FillMissingTeacherBios(db);
         }
 
-        // Kurs başına ders uzunluğu bandı: kısa (5-12 dk), orta (15-35 dk), uzun (45-75 dk) ve çok uzun (80-110 dk) dersler;
-        // toplam video süreleri 1 saatin altından 6 saatin üstüne kadar dağılır.
+        // Lesson duration band per course: short (5-12 min), medium (15-35 min), long (45-75 min), and very long (80-110 min) lessons;
+        // total video durations range from under 1 hour to over 6 hours.
         private static int LessonMinutes(int course, int lesson) => (course % 8) switch
         {
             0 or 1 => 5 + (course * 7 + lesson * 3) % 8,
@@ -200,18 +200,18 @@ namespace EdTechApi.API.Helpers
             _ => 80 + (course * 13 + lesson * 7) % 31,
         };
 
-        // "merhaba" gibi test metinleri: boş, başlıkla aynı veya cümle kuramayacak kadar kısa açıklamalar
+        // Test texts like "merhaba": descriptions that are empty, identical to title, or too short to form a sentence
         private static bool IsPlaceholder(string? description, string title) =>
             string.IsNullOrWhiteSpace(description) || description.Trim() == title.Trim() || description.Trim().Length < 40;
 
-        // "admin", "test" gibi deneme yazıları da boş sayılır; gerçek bir biyografi bundan uzundur
+        // Test texts like "admin", "test" are also considered empty; a real biography is longer than this
         private static bool IsBlankBio(string? bio) => string.IsNullOrWhiteSpace(bio) || bio.Trim().Length < 20;
 
-        // Demo öğrenciler: her biri 2-5 kursa kayıtlı. Ücretli kayıtlar WalletService'teki gibi cüzdan hareketiyle
-        // (yükleme, satın alma, öğretmen payı) gelir; birkaç öğrenci de bir kursu alıp iade etmiştir. Raporlar ve
-        // cüzdan sayfaları bu hareketlerden beslenir.
-        // `offset` ayrı öğrenci listelerinin kurs seçimlerini ve notlarını çeşitlendirir; `ago` kaydın ne kadar önce yapıldığını,
-        // `count` öğrencinin kaç kursa yazılacağını verir (0 ise 2-5 arası deterministik).
+        // Demo students: each enrolled in 2-5 courses. Paid enrollments come with wallet transactions like WalletService
+        // (top-up, purchase, teacher cut); a few students bought a course and refunded it. Reports and
+        // wallet pages are populated by these transactions.
+        // `offset` diversifies course selections and grades across separate student lists; `ago` indicates how long ago enrollment occurred,
+        // `count` determines how many courses student will enroll in (if 0, deterministic between 2-5).
         private static void SeedStudentsAndEnrollments(AppDbContext db, List<Course> courses, List<User> users, SeedStudent[] list,
             int offset, Func<int, int, TimeSpan> ago, Func<int, int> count, int stride)
         {
@@ -226,7 +226,7 @@ namespace EdTechApi.API.Helpers
                 var st = existing.FirstOrDefault(x => string.Equals(x.Email, s.Email, StringComparison.OrdinalIgnoreCase));
                 if (st == null)
                 {
-                    // StudentNumber benzersiz indeksli; gerçek numara Id'ye bağlı olduğu için önce geçici değer
+                    // StudentNumber is uniquely indexed; temporary value first because real number depends on Id
                     st = new Student { FirstName = s.First, LastName = s.Last, Email = s.Email, StudentNumber = "tmp-" + s.Email, CreatedAt = joined };
                     db.Students.Add(st);
                     db.SaveChanges();
@@ -251,7 +251,7 @@ namespace EdTechApi.API.Helpers
                 var n = offset + i;
                 var picks = PickCourses(n, count(i) > 0 ? count(i) : 2 + n * 3 % 4, courses.Count, stride);
                 var target = picks.Select(n => courses[n].Id).ToHashSet();
-                // eski seed öğrencileri 15-25 kursa yazıyordu: hedef dışındaki etkin kayıtları kaldırılır
+                // old seed students enrolled in 15-25 courses: active enrollments outside target are removed
                 foreach (var e in enrollments.Where(e => e.StudentId == st.Id && !e.IsDeleted && !target.Contains(e.CourseId)).ToList())
                 {
                     db.Enrollments.Remove(e);
@@ -261,7 +261,7 @@ namespace EdTechApi.API.Helpers
                 for (var k = 0; k < picks.Count; k++)
                 {
                     var course = courses[picks[k]];
-                    // silinmiş kayıt öğrencinin/yöneticinin kararıdır, geri yüklenmez
+                    // deleted enrollment is student's/admin's decision, not restored
                     if (enrollments.Any(x => x.StudentId == st.Id && x.CourseId == course.Id)
                         || taken.GetValueOrDefault(course.Id) >= course.MaxCapacity) continue;
                     var e = new Enrollment
@@ -273,7 +273,7 @@ namespace EdTechApi.API.Helpers
                     enrollments.Add(e);
                     taken[course.Id] = taken.GetValueOrDefault(course.Id) + 1;
                 }
-                // her yedinci öğrenci bir kursu satın alıp iki gün içinde iade etmiş
+                // every seventh student purchased a course and refunded it within two days
                 if (n % 7 == 3)
                 {
                     var other = courses.Where(c => c.Price > 0 && !target.Contains(c.Id)).ElementAtOrDefault(n * 5 % 40);
@@ -288,7 +288,7 @@ namespace EdTechApi.API.Helpers
             SeedRatings(db, students, enrollments);
         }
 
-        // Kayıtlı öğrencilerin beşte dördü kursunu 2-5 yıldızla puanlamış. Hiç puanı olmayan öğrenciye yazılır; gerçek puan ezilmez.
+        // Four-fifths of enrolled students rated their course 2-5 stars. Written for students with no rating; real rating is not overwritten.
         private static void SeedRatings(AppDbContext db, List<Student> students, List<Enrollment> enrollments)
         {
             int[] stars = [5, 4, 5, 4, 3, 5, 4, 5, 2, 4];
@@ -300,7 +300,7 @@ namespace EdTechApi.API.Helpers
                 for (var k = 0; k < own.Count; k++)
                 {
                     if ((i + k) % 5 == 4) continue;
-                    // yeni kayıtların puanı geleceğe düşmez
+                    // ratings for new enrollments are not set in the future
                     var at = own[k].EnrollmentDate.AddDays(1 + (i + k) % 6);
                     if (at > DateTime.UtcNow) at = DateTime.UtcNow;
                     db.CourseRatings.Add(new CourseRating
@@ -313,7 +313,7 @@ namespace EdTechApi.API.Helpers
             db.SaveChanges();
         }
 
-        // Başlığı belli bir araç veya sınavı anan kurslar için konu etiketi; diğerleri konusuz kalır
+        // Topic tag for courses mentioning a specific tool or exam in title; others remain without topic
         private static string? TopicOf(string title) =>
             Topics.FirstOrDefault(t => title.Contains(t.Key, StringComparison.OrdinalIgnoreCase)).Value;
 
@@ -326,7 +326,7 @@ namespace EdTechApi.API.Helpers
             new("TYT", "YKS"), new("YKS", "YKS"), new("LGS", "LGS"), new("KVKK", "KVKK"),
         ];
 
-        // Anahtar kelimeyle konusu çıkmayan seed kursları; bir konu birden çok kursta ve alanda geçer (ör. YKS, KPSS)
+        // Seed courses whose topic is not matched by keyword; a topic can appear in multiple courses and fields (e.g. YKS, KPSS)
         private static readonly Dictionary<string, string> TopicByTitle = new(StringComparer.OrdinalIgnoreCase)
         {
             ["Veri Yapıları"] = "Algoritmalar", ["Algoritmalar"] = "Algoritmalar", ["Siber Güvenlik ve Ağ Temelleri"] = "Siber Güvenlik",
@@ -370,15 +370,15 @@ namespace EdTechApi.API.Helpers
             ["Borçlar ve Ticaret Hukukunun Temelleri"] = "Ticaret Hukuku", ["Temel Elektronik ve Devre Analizi"] = "Elektronik",
         };
 
-        // Dil kursları hedef dilde anlatılır; geri kalanı Türkçe
+        // Language courses are taught in the target language; the rest in Turkish
         private static readonly Dictionary<string, string> LanguageOf = new(StringComparer.OrdinalIgnoreCase)
         {
             ["İngilizce A1-A2"] = "en", ["İngilizce"] = "en", ["IELTS ve Akademik İngilizce"] = "en",
             ["Almanca A1"] = "de", ["İspanyolca A1"] = "es",
         };
 
-        // Kayıtların bir kısmı bitmiş, kalanı %25-75 ilerlemiş olur (en eski kayıt ilk yüzdeyi alır). Öğrencinin hiç
-        // tamamladığı ders yoksa yazılır; gerçek ilerleme ezilmez.
+        // Some enrollments are completed, rest are 25-75% progress (oldest enrollment takes first percentage). If student has no
+        // completed lessons, it is written; real progress is not overwritten.
         private static void SeedProgress(AppDbContext db, int studentId, List<Enrollment> active, int[] percents)
         {
             if (active.Count == 0 || db.LessonCompletions.Any(c => c.StudentId == studentId)) return;
@@ -402,8 +402,8 @@ namespace EdTechApi.API.Helpers
         }
 
         /// <summary>
-        /// Demo hesaplar ilk girişte dolu görünsün: demo_student 2-5 kursa kayıtlı (bir kısmı bitmiş, satın almaları
-        /// cüzdanda), demo_teacher kendi branşında kurs veriyor. Rozetler bu verilerden hesaplanır.
+        /// Populate demo accounts on first login: demo_student enrolled in 2-5 courses (some completed, purchases
+        /// in wallet), demo_teacher teaches courses in their branch. Badges are calculated from this data.
         /// </summary>
         public static void SeedDemoLearning(AppDbContext db)
         {
@@ -424,7 +424,7 @@ namespace EdTechApi.API.Helpers
             if (student == null) return;
             var now = DateTime.UtcNow;
             var active = db.Enrollments.Where(e => e.StudentId == student.Id).OrderByDescending(e => e.EnrollmentDate).ToList();
-            // en fazla 5 kurs: fazlası kurstan ayrılmış sayılır; satın alması durduğu için tekrar ücretsiz katılabilir
+            // at most 5 courses: excess considered unenrolled; can rejoin for free since purchase remains
             foreach (var e in active.Skip(5)) { e.IsDeleted = true; e.DeletedAt = now; }
             active = active.Take(5).ToList();
 
@@ -434,7 +434,7 @@ namespace EdTechApi.API.Helpers
                 var ever = db.Enrollments.IgnoreQueryFilters().Where(e => e.StudentId == student.Id).Select(e => e.CourseId).ToList();
                 var pool = courses.Where(c => c.Price > 0 && c.TeacherId != teacher?.Id && !ever.Contains(c.Id)).OrderBy(c => c.Id)
                     .GroupBy(c => c.Category).OrderByDescending(g => g.Count()).ToList();
-                // bir alanda üç kurs (uzmanlık rozetine yakın), iki farklı alanda birer kurs
+                // three courses in one field (close to expertise badge), one course each in two different fields
                 var picks = pool.Take(1).SelectMany(g => g.Take(3)).Concat(pool.Skip(1).Take(2).Select(g => g.First()))
                     .Take(5 - active.Count).ToList();
                 for (var k = 0; k < picks.Count; k++)
@@ -450,8 +450,8 @@ namespace EdTechApi.API.Helpers
             db.SaveChanges();
         }
 
-        // Bir öğrencinin seed kursları: katalog sırasına göre deterministik ve tekrarsız. İlk grubun adımı 13, 104 kursu böldüğü için
-        // seçimler az kursta toplanır; değiştirmek o öğrencilerin mevcut kayıtlarını sildirir, bu yüzden yeni grup 104 ile aralarında asal olan 7 adımını kullanır.
+        // A student's seed courses: deterministic and non-repeating by catalog order. First group step is 13, because it divides 104 courses
+        // selections cluster in few courses; changing it deletes existing enrollments for those students, so new group uses step of 7, which is coprime to 104.
         private static List<int> PickCourses(int student, int count, int total, int stride)
         {
             var picks = new List<int>();
@@ -479,7 +479,7 @@ namespace EdTechApi.API.Helpers
             var sales = new List<(WalletTransaction Purchase, Course Course, DateTime? RefundAt)>();
             void Buy(int userId, Course course, DateTime at, DateTime? refundAt)
             {
-                // satın almadan hemen önce fiyatı karşılayan, 250'ye yuvarlanmış bir yükleme
+                // a top-up rounded to 250 covering price right before purchase
                 db.WalletTransactions.Add(new WalletTransaction
                 {
                     UserId = userId, Amount = Math.Ceiling(course.Price / 250m) * 250m, Type = "TopUp",
@@ -505,14 +505,14 @@ namespace EdTechApi.API.Helpers
             {
                 if (st.UserId == null || bought.Any(b => b.UserId == st.UserId && b.Type == "Refund")) continue;
                 Buy(st.UserId.Value, course, at, at.AddDays(2));
-                // iade, WalletService'teki gibi kaydı soft-delete eder
+                // refund soft-deletes record, as in WalletService
                 if (!enrollments.Any(e => e.StudentId == st.Id && e.CourseId == course.Id))
                     db.Enrollments.Add(new Enrollment
                     {
                         CourseId = course.Id, StudentId = st.Id, EnrollmentDate = at, IsDeleted = true, DeletedAt = at.AddDays(2)
                     });
             }
-            db.SaveChanges(); // satın alma Id'leri öğretmen payı ve iade satırlarında kullanılır
+            db.SaveChanges(); // purchase Ids are used in teacher cut and refund rows
 
             foreach (var (purchase, course, refundAt) in sales)
             {
@@ -540,10 +540,10 @@ namespace EdTechApi.API.Helpers
             }
             db.SaveChanges();
 
-            // bakiye her zaman hareketlerin toplamıdır (WalletService de bu eşitliği korur)
+            // balance is always the sum of transactions (WalletService maintains this equality as well)
             var seedUserIds = buyerIds.Concat(teacherUser.Values).Distinct().ToList();
             var sums = db.WalletTransactions.Where(t => seedUserIds.Contains(t.UserId))
-                .Select(t => new { t.UserId, t.Amount }).ToList() // SQLite (testler) decimal toplamını sunucuda yapamaz
+                .Select(t => new { t.UserId, t.Amount }).ToList() // SQLite (tests) cannot perform decimal sum on server
                 .GroupBy(t => t.UserId).ToDictionary(g => g.Key, g => g.Sum(t => t.Amount));
             foreach (var u in db.Users.Where(u => seedUserIds.Contains(u.Id)).ToList())
                 u.Balance = sums.GetValueOrDefault(u.Id);
@@ -552,8 +552,8 @@ namespace EdTechApi.API.Helpers
 
         private static string? _seedPasswordHash;
 
-        // Seed eğitmen/öğrencilerinin giriş hesabı: cüzdan hareketleri bir kullanıcıya bağlanır. Parola kimsenin
-        // bilmediği rastgele bir değerin özetidir, bu hesaplarla giriş yapılamaz.
+        // Login account for seed instructors/students: wallet transactions are linked to a user. Password is hash
+        // of a random value known to no one, cannot log in with these accounts.
         private static User EnsureAccount(AppDbContext db, List<User> users, int? userId, string email, string first, string last, string role)
         {
             var u = users.FirstOrDefault(x => userId != null && x.Id == userId)
@@ -573,7 +573,7 @@ namespace EdTechApi.API.Helpers
             return u;
         }
 
-        // Seed listesinde olmayan (ör. panelden eklenmiş) öğretmenlerin boş biyografilerini branşlarına göre doldurur.
+        // Fills empty biographies of teachers not in seed list (e.g. added via dashboard) based on their branch.
         private static void FillMissingTeacherBios(AppDbContext db)
         {
             var descriptions = db.Categories.ToList()
@@ -592,8 +592,8 @@ namespace EdTechApi.API.Helpers
         }
 
         /// <summary>
-        /// Demo veritabanında boş kalan profil alanlarını doldurur: her öğretmen, öğrenci ve giriş hesabına avatar
-        /// ve kısa biyografi, öğretmenlere branş. Yalnızca boş alanlara yazar; kullanıcının girdiği değer ezilmez.
+        /// Fills in empty profile fields in demo database: avatar for each teacher, student, and login account
+        /// and short bio, branch for teachers. Only writes to empty fields; user-entered values are not overwritten.
         /// </summary>
         public static void BackfillProfiles(AppDbContext db)
         {
@@ -624,7 +624,7 @@ namespace EdTechApi.API.Helpers
             }
             db.SaveChanges();
 
-            // giriş hesabı, bağlı öğretmen/öğrenci profilinin görselini ve biyografisini paylaşır
+            // login account shares the avatar and bio of the linked teacher/student profile
             foreach (var u in db.Users.ToList())
             {
                 var teacher = teachers.FirstOrDefault(t => t.UserId == u.Id);
@@ -639,7 +639,7 @@ namespace EdTechApi.API.Helpers
             db.SaveChanges();
         }
 
-        // profili (öğretmen/öğrenci kaydı) olmayan hesaplar: yöneticiler ve henüz bağlanmamış hesaplar
+        // accounts without a profile (teacher/student record): admins and accounts not yet linked
         private static string AccountBio(User u)
         {
             var name = $"{u.FirstName} {u.LastName}".Trim();
@@ -656,7 +656,7 @@ namespace EdTechApi.API.Helpers
 
         private static string FullName(Teacher t) => $"{t.FirstName} {t.LastName}".Trim();
 
-        // shortcut: dış avatar servisi (DiceBear); çevrimdışı/üretim için yerel /uploads görselleriyle değiştirilebilir
+        // shortcut: external avatar service (DiceBear); can be replaced with local /uploads images for offline/production
         private static string Avatar(string email, string? fallback = null)
         {
             var seed = email.Contains('@') ? email.Split('@')[0] : fallback ?? email;
@@ -667,7 +667,7 @@ namespace EdTechApi.API.Helpers
 
         private const string Beginner = "Beginner", Intermediate = "Intermediate", Advanced = "Advanced";
 
-        // seed kurslarının seviyesi; yalnızca boş seviyeye yazılır, yöneticinin seçimi korunur
+        // seed course levels; only written if level is empty, admin selection is preserved
         private static readonly Dictionary<string, string> Levels = new(StringComparer.OrdinalIgnoreCase)
         {
             ["İleri Seviye C# ve .NET API"] = Advanced, ["Java"] = Beginner, ["Veri Yapıları"] = Intermediate,
@@ -725,7 +725,7 @@ namespace EdTechApi.API.Helpers
             ["Araştırma Yöntemleri ve Bilimsel Etik"] = Intermediate,
         };
 
-        // seed kurslarının alt kategorisi (BranchOptions.SubCategories içinden); "Topluluk Önünde Konuşma" bilerek genel kalır
+        // sub-category of seed courses (from BranchOptions.SubCategories); "Topluluk Önünde Konuşma" intentionally remains generic
         private static readonly Dictionary<string, string> SubCategoryOf = new(StringComparer.OrdinalIgnoreCase)
         {
             ["İleri Seviye C# ve .NET API"] = "Web Geliştirme (Frontend & Backend)", ["Java"] = "Web Geliştirme (Frontend & Backend)", ["React ile Modern Web Geliştirme"] = "Web Geliştirme (Frontend & Backend)", ["SQL ve Veritabanı Tasarımı"] = "Web Geliştirme (Frontend & Backend)",
@@ -902,7 +902,7 @@ namespace EdTechApi.API.Helpers
             new("yusuf.demirci" + StudentDomain, "Yusuf", "Demirci"), new("zehra.kaya" + StudentDomain, "Zehra", "Kaya"),
         };
 
-        // Son haftalarda kaydolan öğrenciler (bkz. SeedCatalog)
+        // Students enrolled in recent weeks (see SeedCatalog)
         private static readonly SeedStudent[] RecentStudents =
         {
             new("asli.tan" + StudentDomain, "Aslı", "Tan"), new("baris.oral" + StudentDomain, "Barış", "Oral"),
@@ -1240,7 +1240,7 @@ namespace EdTechApi.API.Helpers
                     ("Hipotez testleri", "p-değeri, t-testi ve sık yapılan yorum hataları."),
                     ("Korelasyon ve regresyon", "İki değişken arasındaki ilişkiyi modellemek."),
                 }),
-            // --- Yazılım (ek) ---
+            // --- Yazılım (extra) ---
             new("Python", "Yazılım", "emre.aydin" + Domain, 799m, 60,
                 "Programlamaya Python ile başlayın. Değişkenler, koşullar, döngüler, fonksiyonlar, veri yapıları, dosya işlemleri ve modüller; her bölüm küçük bir otomasyon projesiyle biter. Hiç kod yazmamış olanlar, veri bilimine veya backend geliştirmeye hazırlananlar için.",
                 new[] {
@@ -1403,7 +1403,7 @@ namespace EdTechApi.API.Helpers
                     ("Kurgu", "Ritim, geçişler ve anlatı."),
                     ("Renk ve gösterim", "Renk düzenleme ve festival başvurusu."),
                 }),
-            // --- Diğer kategoriler (ek) ---
+            // --- Other categories (additional) ---
             new("Sosyolojiye Giriş", "Sosyal Bilimler", "onur.balci" + Domain, 599m, 60,
                 "Toplumu bir arada tutan ve değiştiren güçleri inceleyin: kültür, aile, eğitim, kentleşme, göç ve eşitsizlik. Klasik kuramcılardan güncel araştırmalara, gündelik hayattan örneklerle sosyolojik bakış açısı kazanın. Lise ve üniversite öğrencileri için.",
                 new[] {

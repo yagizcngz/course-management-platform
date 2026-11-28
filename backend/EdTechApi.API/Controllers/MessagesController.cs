@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.API.Controllers
 {
-    // Arkadaşlar arası birebir mesajlaşma
+    // One-on-one messaging between friends
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
@@ -21,7 +21,7 @@ namespace EdTechApi.API.Controllers
 
         public MessagesController(AppDbContext context) => _context = context;
 
-        // Arkadaşlar ve mesajlaşılan kişiler: son mesaj ve okunmamış sayısıyla, en yeni konuşma üstte
+        // Friends and messaged contacts: with last message and unread count, newest conversation on top
         [HttpGet("conversations")]
         public async Task<IActionResult> Conversations()
         {
@@ -77,7 +77,7 @@ namespace EdTechApi.API.Controllers
             });
         }
 
-        // Konuşma geçmişi (son 200 mesaj); gelen okunmamışlar okundu işaretlenir
+        // Conversation history (last 200 messages); incoming unreads are marked as read
         [HttpGet("{userId:int}")]
         public async Task<IActionResult> History(int userId)
         {

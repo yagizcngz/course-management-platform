@@ -9,11 +9,11 @@ namespace EdTechApi.Business.Interfaces
         Task AddStudentAsync(Student student);
         Task DeleteStudentsAsync(params int[] ids);
 
-        // Soft-delete edilmiş (silinmiş) öğrencilerin listesini döner — Raporlar sayfası için
+        // Returns list of soft-deleted students — for Reports page
         Task<IEnumerable<Student>> GetDeletedStudentsAsync();
 
-        // Giriş yapan kullanıcının adı ile eşleşen Student kaydını bulur (Enrollment eşleştirmesindeki
-        // ad-soyad mantığıyla aynı yaklaşım kullanılıyor, çünkü User <-> Student arasında henüz bir FK yok)
+        // Finds Student record matching logged-in user's name (same approach as first-last name
+        // logic in Enrollment matching, because there is no FK between User <-> Student yet)
         Task<bool> UpdateStudentAsync(int id, Student updatedStudent);
     }
 }

@@ -31,8 +31,8 @@ namespace EdTechApi.Business.Services
             if (isAlreadyEnrolled)
                 throw new ArgumentException("Öğrenci bu kursa zaten kayıtlı.");
 
-            // Kursun satırını kilitler (değeri değiştirmeyen UPDATE): aynı kursa eşzamanlı katılımlar işlem bitene kadar
-            // sırayla sayılır, kapasite aşılmaz. Çağıran zaten bir işlemdeyse (satın alma) onun içinde çalışır.
+            // Locks course row (non-modifying UPDATE): concurrent enrollments to same course are serialized until transaction ends,
+            // preventing capacity overflow. If caller is already in a transaction (purchase), runs within it.
             await using var tx = _context.Database.CurrentTransaction == null ? await _context.Database.BeginTransactionAsync() : null;
             await _context.Courses.Where(c => c.Id == courseId)
                 .ExecuteUpdateAsync(s => s.SetProperty(c => c.MaxCapacity, c => c.MaxCapacity));
@@ -90,8 +90,8 @@ namespace EdTechApi.Business.Services
 
         public async Task DeleteEnrollmentAsync(int enrollmentId)
         {
-            // Artık hard-delete değil, soft-delete yapıyoruz: satır DB'de kalır,
-            // sadece IsDeleted=true işaretlenir.
+            // Soft delete instead of hard delete: row remains in DB,
+            // only marked as IsDeleted=true.
             var enrollment = await _context.Enrollments.FindAsync(enrollmentId);
             if (enrollment == null)
                 throw new ArgumentException("Kayıt bulunamadı.");
@@ -103,9 +103,9 @@ namespace EdTechApi.Business.Services
 
         public async Task<IEnumerable<EnrollmentDto>> GetDeletedEnrollmentsAsync()
         {
-            // IgnoreQueryFilters: hem Enrollment'ın kendi filtresini hem de Include edilen
-            // Student/Course navigasyonlarındaki filtreleri devre dışı bırakır, böylece
-            // ilişkili kayıt her durumda (o da silinmiş olsa dahi) gelir.
+            // IgnoreQueryFilters: bypasses both Enrollment's own filter and included
+            // Disables filters on Student/Course navigations, so that
+            // the related record is returned in all cases (even if it is also deleted).
             return await _context.Enrollments
                 .IgnoreQueryFilters()
                 .Where(e => e.IsDeleted)
@@ -148,7 +148,7 @@ namespace EdTechApi.Business.Services
 
         public async Task<Dictionary<int, CourseProgress>> GetProgressAsync(int studentId, IReadOnlyCollection<int> courseIds)
         {
-            // ders filtresi silinmiş dersleri hem toplamdan hem tamamlananlardan düşürür
+            // lesson filter deducts deleted lessons from both total and completed
             var totals = await _context.Lessons.Where(l => courseIds.Contains(l.CourseId))
                 .GroupBy(l => l.CourseId).Select(g => new { g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.Key, x => x.Count);
@@ -164,11 +164,11 @@ namespace EdTechApi.Business.Services
         public async Task<List<int>> GetCompletedCourseIdsAsync(int studentId) =>
             (await GetCompletionsAsync(studentId)).Select(c => c.CourseId).ToList();
 
-        // Kayıt tablosundan önceki bitişleri DataSanitizer başlangıçta yazar
+        // DataSanitizer writes completions predating the enrollment table at startup
         public async Task<List<CourseCompletion>> GetCompletionsAsync(int studentId) =>
             await _context.CourseCompletions.AsNoTracking().Where(c => c.StudentId == studentId).ToListAsync();
 
-        // Bitişi bir kez yazar; eşzamanlı ikinci yazım benzersiz indekse takılır ve yok sayılır
+        // Writes the completion once; a concurrent second write hits unique index and is ignored
         private async Task RecordCompletionAsync(int studentId, int courseId, DateTime? at)
         {
             if (await _context.CourseCompletions.AnyAsync(c => c.StudentId == studentId && c.CourseId == courseId)) return;
@@ -207,7 +207,7 @@ namespace EdTechApi.Business.Services
                 }
                 catch (DbUpdateException)
                 {
-                    // eşzamanlı ikinci istek (çift tık): ilki dersi zaten işaretledi
+                    // concurrent second request (double click): the first one already marked the lesson
                     _context.Entry(done).State = EntityState.Detached;
                 }
             }
