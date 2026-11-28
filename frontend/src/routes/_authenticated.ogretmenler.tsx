@@ -1,5 +1,4 @@
 import { dynamicLabel } from "@/lib/dynamicText";
-import i18next from "i18next";
 import { authHeaders, readError, uploadHeaders } from "@/lib/auth";
 import { EMAIL_PATTERN, initialsOf, formatDate, pillButton } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
@@ -9,8 +8,7 @@ import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { adminOnly } from "../hooks/useAdminGuard";
-import { fetchCategories, type Course, API_BASE } from "@/lib/api";
-import { isTaughtBy } from "@/lib/courses";
+import { fetchCategories, type Teacher, API_BASE } from "@/lib/api";
 
 import { ProfileRecord } from "@/components/ProfileModal";
 import { Modal, ModalTitle } from "@/components/Modal";
@@ -20,24 +18,10 @@ export const Route = createFileRoute("/_authenticated/ogretmenler")({
   component: adminOnly(TeachersPage),
 });
 
-interface TeacherData {
-  id: number;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  branch?: string;
-  date?: string;
-  createdAt?: string;
-  profilePictureUrl?: string;
-  aboutMe?: string;
-  teacherNumber?: string;
-}
-
 function TeachersPage() {
   const { t, i18n } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
-  const [dbTeachers, setDbTeachers] = useState<TeacherData[]>([]);
-  const [dbCourses, setDbCourses] = useState<Course[]>([]);
+  const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -55,7 +39,7 @@ function TeachersPage() {
   const [selectedTeacherIds, setSelectedTeacherIds] = useState<(string | number)[]>([]);
 
   // State for profile viewing
-  const [selectedProfileTeacher, setSelectedProfileTeacher] = useState<TeacherData | null>(null);
+  const [selectedProfileTeacher, setSelectedProfileTeacher] = useState<Teacher | null>(null);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editFirstName, setEditFirstName] = useState("");
@@ -94,21 +78,9 @@ function TeachersPage() {
   useEffect(() => {
     fetchTeachers();
 
-    const fetchCourses = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/api/courses`, { headers: authHeaders() });
-        if (res.ok) {
-          setDbCourses(await res.json());
-        }
-      } catch {
-        toast.error(i18next.t("common.loadFailed"));
-      }
-    };
-
     // fetchCategories never throws: a failure gives an empty list
     const fetchCats = async () => setCategories(await fetchCategories());
 
-    fetchCourses();
     fetchCats();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only load; showToast/t change every render
   }, []);
@@ -227,12 +199,9 @@ function TeachersPage() {
     ),
   );
 
-  // Active: instructor of at least one course. Checks TeacherId on course; matching by name
-  // confused instructors with the same name (or whose name was contained in another).
-  const getTeacherStatus = (teacher: TeacherData) =>
-    dbCourses.some((c) => isTaughtBy(c, teacher.id))
-      ? t("teachers.active")
-      : t("teachers.inactive");
+  // Active: teaches at least one course (counted by the API from the course's TeacherId)
+  const getTeacherStatus = (teacher: Teacher) =>
+    teacher.courseCount > 0 ? t("teachers.active") : t("teachers.inactive");
 
   const handleStartEditProfile = () => {
     if (!selectedProfileTeacher) return;
@@ -317,7 +286,7 @@ function TeachersPage() {
       });
 
       if (response.ok) {
-        const updatedTeacher: TeacherData = {
+        const updatedTeacher: Teacher = {
           ...selectedProfileTeacher,
           firstName: editFirstName,
           lastName: editLastName,
@@ -451,7 +420,7 @@ function TeachersPage() {
                   const rawBranch = teacher.branch;
                   const branch = rawBranch ? dynamicLabel("categories", rawBranch) : "-";
                   const initialsText = initialsOf(fullName);
-                  const dateRaw = teacher.createdAt || teacher.date;
+                  const dateRaw = teacher.createdAt;
                   const date = formatDate(dateRaw, i18n.language);
                   const currentId = teacher.id;
                   const calculatedStatus = getTeacherStatus(teacher);

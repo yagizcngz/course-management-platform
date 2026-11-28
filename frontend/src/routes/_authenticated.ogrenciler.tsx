@@ -1,4 +1,3 @@
-import i18next from "i18next";
 import { authHeaders, readError, uploadHeaders } from "@/lib/auth";
 import { EMAIL_PATTERN, initialsOf, formatDate, pillButton } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
@@ -12,44 +11,16 @@ import { adminOnly } from "../hooks/useAdminGuard";
 import { ProfileRecord } from "@/components/ProfileModal";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, type Student } from "@/lib/api";
 import { matchesSearch } from "@/lib/search";
 export const Route = createFileRoute("/_authenticated/ogrenciler")({
   component: adminOnly(StudentsPage),
 });
 
-interface StudentData {
-  id?: string | number;
-  name?: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  course?: string;
-  date?: string;
-  createdAt?: string;
-  status?: string;
-  initials?: string;
-  studentNumber?: string;
-  profilePictureUrl?: string;
-  aboutMe?: string;
-}
-
-interface EnrollmentData {
-  id?: string | number;
-  studentId?: string | number;
-  courseId?: string | number;
-  enrollmentDate?: string;
-  date?: string;
-  studentFullName?: string;
-  studentNumber?: string;
-  courseTitle?: string;
-}
-
 function StudentsPage() {
   const { t, i18n } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
-  const [dbStudents, setDbStudents] = useState<StudentData[]>([]);
-  const [dbEnrollments, setDbEnrollments] = useState<EnrollmentData[]>([]);
+  const [dbStudents, setDbStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -65,7 +36,7 @@ function StudentsPage() {
   const [selectedStudentIds, setSelectedStudentIds] = useState<(string | number)[]>([]);
 
   // State for profile viewing
-  const [selectedProfileStudent, setSelectedProfileStudent] = useState<StudentData | null>(null);
+  const [selectedProfileStudent, setSelectedProfileStudent] = useState<Student | null>(null);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editFirstName, setEditFirstName] = useState("");
@@ -102,19 +73,6 @@ function StudentsPage() {
 
   useEffect(() => {
     fetchStudents();
-
-    const fetchEnrollments = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/api/enrollments`, { headers: authHeaders() });
-        if (res.ok) {
-          setDbEnrollments(await res.json());
-        }
-      } catch {
-        toast.error(i18next.t("common.loadFailed"));
-      }
-    };
-
-    fetchEnrollments();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only load; showToast/t change every render
   }, []);
 
@@ -138,10 +96,7 @@ function StudentsPage() {
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
-      const allFilteredIds = filteredStudents
-        .map((s) => s.id)
-        .filter((id): id is string | number => id !== undefined);
-      setSelectedStudentIds(allFilteredIds);
+      setSelectedStudentIds(filteredStudents.map((s) => s.id));
     } else {
       setSelectedStudentIds([]);
     }
@@ -214,12 +169,7 @@ function StudentsPage() {
   };
 
   const filteredStudents = dbStudents.filter((s) =>
-    matchesSearch(
-      searchTerm,
-      s.name || `${s.firstName || ""} ${s.lastName || ""}`,
-      s.email || "",
-      s.course || "",
-    ),
+    matchesSearch(searchTerm, `${s.firstName} ${s.lastName}`, s.email),
   );
 
   const handleStartEditProfile = () => {
@@ -293,7 +243,7 @@ function StudentsPage() {
       });
 
       if (response.ok) {
-        const updatedStudent: StudentData = {
+        const updatedStudent: Student = {
           ...selectedProfileStudent,
           firstName: editFirstName,
           lastName: editLastName,
@@ -415,19 +365,13 @@ function StudentsPage() {
               ) : (
                 filteredStudents.map((s, index) => {
                   const fullName =
-                    s.name ||
-                    `${s.firstName || ""} ${s.lastName || ""}`.trim() ||
-                    t("students.unnamedStudent");
+                    `${s.firstName} ${s.lastName}`.trim() || t("students.unnamedStudent");
                   const email = s.email || "-";
-                  const initialsText = s.initials || initialsOf(fullName);
-
-                  const studentEnrollments = dbEnrollments.filter((e) => {
-                    return String(e.studentId) === String(s.id);
-                  });
+                  const initialsText = initialsOf(fullName);
 
                   const calculatedStatus =
-                    studentEnrollments.length > 0 ? t("students.active") : t("students.inactive");
-                  const dateRaw = s.createdAt || s.date;
+                    s.enrollmentCount > 0 ? t("students.active") : t("students.inactive");
+                  const dateRaw = s.createdAt;
                   const date = formatDate(dateRaw, i18n.language);
                   const currentId = s.id;
 
@@ -673,16 +617,14 @@ function StudentsPage() {
                 ) : (
                   <div className="size-24 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-3xl font-mono uppercase shadow-md">
                     {initialsOf(
-                      selectedProfileStudent.name ||
-                        `${selectedProfileStudent.firstName || ""} ${selectedProfileStudent.lastName || ""}`,
+                      `${selectedProfileStudent.firstName} ${selectedProfileStudent.lastName}`,
                     )}
                   </div>
                 )}
               </div>
 
               <ModalTitle className="text-xl font-bold text-foreground mb-1 text-center">
-                {selectedProfileStudent.name ||
-                  `${selectedProfileStudent.firstName || ""} ${selectedProfileStudent.lastName || ""}`.trim() ||
+                {`${selectedProfileStudent.firstName} ${selectedProfileStudent.lastName}`.trim() ||
                   t("students.unnamedStudent")}
               </ModalTitle>
               <p className="text-[11px] tracking-[0.2em] font-medium uppercase text-muted-foreground mb-8">

@@ -79,6 +79,8 @@ export interface Teacher extends TeacherSummary {
   userId: number | null;
   isDeleted: boolean;
   deletedAt: string | null;
+  /** Non-deleted courses the teacher gives. */
+  courseCount: number;
 }
 
 /** GET /api/teachers/public: no e-mail or account data, with the courses each teacher gives. */
@@ -99,6 +101,8 @@ export interface Student {
   userId: number | null;
   isDeleted: boolean;
   deletedAt: string | null;
+  /** Current enrollments. */
+  enrollmentCount: number;
 }
 
 // public endpoint: no token needed; the list is optional on every page that asks, so a failure leaves it empty

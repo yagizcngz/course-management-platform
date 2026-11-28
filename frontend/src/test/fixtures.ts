@@ -42,5 +42,6 @@ export const teacher = (over: Partial<Teacher> = {}): Teacher => ({
   userId: 70,
   isDeleted: false,
   deletedAt: null,
+  courseCount: 1,
   ...over,
 });
