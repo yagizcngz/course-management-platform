@@ -106,14 +106,14 @@ function TaughtCoursesPage() {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({
-          Title: newTitle,
-          Category: newCategory,
-          SubCategory: newSubCategory || null,
-          Level: newLevel || null,
+          title: newTitle,
+          category: newCategory,
+          subCategory: newSubCategory || null,
+          level: newLevel || null,
           ...extrasBody(newExtras),
-          MaxCapacity: Number(newCapacity) || 0,
-          Price: price,
-          Description: newDescription,
+          maxCapacity: Number(newCapacity) || 0,
+          price,
+          description: newDescription,
         }),
       });
 

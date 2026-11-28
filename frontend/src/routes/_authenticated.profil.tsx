@@ -230,11 +230,11 @@ function ProfilePage() {
         method: "PUT",
         headers: authHeaders(),
         body: JSON.stringify({
-          FirstName: firstName,
-          LastName: lastName,
-          AboutMe: bio,
-          ProfilePictureUrl: photoUrl,
-          IsProfilePublic: isPublic,
+          firstName,
+          lastName,
+          aboutMe: bio,
+          profilePictureUrl: photoUrl,
+          isProfilePublic: isPublic,
         }),
       });
 
@@ -274,9 +274,9 @@ function ProfilePage() {
           method: "PUT",
           headers: authHeaders(),
           body: JSON.stringify({
-            AboutMe: bio,
-            ProfilePictureUrl: fullUrl,
-            IsProfilePublic: isPublic,
+            aboutMe: bio,
+            profilePictureUrl: fullUrl,
+            isProfilePublic: isPublic,
           }),
         });
 

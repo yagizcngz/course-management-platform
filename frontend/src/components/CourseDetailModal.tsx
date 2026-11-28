@@ -181,7 +181,7 @@ export function CourseDetailModal({
       const res = await fetch(`${API_BASE}/api/teachingrequests`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ CourseId: courseId }),
+        body: JSON.stringify({ courseId }),
       });
       if (res.ok) {
         showStatusToast("success", t("requests.sentSuccess"));
@@ -354,16 +354,16 @@ export function CourseDetailModal({
         method: "PUT",
         headers: authHeaders(),
         body: JSON.stringify({
-          Title: editTitle,
-          Category: editCategory,
-          SubCategory: editSubCategory || null,
-          Level: editLevel || null,
+          title: editTitle,
+          category: editCategory,
+          subCategory: editSubCategory || null,
+          level: editLevel || null,
           ...extrasBody(editExtras),
-          TeacherId: teacherIdToSend,
-          MaxCapacity: Number(editCapacity) || 0,
-          Price: priceToSend,
-          Description: editDescription,
-          ImageUrl: editImageUrl,
+          teacherId: teacherIdToSend,
+          maxCapacity: Number(editCapacity) || 0,
+          price: priceToSend,
+          description: editDescription,
+          imageUrl: editImageUrl,
         }),
       });
 
@@ -374,9 +374,9 @@ export function CourseDetailModal({
           category: editCategory,
           subCategory: editSubCategory || null,
           level: editLevel || null,
-          topic: extrasBody(editExtras).Topic,
+          topic: extrasBody(editExtras).topic,
           language: editExtras.language,
-          subtitleLanguages: extrasBody(editExtras).SubtitleLanguages,
+          subtitleLanguages: extrasBody(editExtras).subtitleLanguages,
           teacherName: selectedTeacher ? getTeacherFullName(selectedTeacher) : null,
           teacherId: teacherIdToSend,
           maxCapacity: Number(editCapacity) || 0,

@@ -250,15 +250,15 @@ function CoursesPage() {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({
-          Title: newTitle,
-          Category: newCategory,
-          SubCategory: newSubCategory || null,
-          Level: newLevel || null,
+          title: newTitle,
+          category: newCategory,
+          subCategory: newSubCategory || null,
+          level: newLevel || null,
           ...extrasBody(newExtras),
-          TeacherId: Number(newTeacherId),
-          MaxCapacity: Number(newCapacity) || 0,
-          Price: price,
-          Description: newDescription,
+          teacherId: Number(newTeacherId),
+          maxCapacity: Number(newCapacity) || 0,
+          price,
+          description: newDescription,
         }),
       });
 
@@ -280,7 +280,7 @@ function CoursesPage() {
       const response = await fetch(`${API_BASE}/api/teachingrequests`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ CourseId: courseId }),
+        body: JSON.stringify({ courseId }),
       });
 
       if (response.ok) {

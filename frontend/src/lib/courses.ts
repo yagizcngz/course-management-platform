@@ -21,9 +21,9 @@ export const extrasOf = (
 
 /** The request fields; the API drops unknown codes and a subtitle in the teaching language. */
 export const extrasBody = (e: CourseExtras) => ({
-  Topic: e.topic.trim() || null,
-  Language: e.language,
-  SubtitleLanguages: e.subtitles.filter((s) => s !== e.language).join(",") || null,
+  topic: e.topic.trim() || null,
+  language: e.language,
+  subtitleLanguages: e.subtitles.filter((s) => s !== e.language).join(",") || null,
 });
 
 /** A teacher's branches; `branch` may hold several, comma-separated ("Yazılım, Matematik"). */

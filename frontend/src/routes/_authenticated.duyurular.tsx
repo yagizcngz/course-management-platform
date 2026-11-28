@@ -81,7 +81,7 @@ function AnnouncementsPage() {
       const res = await fetch(`${API_BASE}/api/announcements`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ Title: newTitle, Content: newContent }),
+        body: JSON.stringify({ title: newTitle, content: newContent }),
       });
 
       if (res.ok) {
