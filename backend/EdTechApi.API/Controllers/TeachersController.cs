@@ -96,6 +96,17 @@ namespace EdTechApi.API.Controllers
                 .Select(t => (int?)t.Id).FirstOrDefaultAsync();
         }
 
+        // Courses the logged-in teacher teaches ("Verdiğim Kurslar" page)
+        [Authorize(Roles = UserRoles.Teacher)]
+        [HttpGet("me/courses")]
+        public async Task<IActionResult> GetMyCourses()
+        {
+            var userId = User.GetUserId();
+            if (userId == null) return Unauthorized();
+            var courses = await _teacherService.GetCoursesForUserAsync(userId.Value);
+            return courses == null ? NotFound("Öğretmen profili bulunamadı.") : Ok(courses);
+        }
+
         // Dashboard data per course for logged-in instructor (Instructor Dashboard page)
         [Authorize(Roles = UserRoles.Teacher)]
         [HttpGet("me/analytics")]

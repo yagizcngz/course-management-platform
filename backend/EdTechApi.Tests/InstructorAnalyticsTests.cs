@@ -39,6 +39,18 @@ namespace EdTechApi.Tests
         }
 
         [Fact]
+        public async Task Courses_i_teach_lists_only_the_teachers_own_courses()
+        {
+            Db.Courses.Add(new Course { Title = "Someone else's", MaxCapacity = 10, Category = Cat("Genel") });
+            Db.SaveChanges();
+
+            var courses = await _teachers.GetCoursesForUserAsync(_teacherUser.Id);
+
+            Assert.Equal([_course.Id], courses!.Select(c => c.Id));
+            Assert.Null(await _teachers.GetCoursesForUserAsync(_student.UserId!.Value)); // no teacher profile
+        }
+
+        [Fact]
         public async Task The_instructor_panel_lists_each_student_with_progress()
         {
             Db.Enrollments.Add(new Enrollment { StudentId = _student.Id, CourseId = _course.Id });

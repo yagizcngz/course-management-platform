@@ -164,6 +164,16 @@ namespace EdTechApi.Business.Services
                 throw new DomainException($"Şu branşta verdiğiniz kurslar var: {list}. Önce o kursları silmeli veya devretmelisiniz.");
         }
 
+        // "Courses I teach": the signed-in teacher's own courses, filtered in SQL (the page used to filter the whole catalogue)
+        public async Task<List<CourseDto>?> GetCoursesForUserAsync(int userId)
+        {
+            var teacherId = await _context.Teachers.Where(t => t.UserId == userId).Select(t => (int?)t.Id).FirstOrDefaultAsync();
+            if (teacherId == null) return null;
+            return await _context.Courses.AsNoTracking().Where(c => c.TeacherId == teacherId)
+                .OrderByDescending(c => c.Enrollments.Count).ThenBy(c => c.Id)
+                .Select(CourseDto.FromEntity).ToListAsync();
+        }
+
         public async Task<List<CourseAnalytics>?> GetAnalyticsForUserAsync(int userId)
         {
             var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.UserId == userId);

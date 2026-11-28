@@ -6,7 +6,7 @@ namespace EdTechApi.Business.Interfaces
     {
         Task EnrollStudentAsync(int studentId, int courseId);
         Task DeleteEnrollmentAsync(int enrollmentId);
-        Task<IEnumerable<EnrollmentDto>> GetVisibleEnrollmentsAsync(int userId, bool isAdmin);
+        Task<IEnumerable<EnrollmentDto>> GetVisibleEnrollmentsAsync(int userId, bool isAdmin, int? courseId = null);
 
         Task<IEnumerable<EnrollmentDto>> GetDeletedEnrollmentsAsync();
         

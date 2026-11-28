@@ -23,6 +23,7 @@ namespace EdTechApi.Business.Interfaces
         Task ReviewBranchRequestAsync(int requestId, bool approve);
 
         // Teacher dashboard: students, graduates, sales, refunds, and earnings for logged-in teacher's courses; null if not teacher
+        Task<List<CourseDto>?> GetCoursesForUserAsync(int userId);
         Task<List<EdTechApi.Business.Services.CourseAnalytics>?> GetAnalyticsForUserAsync(int userId);
         // Teacher dashboard: students and progress of a course; null if course does not belong to this teacher
         Task<List<EdTechApi.Business.Services.CourseStudentProgress>?> GetCourseStudentsForUserAsync(int userId, int courseId);

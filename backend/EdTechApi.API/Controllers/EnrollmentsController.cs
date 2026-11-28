@@ -110,11 +110,11 @@ namespace EdTechApi.API.Controllers
         // the course teacher, and the enrollment owner (redacted in the query, see EnrollmentService).
         [Authorize]
         [HttpGet]
-        public async Task<IActionResult> GetAllEnrollments()
+        public async Task<IActionResult> GetAllEnrollments([FromQuery] int? courseId = null)
         {
             var userId = User.GetUserId();
             if (userId == null) return Unauthorized();
-            return Ok(await _enrollmentService.GetVisibleEnrollmentsAsync(userId.Value, User.IsAdmin()));
+            return Ok(await _enrollmentService.GetVisibleEnrollmentsAsync(userId.Value, User.IsAdmin(), courseId));
         }
 
         // Soft-deleted records — for the "Silinen Kayıtlar" card on the Raporlar page

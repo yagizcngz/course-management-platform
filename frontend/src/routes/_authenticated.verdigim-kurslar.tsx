@@ -14,7 +14,6 @@ import { Plus } from "lucide-react";
 import {
   fetchCategories,
   getCourseImage,
-  isTaughtBy,
   type CourseData,
   type TeacherLiteDto,
   type EnrollmentDto,
@@ -51,6 +50,16 @@ function TaughtCoursesPage() {
   const [dbTeachers, setDbTeachers] = useState<TeacherLiteDto[]>([]);
   const [dbEnrollments, setDbEnrollments] = useState<EnrollmentDto[]>([]);
 
+  // the modal lists the course's students: load only that course's enrollments
+  const openCourse = async (c: CourseData) => {
+    const res = await fetch(`${API_BASE}/api/enrollments?courseId=${c.id}`, {
+      headers: authHeaders(),
+    }).catch(() => null);
+    if (res?.ok) setDbEnrollments(await res.json());
+    else toast.error(i18next.t("common.loadFailed"));
+    setSelectedCourse(c);
+  };
+
   const fetchData = useCallback(async () => {
     try {
       const token = localStorage.getItem("jwt_token");
@@ -59,28 +68,15 @@ function TaughtCoursesPage() {
         return;
       }
 
-      const profileRes = await fetch(`${API_BASE}/api/profile/me`, { headers: authHeaders() });
-      if (!profileRes.ok) {
+      // the API filters to the signed-in teacher's courses
+      const cRes = await fetch(`${API_BASE}/api/teachers/me/courses`, { headers: authHeaders() });
+      const tRes = await fetch(`${API_BASE}/api/teachers`, { headers: authHeaders() });
+      if (!cRes.ok) {
         toast.error(i18next.t("common.loadFailed"));
         return;
       }
-      const profile = await profileRes.json();
-
-      const cRes = await fetch(`${API_BASE}/api/courses`, { headers: authHeaders() });
-      const tRes = await fetch(`${API_BASE}/api/teachers`, { headers: authHeaders() });
-      const eRes = await fetch(`${API_BASE}/api/enrollments`, { headers: authHeaders() });
-
-      if (eRes.ok) {
-        setDbEnrollments(await eRes.json());
-      }
-
-      if (cRes.ok) {
-        const allCourses = await cRes.json();
-        if (tRes.ok) setDbTeachers(await tRes.json());
-
-        const myCourses = allCourses.filter((c: CourseData) => isTaughtBy(c, profile.teacherId));
-        setCourses(myCourses);
-      }
+      setCourses(await cRes.json());
+      if (tRes.ok) setDbTeachers(await tRes.json());
 
       const rRes = await fetch(`${API_BASE}/api/teachingrequests/my-requests`, {
         headers: authHeaders(),
@@ -202,7 +198,7 @@ function TaughtCoursesPage() {
                 return (
                   <div
                     key={currentId || index}
-                    onClick={() => setSelectedCourse(c)}
+                    onClick={() => openCourse(c)}
                     className="group bg-card border border-border hover:border-accent transition-colors rounded-md overflow-hidden shadow-sm flex flex-col cursor-pointer"
                   >
                     <div className="w-full aspect-video relative overflow-hidden bg-muted">

@@ -109,6 +109,9 @@ async function capture(role, username) {
       "/api/dashboard/report",
     ])
       await get(p);
+    // "courses I teach" opens a course with only that course's enrollments
+    for (const c of list(await get("/api/teachers/me/courses")))
+      await get(`/api/enrollments?courseId=${c.id}`);
     const analytics = await get("/api/teachers/me/analytics");
     for (const c of list(analytics?.courses ?? analytics))
       if (c?.courseId) await get(`/api/teachers/me/analytics/${c.courseId}/students`);
