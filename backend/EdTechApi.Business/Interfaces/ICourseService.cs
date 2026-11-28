@@ -14,8 +14,9 @@ namespace EdTechApi.Business.Interfaces
         Task<EdTechApi.Business.Services.CourseRatingSummary> GetRatingAsync(int courseId, int? studentId);
         Task<EdTechApi.Business.Services.CourseRatingSummary> RateAsync(int studentId, int courseId, int stars);
         Task<EdTechApi.Business.Services.CourseRatingSummary> RemoveRatingAsync(int studentId, int courseId);
-        Task AddCourseAsync(Course course);
-        Task<bool> UpdateCourseAsync(int id, Course updatedCourse);
+        // Invalid category or a teacher outside that category: DomainException
+        Task<Course> AddCourseAsync(EdTechApi.Core.DTOs.CourseRequest request);
+        Task<bool> UpdateCourseAsync(int id, EdTechApi.Core.DTOs.CourseRequest request);
         Task DeleteCourseAsync(int id);
 
         Task<IEnumerable<Course>> GetDeletedCoursesAsync();

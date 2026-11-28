@@ -1,6 +1,7 @@
 ﻿using EdTechApi.API.Helpers;
 using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Constants;
+using EdTechApi.Core.DTOs;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.AspNetCore.Mvc;
@@ -14,13 +15,11 @@ namespace EdTechApi.API.Controllers
     public class CoursesController : ControllerBase
     {
         private readonly ICourseService _courseService;
-        private readonly ITeacherService _teacherService;
         private readonly AppDbContext _context;
 
-        public CoursesController(ICourseService courseService, ITeacherService teacherService, AppDbContext context)
+        public CoursesController(ICourseService courseService, AppDbContext context)
         {
             _courseService = courseService;
-            _teacherService = teacherService;
             _context = context;
         }
 
@@ -117,71 +116,38 @@ namespace EdTechApi.API.Controllers
         // expanded.
         [Authorize(Roles = RoleNames.AdminsAndTeachers)]
         [HttpPost]
-        public async Task<IActionResult> CreateCourse([FromBody] Course newCourse)
+        public async Task<IActionResult> CreateCourse([FromBody] CourseRequest request)
         {
-            // Ignore relationship/system fields from body (over-posting)
-            newCourse.Id = 0; newCourse.Teacher = null; newCourse.IsDeleted = false; newCourse.DeletedAt = null;
-            newCourse.CreatedAt = DateTime.UtcNow;
-            if (!User.IsAdmin()) newCourse.IsFeatured = false; // featuring is an admin decision
-            newCourse.Enrollments = new List<Enrollment>();
+            if (!User.IsAdmin()) request.IsFeatured = false; // featuring is an admin decision
 
-            // Teacher can only create courses in their own name
+            // a teacher creates courses only in their own name; anyone else without a pick gets their own teacher profile, if any
             var ownTeacherId = await GetOwnTeacherIdAsync();
             if (User.IsInRole(UserRoles.Teacher))
             {
                 if (ownTeacherId == null) return StatusCode(403, "Öğretmen profili bulunamadı.");
-                newCourse.TeacherId = ownTeacherId;
+                request.TeacherId = ownTeacherId;
             }
+            if (request.TeacherId is null or 0) request.TeacherId = ownTeacherId;
 
-            if (newCourse.TeacherId == null || newCourse.TeacherId == 0)
-            {
-                var username = User.GetUsername();
-                if (!string.IsNullOrEmpty(username))
-                {
-                    var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-                    if (user != null)
-                    {
-                        var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.UserId == user.Id);
-                        if (teacher != null)
-                        {
-                            newCourse.TeacherId = teacher.Id;
-                            newCourse.Instructor = $"{teacher.FirstName} {teacher.LastName}";
-                        }
-                    }
-                }
-            }
-
-            var (isValid, error) = await ValidateCategoryAndTeacherAsync(newCourse);
-            if (!isValid)
-            {
-                return BadRequest(error);
-            }
-
-            await _courseService.AddCourseAsync(newCourse);
-            return CreatedAtAction(nameof(GetById), new { id = newCourse.Id }, newCourse);
+            var course = await _courseService.AddCourseAsync(request);
+            return CreatedAtAction(nameof(GetById), new { id = course.Id }, course);
         }
 
         // NOTE: For the same reason, PUT was opened to "Eğitmen" and "superadmin" roles — so teacher
         // assignment/editing can be done with these roles via CourseDetailModal.
         [Authorize(Roles = RoleNames.AdminsAndTeachers)]
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateCourse(int id, [FromBody] Course updatedCourse)
+        public async Task<IActionResult> UpdateCourse(int id, [FromBody] CourseRequest request)
         {
             if (User.IsInRole(UserRoles.Teacher))
             {
                 var ownTeacherId = await GetOwnTeacherIdAsync();
                 var ownerId = await _context.Courses.Where(c => c.Id == id).Select(c => c.TeacherId).FirstOrDefaultAsync();
                 if (ownTeacherId == null || ownerId != ownTeacherId) return StatusCode(403, "Sadece kendi kurslarınızı düzenleyebilirsiniz.");
-                updatedCourse.TeacherId = ownTeacherId; // teacher cannot transfer the course to someone else
+                request.TeacherId = ownTeacherId; // teacher cannot transfer the course to someone else
             }
 
-            var (isValid, error) = await ValidateCategoryAndTeacherAsync(updatedCourse);
-            if (!isValid)
-            {
-                return BadRequest(error);
-            }
-
-            var success = await _courseService.UpdateCourseAsync(id, updatedCourse);
+            var success = await _courseService.UpdateCourseAsync(id, request);
             if (!success)
             {
                 return NotFound("Kurs bulunamadı.");
@@ -222,55 +188,6 @@ namespace EdTechApi.API.Controllers
                 .Where(t => t.User != null && t.User.Username == username)
                 .Select(t => (int?)t.Id)
                 .FirstOrDefaultAsync();
-        }
-
-        // Validates that a course's Category is from the fixed list and the assigned teacher's branch
-        // matches this category. A teacher can only be assigned as an instructor to a course in the same
-        // category as their own branch. If valid, normalizes the Category field
-        // to canonical casing in the list (e.g. "fen bilimleri" -> "Fen Bilimleri").
-        private async Task<(bool IsValid, string? Error)> ValidateCategoryAndTeacherAsync(Course course)
-        {
-            var categoryName = (course.Category ?? "").ToLower();
-            var category = await _context.Categories.FirstOrDefaultAsync(c => c.Name.ToLower() == categoryName);
-            if (category == null)
-            {
-                var allCategories = await _context.Categories.Select(c => c.Name).ToListAsync();
-                return (false,
-                    $"Geçersiz kategori. Lütfen şu değerlerden birini seçin: {string.Join(", ", allCategories)}");
-            }
-            var normalizedCategory = category.Name;
-            course.Category = normalizedCategory;
-            // subcategories not belonging to category are silently dropped; level can only be one of three known values
-            course.SubCategory = BranchOptions.NormalizeSubCategory(normalizedCategory, course.SubCategory);
-            if (!string.IsNullOrWhiteSpace(course.Level) && course.Level is not ("Beginner" or "Intermediate" or "Advanced"))
-                return (false, "Geçersiz seviye. Beginner, Intermediate veya Advanced olmalı.");
-            if (string.IsNullOrWhiteSpace(course.Level)) course.Level = null;
-            course.Language = CourseLanguages.Normalize(course.Language) ?? CourseLanguages.Default;
-            course.SubtitleLanguages = CourseLanguages.NormalizeList(course.SubtitleLanguages, course.Language);
-            course.Topic = string.IsNullOrWhiteSpace(course.Topic) ? null : course.Topic.Trim();
-            if (course.Topic?.Length > 60) return (false, "Konu en fazla 60 karakter olabilir.");
-
-            if (course.TeacherId == null)
-            {
-                return (false, "Lütfen bir eğitmen seçin.");
-            }
-
-            var teacher = await _teacherService.GetTeacherByIdAsync(course.TeacherId.Value);
-            if (teacher == null)
-            {
-                return (false, "Seçilen öğretmen bulunamadı.");
-            }
-
-            // Branch can hold multiple comma-separated branches
-            var branches = (teacher.Branch ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (!branches.Contains(normalizedCategory, StringComparer.OrdinalIgnoreCase))
-            {
-                var teacherBranch = string.IsNullOrWhiteSpace(teacher.Branch) ? "belirtilmemiş" : teacher.Branch;
-                return (false,
-                    $"Bu öğretmenin branşı ('{teacherBranch}') kursun kategorisiyle ('{normalizedCategory}') eşleşmiyor.");
-            }
-
-            return (true, null);
         }
     }
 }

@@ -1,10 +1,11 @@
 using EdTechApi.Core.Constants;
-using EdTechApi.Core.Entities;
+using EdTechApi.Core.DTOs;
 using FluentValidation;
 
 namespace EdTechApi.Business.ValidationRules
 {
-    public class CourseValidator : AbstractValidator<Course>
+    // Field rules; the category list and the teacher (filled in by the controller for teachers) are checked in CourseService.
+    public class CourseValidator : AbstractValidator<CourseRequest>
     {
         public CourseValidator()
         {
@@ -15,6 +16,9 @@ namespace EdTechApi.Business.ValidationRules
             RuleFor(c => c.MaxCapacity).GreaterThan(0).WithMessage("Kurs kapasitesi 0'dan büyük olmalıdır.");
             RuleFor(c => c.Price).GreaterThanOrEqualTo(0).WithMessage("Kurs ücreti negatif olamaz.");
             RuleFor(c => c.Category).NotEmpty().WithMessage("Kurs kategorisi seçilmelidir.");
+            RuleFor(c => c.Level).Must(l => string.IsNullOrWhiteSpace(l) || l is "Beginner" or "Intermediate" or "Advanced")
+                .WithMessage("Geçersiz seviye. Beginner, Intermediate veya Advanced olmalı.");
+            RuleFor(c => c.Topic).Must(t => (t?.Trim().Length ?? 0) <= 60).WithMessage("Konu en fazla 60 karakter olabilir.");
         }
     }
 }

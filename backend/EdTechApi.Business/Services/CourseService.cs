@@ -1,4 +1,6 @@
-﻿using EdTechApi.Core.Exceptions;
+using EdTechApi.Core.Constants;
+using EdTechApi.Core.DTOs;
+using EdTechApi.Core.Exceptions;
 using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -146,45 +148,60 @@ namespace EdTechApi.Business.Services
             return await _context.Courses.FindAsync(id);
         }
 
-        public async Task AddCourseAsync(Course course)
+        public async Task<Course> AddCourseAsync(CourseRequest request)
         {
+            var course = new Course { IsFeatured = request.IsFeatured };
+            await ApplyAsync(course, request);
             await SyncInstructorFromTeacherAsync(course);
-            await _context.Courses.AddAsync(course);
+            _context.Courses.Add(course);
             await _context.SaveChangesAsync();
+            return course;
         }
 
-        public async Task<bool> UpdateCourseAsync(int id, Course updatedCourse)
+        public async Task<bool> UpdateCourseAsync(int id, CourseRequest request)
         {
             var course = await _context.Courses.FindAsync(id);
-            if (course == null)
-            {
-                return false;
-            }
-
-            course.Title = updatedCourse.Title;
-            course.MaxCapacity = updatedCourse.MaxCapacity;
-            course.Price = updatedCourse.Price;
-            course.Category = updatedCourse.Category;
-            course.SubCategory = updatedCourse.SubCategory;
-            course.Topic = updatedCourse.Topic;
-            course.Language = updatedCourse.Language;
-            course.SubtitleLanguages = updatedCourse.SubtitleLanguages;
-            course.Level = updatedCourse.Level;
-            course.Description = updatedCourse.Description;
-            course.ImageUrl = updatedCourse.ImageUrl;
-
-            // First write incoming TeacherId and (if any) manually entered Instructor text.
-            // If TeacherId is set, SyncInstructorFromTeacherAsync below will overwrite
-            // and synchronize Instructor with selected teacher's name. If TeacherId is null
-            // (no teacher selected, free text used), manually entered Instructor
-            // remains as is.
-            course.TeacherId = updatedCourse.TeacherId;
-            course.Instructor = updatedCourse.Instructor;
-
+            if (course == null) return false;
+            await ApplyAsync(course, request);
             await SyncInstructorFromTeacherAsync(course);
-
             await _context.SaveChangesAsync();
             return true;
+        }
+
+        // Copies the form onto the course after the rules that need the database: the category must be in the list
+        // (stored in its canonical casing), subcategory and languages are normalised, and the teacher must teach that
+        // category (Teacher.Branch may hold several comma-separated branches).
+        private async Task ApplyAsync(Course course, CourseRequest request)
+        {
+            var category = await _context.Categories.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Name.ToLower() == request.Category.ToLower());
+            if (category == null)
+            {
+                var all = await _context.Categories.Select(c => c.Name).ToListAsync();
+                throw new DomainException($"Geçersiz kategori. Lütfen şu değerlerden birini seçin: {string.Join(", ", all)}");
+            }
+            if (request.TeacherId == null) throw new DomainException("Lütfen bir eğitmen seçin.");
+            var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.Id == request.TeacherId)
+                ?? throw new DomainException("Seçilen öğretmen bulunamadı.");
+            var branches = (teacher.Branch ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            if (!branches.Contains(category.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                var teacherBranch = string.IsNullOrWhiteSpace(teacher.Branch) ? "belirtilmemiş" : teacher.Branch;
+                throw new DomainException($"Bu öğretmenin branşı ('{teacherBranch}') kursun kategorisiyle ('{category.Name}') eşleşmiyor.");
+            }
+
+            course.Title = request.Title;
+            course.Description = request.Description;
+            course.Category = category.Name;
+            course.SubCategory = BranchOptions.NormalizeSubCategory(category.Name, request.SubCategory);
+            course.Topic = string.IsNullOrWhiteSpace(request.Topic) ? null : request.Topic.Trim();
+            course.Level = string.IsNullOrWhiteSpace(request.Level) ? null : request.Level;
+            course.Language = CourseLanguages.Normalize(request.Language) ?? CourseLanguages.Default;
+            course.SubtitleLanguages = CourseLanguages.NormalizeList(request.SubtitleLanguages, course.Language);
+            course.Price = request.Price;
+            course.MaxCapacity = request.MaxCapacity;
+            course.ImageUrl = request.ImageUrl;
+            course.TeacherId = teacher.Id;
         }
 
         public async Task DeleteCourseAsync(int id)
