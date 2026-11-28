@@ -94,5 +94,23 @@ namespace EdTechApi.Tests
             var bad = create.Validate(new CreateStudentRequest { FirstName = "", LastName = "x", Email = "not-an-address", StudentNumber = "12" });
             Assert.Equal(["FirstName", "Email", "StudentNumber"], bad.Errors.Select(e => e.PropertyName).ToArray());
         }
+
+        [Fact]
+        public async Task Deleting_a_student_closes_the_account_and_unlinks_its_teacher_profile()
+        {
+            var user = new User { Username = "ayse", Role = UserRoles.Teacher, Email = "ayse@test" };
+            Db.Users.Add(user);
+            Db.SaveChanges();
+            _ayse.UserId = user.Id;
+            Db.Teachers.Add(new Teacher { FirstName = "Ayşe", LastName = "Yılmaz", Email = "ayse@test", TeacherNumber = "T1", UserId = user.Id });
+            Db.SaveChanges();
+
+            await _students.DeleteStudentsAsync(_ayse.Id);
+
+            using var db = NewContext();
+            Assert.Equal(UserRoles.Deleted, db.Users.Single().Role);
+            Assert.Null(db.Students.IgnoreQueryFilters().Single().UserId);
+            Assert.Null(db.Teachers.Single().UserId);
+        }
     }
 }

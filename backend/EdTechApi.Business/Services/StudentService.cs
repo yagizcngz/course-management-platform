@@ -54,16 +54,8 @@ namespace EdTechApi.Business.Services
                 student.IsDeleted = true;
                 student.DeletedAt = DateTime.UtcNow;
 
-                // Associated login account is closed (AccountRetirement): username is released, wallet history remains.
-                if (student.UserId.HasValue)
-                {
-                    var user = await _context.Users.FindAsync(student.UserId.Value);
-                    if (user != null)
-                    {
-                        student.UserId = null;
-                        await AccountRetirement.RetireAsync(_context, user);
-                    }
-                }
+                // the login account is closed: username released, wallet history kept
+                await AccountRetirement.RetireAccountOfAsync(_context, student.UserId);
             }
             await _context.SaveChangesAsync();
         }

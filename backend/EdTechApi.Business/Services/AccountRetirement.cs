@@ -12,6 +12,16 @@ namespace EdTechApi.Business.Services
     // Persistence belongs to caller's SaveChanges: changes are written in the same transaction.
     public static class AccountRetirement
     {
+        // Closes the login account behind a deleted student or teacher profile. Every profile on that account is
+        // unlinked first (one account can hold both, e.g. a student who became a teacher), so none points at a closed account.
+        public static async Task RetireAccountOfAsync(AppDbContext db, int? userId)
+        {
+            var user = userId == null ? null : await db.Users.FindAsync(userId.Value);
+            if (user == null) return;
+            foreach (var s in await db.Students.IgnoreQueryFilters().Where(s => s.UserId == user.Id).ToListAsync()) s.UserId = null;
+            foreach (var t in await db.Teachers.IgnoreQueryFilters().Where(t => t.UserId == user.Id).ToListAsync()) t.UserId = null;
+            await RetireAsync(db, user);
+        }
 
         public static async Task RetireAsync(AppDbContext db, User user)
         {
