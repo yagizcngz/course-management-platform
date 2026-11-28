@@ -50,5 +50,16 @@ namespace EdTechApi.Tests
             Assert.Null(m.GetCustomAttribute<AllowAnonymousAttribute>());
             Assert.False(string.IsNullOrEmpty(m.GetCustomAttribute<AuthorizeAttribute>()?.Roles));
         }
+
+        [Theory]
+        [InlineData(nameof(TeachingRequestsController.GetAllRequests))]
+        [InlineData(nameof(TeachingRequestsController.ApproveRequest))]
+        [InlineData(nameof(TeachingRequestsController.RejectRequest))]
+        [InlineData(nameof(TeachingRequestsController.ClearResolvedRequests))]
+        public void Teaching_request_review_is_admin_only(string action)
+        {
+            var roles = typeof(TeachingRequestsController).GetMethod(action)!.GetCustomAttribute<AuthorizeAttribute>()?.Roles;
+            Assert.Equal(EdTechApi.API.Helpers.RoleNames.Admins, roles);
+        }
     }
 }

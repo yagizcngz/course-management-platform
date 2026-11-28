@@ -98,15 +98,9 @@ namespace EdTechApi.API.Controllers
 
         // GET: api/teachingrequests (For Admin)
         [HttpGet]
+        [Authorize(Roles = RoleNames.Admins)]
         public async Task<IActionResult> GetAllRequests()
         {
-            var username = User.GetUsername();
-                
-            if (string.IsNullOrEmpty(username)) return Unauthorized();
-            
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || !UserRoles.IsAdmin(user.Role)) return StatusCode(403, "Admin access required.");
-
             var requests = await _context.TeachingRequests
                 .Include(r => r.Course)
                 .Include(r => r.Teacher)
@@ -128,15 +122,9 @@ namespace EdTechApi.API.Controllers
 
         // POST: api/teachingrequests/{id}/approve
         [HttpPost("{id}/approve")]
+        [Authorize(Roles = RoleNames.Admins)]
         public async Task<IActionResult> ApproveRequest(int id)
         {
-            var username = User.GetUsername();
-                
-            if (string.IsNullOrEmpty(username)) return Unauthorized();
-            
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || !UserRoles.IsAdmin(user.Role)) return StatusCode(403, "Admin access required.");
-
             var request = await _context.TeachingRequests
                 .Include(r => r.Course)
                 .Include(r => r.Teacher)
@@ -167,15 +155,9 @@ namespace EdTechApi.API.Controllers
 
         // POST: api/teachingrequests/{id}/reject
         [HttpPost("{id}/reject")]
+        [Authorize(Roles = RoleNames.Admins)]
         public async Task<IActionResult> RejectRequest(int id)
         {
-            var username = User.GetUsername();
-                
-            if (string.IsNullOrEmpty(username)) return Unauthorized();
-            
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || !UserRoles.IsAdmin(user.Role)) return StatusCode(403, "Admin access required.");
-
             var request = await _context.TeachingRequests.FindAsync(id);
             if (request == null) return NotFound();
             
@@ -188,27 +170,11 @@ namespace EdTechApi.API.Controllers
 
         // DELETE: api/teachingrequests/clear-resolved
         [HttpDelete("clear-resolved")]
+        [Authorize(Roles = RoleNames.Admins)]
         public async Task<IActionResult> ClearResolvedRequests()
         {
-            var username = User.GetUsername();
-                
-            if (string.IsNullOrEmpty(username)) return Unauthorized();
-            
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || !UserRoles.IsAdmin(user.Role)) return StatusCode(403, "Admin access required.");
-
-            var resolvedRequests = await _context.TeachingRequests
-                .Where(r => r.Status != RequestStatus.Pending && !r.IsDeletedByAdmin)
-                .ToListAsync();
-
-            if (resolvedRequests.Any())
-            {
-                foreach(var req in resolvedRequests)
-                {
-                    req.IsDeletedByAdmin = true;
-                }
-                await _context.SaveChangesAsync();
-            }
+            await _context.TeachingRequests.Where(r => r.Status != RequestStatus.Pending && !r.IsDeletedByAdmin)
+                .ExecuteUpdateAsync(u => u.SetProperty(r => r.IsDeletedByAdmin, true));
 
             return Ok(new { message = "Resolved teaching requests cleared." });
         }

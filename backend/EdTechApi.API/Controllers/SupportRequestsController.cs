@@ -191,18 +191,8 @@ namespace EdTechApi.API.Controllers
         [Authorize(Roles = RoleNames.Admins)]
         public async Task<IActionResult> ClearResolvedRequests()
         {
-            var resolvedRequests = await _context.SupportRequests
-                .Where(x => x.IsResolved)
-                .ToListAsync();
-
-            if (resolvedRequests.Any())
-            {
-                foreach(var req in resolvedRequests)
-                {
-                    req.IsDeletedByAdmin = true;
-                }
-                await _context.SaveChangesAsync();
-            }
+            await _context.SupportRequests.Where(r => r.IsResolved && !r.IsDeletedByAdmin)
+                .ExecuteUpdateAsync(u => u.SetProperty(r => r.IsDeletedByAdmin, true));
 
             return Ok(new { message = "Resolved requests cleared." });
         }

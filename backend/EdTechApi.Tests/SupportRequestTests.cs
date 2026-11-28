@@ -46,5 +46,20 @@ namespace EdTechApi.Tests
             Assert.IsType<OkObjectResult>(await Support().ReplyToRequest(id, new() { ReplyMessage = " Şifreni sıfırlayabilirsin. " }));
             Assert.Equal("Şifreni sıfırlayabilirsin.", (await Db.SupportRequests.AsNoTracking().SingleAsync()).ReplyMessage);
         }
+
+        [Fact]
+        public async Task Clearing_hides_only_resolved_tickets()
+        {
+            await Support().CreateSupportRequest(Guest("a@test.example"));
+            await Support().CreateSupportRequest(Guest("b@test.example"));
+            var first = await Db.SupportRequests.OrderBy(r => r.Id).FirstAsync();
+            first.IsResolved = true;
+            await Db.SaveChangesAsync();
+
+            await Support().ClearResolvedRequests();
+
+            var hidden = await NewContext().SupportRequests.OrderBy(r => r.Id).Select(r => r.IsDeletedByAdmin).ToArrayAsync();
+            Assert.Equal(new[] { true, false }, hidden);
+        }
     }
 }
