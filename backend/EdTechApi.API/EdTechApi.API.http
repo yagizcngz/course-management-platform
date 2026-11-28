@@ -1,6 +1,6 @@
 @host = http://localhost:5157
 
-### Giriş (demo veritabanının yöneticisi, README'deki demo parolasıyla; dönen token aşağıdaki isteklerde kullanılır)
+### Login (the demo database's admin, with the demo password from the README; the returned token is used by the requests below)
 # @name login
 POST {{host}}/api/auth/login
 Content-Type: application/json
@@ -10,11 +10,11 @@ Content-Type: application/json
   "password": "Demo-2026!"
 }
 
-### Oturumdaki kullanıcı
+### The signed-in user
 GET {{host}}/api/auth/me
 Authorization: Bearer {{login.response.body.token}}
 
-### Öğrenci ekleme (yalnızca yönetici)
+### Add a student (admin only)
 POST {{host}}/api/students
 Authorization: Bearer {{login.response.body.token}}
 Content-Type: application/json
@@ -25,7 +25,7 @@ Content-Type: application/json
   "studentNumber": "123456789"
 }
 
-### Hatalı öğrenci: numara 9 haneli değil, 400 döner
+### Invalid student: the number is not 9 digits, returns 400
 POST {{host}}/api/students
 Authorization: Bearer {{login.response.body.token}}
 Content-Type: application/json
@@ -36,5 +36,5 @@ Content-Type: application/json
   "studentNumber": "12345678"
 }
 
-### Kurs listesi (herkese açık)
+### Course list (public)
 GET {{host}}/api/courses

@@ -1,22 +1,22 @@
-# EdTech API - Test Rehberi
+# EdTech API - Testing Guide
 
-API'yi elle denerken kullanabileceğiniz örnek istekler. Adresler yerel `dotnet run` içindir (`http://localhost:5157`). Hata gövdeleri düz metindir (`ExceptionMiddleware` ve controller'ların `BadRequest("...")` dönüşleri); FluentValidation hataları ASP.NET'in `{ "errors": { "Alan": ["..."] } }` biçimindedir.
+Sample requests for trying the API by hand. Addresses are for a local `dotnet run` (`http://localhost:5157`). Error bodies are plain text (`ExceptionMiddleware` and the controllers' `BadRequest("...")` results); FluentValidation errors use ASP.NET's `{ "errors": { "Field": ["..."] } }` shape. The API's messages are in Turkish; the frontend translates them (`frontend/src/lib/errorTranslator.ts`).
 
-## 1. Kimlik doğrulama
+## 1. Authentication
 
-### Kayıt kodu isteme
+### Requesting a sign-up code
 
-Herkese açık kayıt yalnızca öğrenci hesabı açar ve önce e-postaya gelen 8 karakterlik kodu ister. Development'ta SMTP ayarlanmamışsa e-posta gönderilmez, kod API konsoluna `[SIMULATED EMAIL]` satırıyla yazılır.
+Public sign-up opens only student accounts and first asks for the 8-character code sent by e-mail. In Development, when SMTP is not configured, no e-mail is sent: the API log shows a "Simulated e-mail to ..." entry with the code.
 
-- **Adres:** `POST /api/auth/send-verification-email`
+- **Endpoint:** `POST /api/auth/send-verification-email`
 
 ```json
 { "email": "ahmet@example.com" }
 ```
 
-### Kayıt
+### Sign-up
 
-- **Adres:** `POST /api/auth/register`
+- **Endpoint:** `POST /api/auth/register`
 
 ```json
 {
@@ -24,28 +24,28 @@ Herkese açık kayıt yalnızca öğrenci hesabı açar ve önce e-postaya gelen
   "lastName": "Yılmaz",
   "username": "ahmet",
   "email": "ahmet@example.com",
-  "password": "en-az-8-karakter",
+  "password": "at-least-8-chars",
   "verificationCode": "ABCDEFGH"
 }
 ```
 
-Eğitmen başvurusu için aynı gövdeye `"applyAsTeacher": true`, `"branch"` ve `"aboutMe"` eklenir; hesap öğrenci olarak açılır, başvuru yönetici onayına gider. Eğitmen ya da yönetici hesabını yalnızca bir yönetici açar: `POST /api/auth/admin-create` (`role`: `User`, `Teacher` veya `Admin`).
+To apply as a teacher, add `"applyAsTeacher": true`, `"branch"` and `"aboutMe"` to the same body; the account opens as a student and the application waits for an admin. Only an admin can open a teacher or admin account: `POST /api/auth/admin-create` (`role`: `User`, `Teacher` or `Admin`).
 
-### Giriş ve token
+### Login and token
 
-- **Adres:** `POST /api/auth/login`
+- **Endpoint:** `POST /api/auth/login`
 
 ```json
-{ "username": "ahmet", "password": "en-az-8-karakter" }
+{ "username": "ahmet", "password": "at-least-8-chars" }
 ```
 
-Yanıt `{ "token": "..." }`. Korumalı uç noktalara `Authorization: Bearer <token>` başlığıyla gidilir. Yanlış parola `401` ("Geçersiz kullanıcı adı veya şifre."), art arda hatalı denemeler `429` döner.
+The response is `{ "token": "..." }`. Protected endpoints take an `Authorization: Bearer <token>` header. A wrong password returns `401` ("Geçersiz kullanıcı adı veya şifre.", invalid username or password); repeated failed attempts return `429`.
 
-## 2. Kurslar
+## 2. Courses
 
-Kurs eklemek yönetici veya eğitmen ister.
+Adding a course needs an admin or a teacher.
 
-- **Adres:** `POST /api/courses`
+- **Endpoint:** `POST /api/courses`
 
 ```json
 {
@@ -56,17 +56,17 @@ Kurs eklemek yönetici veya eğitmen ister.
 }
 ```
 
-Doğrulama hatası (`400`): boş başlık, kategori seçilmemesi, `maxCapacity` 0 veya altı, negatif `price`.
+Validation error (`400`): empty title, no category, `maxCapacity` of 0 or less, negative `price`.
 
 ```json
 { "title": "", "category": "", "maxCapacity": 0, "price": -1 }
 ```
 
-## 3. Öğrenciler
+## 3. Students
 
-Öğrenci eklemek, düzenlemek ve silmek yalnızca yönetici işidir.
+Only an admin can add, edit and delete students.
 
-- **Adres:** `POST /api/students`
+- **Endpoint:** `POST /api/students`
 
 ```json
 {
@@ -76,16 +76,16 @@ Doğrulama hatası (`400`): boş başlık, kategori seçilmemesi, `maxCapacity` 
 }
 ```
 
-Öğrenci numarası tam 9 haneli değilse (`"1234"`) `400` döner: "Öğrenci numarası tam 9 haneli olmalıdır."
+A student number that is not exactly 9 digits (`"1234"`) returns `400`: "Öğrenci numarası tam 9 haneli olmalıdır." (the number must be exactly 9 digits). A number already used, also by a deleted student, returns `400` as well.
 
-## 4. Kayıtlar
+## 4. Enrollments
 
-Öğrenci kendi hesabıyla katılır: `POST /api/enrollments/join/{courseId}` (ücretli kursta önce `POST /api/wallet/purchase/{courseId}`). Yönetici bir öğrenciyi doğrudan kaydedebilir:
+A student joins with their own account: `POST /api/enrollments/join/{courseId}` (for a paid course, first `POST /api/wallet/purchase/{courseId}`). An admin can enroll a student directly:
 
-- **Adres:** `POST /api/enrollments/student/{studentId}/course/{courseId}` (gövde yok)
+- **Endpoint:** `POST /api/enrollments/student/{studentId}/course/{courseId}` (no body)
 
-Başarılı yanıt `{ "message": "Öğrenci kursa başarıyla kaydedildi!" }`. Hatalar `400` ve düz metin döner:
+A success returns `{ "message": "Öğrenci kursa başarıyla kaydedildi!" }`. Errors return `400` with plain text:
 
-- Aynı öğrenciyi aynı kursa ikinci kez kaydetmek: `Öğrenci bu kursa zaten kayıtlı.`
-- Olmayan öğrenci (örn. `9999`): `Öğrenci bulunamadı.`
-- Olmayan kurs: `Kurs bulunamadı.`
+- Enrolling the same student in the same course twice: `Öğrenci bu kursa zaten kayıtlı.`
+- A student that does not exist (e.g. `9999`): `Öğrenci bulunamadı.`
+- A course that does not exist: `Kurs bulunamadı.`
