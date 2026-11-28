@@ -42,10 +42,11 @@ namespace EdTechApi.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll([FromQuery] string? search, [FromQuery] string? category, [FromQuery] bool? isFeatured)
+        public async Task<IActionResult> GetAll([FromQuery] string? search, [FromQuery] string? category, [FromQuery] bool? isFeatured,
+            [FromQuery] int? page, [FromQuery] int? pageSize)
         {
-            var courses = await _courseService.GetAllCoursesAsync(search, category, isFeatured);
-            return Ok(courses);
+            var courses = await _courseService.GetAllCoursesAsync(search, category, isFeatured, PageRequest.From(page, pageSize));
+            return this.OkPage(courses);
         }
 
         [HttpGet("popular")]

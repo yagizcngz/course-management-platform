@@ -17,16 +17,16 @@ namespace EdTechApi.Business.Services
             _context = context;
         }
 
-        public async Task<List<TeacherApplicationDto>> GetAllAsync()
+        public async Task<Paged<TeacherApplicationDto>> GetAllAsync(PageRequest? page = null)
         {
             var rows = await _context.TeacherApplications.AsNoTracking()
-                .OrderBy(a => a.Status != RequestStatus.Pending).ThenByDescending(a => a.CreatedAt)
+                .OrderBy(a => a.Status != RequestStatus.Pending).ThenByDescending(a => a.CreatedAt).ThenByDescending(a => a.Id)
                 .Select(a => new { a.Id, a.UserId, a.User.Username, FullName = a.User.FirstName + " " + a.User.LastName,
                     a.User.Email, a.CategoryIds, a.AboutMe, a.Status, a.CreatedAt })
-                .ToListAsync();
+                .ToPagedAsync(page);
             var names = await _context.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name);
-            return rows.Select(a => new TeacherApplicationDto(a.Id, a.UserId, a.Username, a.FullName, a.Email,
-                CategoryLookup.Names(a.CategoryIds, names), a.AboutMe, a.Status, a.CreatedAt)).ToList();
+            return new(rows.Items.Select(a => new TeacherApplicationDto(a.Id, a.UserId, a.Username, a.FullName, a.Email,
+                CategoryLookup.Names(a.CategoryIds, names), a.AboutMe, a.Status, a.CreatedAt)).ToList(), rows.Total);
         }
 
         public async Task ApproveAsync(int id)

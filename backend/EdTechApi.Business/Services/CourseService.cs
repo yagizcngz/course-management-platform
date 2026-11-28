@@ -17,7 +17,7 @@ namespace EdTechApi.Business.Services
             _context = context;
         }
 
-        public async Task<IEnumerable<CourseDto>> GetAllCoursesAsync(string? search = null, string? category = null, bool? isFeatured = null)
+        public async Task<Paged<CourseDto>> GetAllCoursesAsync(string? search = null, string? category = null, bool? isFeatured = null, PageRequest? page = null)
         {
             var query = _context.Courses.AsQueryable();
 
@@ -38,9 +38,9 @@ namespace EdTechApi.Business.Services
 
             return await query
                 .AsNoTracking()
-                .OrderByDescending(c => c.Enrollments.Count)
+                .OrderByDescending(c => c.Enrollments.Count).ThenBy(c => c.Id)
                 .Select(CourseDto.FromEntity)
-                .ToListAsync();
+                .ToPagedAsync(page);
         }
 
         public async Task<IEnumerable<CourseDto>> GetPopularCoursesAsync(int count)

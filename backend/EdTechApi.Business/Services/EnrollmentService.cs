@@ -118,10 +118,11 @@ namespace EdTechApi.Business.Services
         // C2: admins see every row; others see full rows for themselves and for the courses they teach. Every other
         // row comes back without student id, name or number (course cards still count it), decided in SQL so the
         // other students' names never leave the database.
-        public async Task<IEnumerable<EnrollmentDto>> GetVisibleEnrollmentsAsync(int userId, bool isAdmin, int? courseId = null)
+        public Task<Paged<EnrollmentDto>> GetVisibleEnrollmentsAsync(int userId, bool isAdmin, int? courseId = null, PageRequest? page = null)
         {
-            return await _context.Enrollments
+            return _context.Enrollments
                 .Where(e => courseId == null || e.CourseId == courseId)
+                .OrderBy(e => e.Id)
                 .Select(e => new { e, Visible = isAdmin || e.Student.UserId == userId || e.Course.Teacher!.UserId == userId })
                 .Select(x => new EnrollmentDto
                 {
@@ -134,7 +135,7 @@ namespace EdTechApi.Business.Services
                     Status = x.e.Status,
                     EnrollmentDate = x.e.EnrollmentDate
                 })
-                .ToListAsync();
+                .ToPagedAsync(page);
         }
 
 

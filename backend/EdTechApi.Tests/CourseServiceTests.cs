@@ -66,7 +66,7 @@ namespace EdTechApi.Tests
 
             Assert.True(await _courses.UpdateCourseAsync(course.Id, edit));
 
-            var row = (await new CourseService(NewContext()).GetAllCoursesAsync()).Single();
+            var row = (await new CourseService(NewContext()).GetAllCoursesAsync()).Items.Single();
             Assert.Equal(("Gitar", "Müzik", null, 0m, "Ece Er"), (row.Title, row.Category, row.SubCategory, row.Price, row.TeacherName));
             Assert.False(await _courses.UpdateCourseAsync(9999, edit));
         }
@@ -78,7 +78,7 @@ namespace EdTechApi.Tests
 
             await _courses.DeleteCourseAsync(course.Id);
 
-            Assert.Empty(await _courses.GetAllCoursesAsync());
+            Assert.Empty((await _courses.GetAllCoursesAsync()).Items);
             var deleted = Assert.Single(await _courses.GetDeletedCoursesAsync());
             Assert.NotNull(deleted.DeletedAt);
             Assert.True(NewContext().Courses.IgnoreQueryFilters().Single().IsDeleted);
@@ -92,9 +92,9 @@ namespace EdTechApi.Tests
             music.Title = "Gitar";
             await _courses.AddCourseAsync(music);
 
-            Assert.Equal(2, (await _courses.GetAllCoursesAsync()).Count());
-            Assert.Equal("Gitar", Assert.Single(await _courses.GetAllCoursesAsync(search: "Gitar")).Title);
-            Assert.Equal("C# Temelleri", Assert.Single(await _courses.GetAllCoursesAsync(category: "yazılım")).Title);
+            Assert.Equal(2, (await _courses.GetAllCoursesAsync()).Items.Count);
+            Assert.Equal("Gitar", Assert.Single((await _courses.GetAllCoursesAsync(search: "Gitar")).Items).Title);
+            Assert.Equal("C# Temelleri", Assert.Single((await _courses.GetAllCoursesAsync(category: "yazılım")).Items).Title);
         }
 
         [Fact]

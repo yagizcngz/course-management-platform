@@ -17,8 +17,8 @@ namespace EdTechApi.Business.Services
             _context = context;
         }
 
-        public Task<List<TeacherDto>> GetAllTeachersAsync() =>
-            _context.Teachers.AsNoTracking().Select(TeacherDto.FromEntity).ToListAsync();
+        public Task<Paged<TeacherDto>> GetAllTeachersAsync(PageRequest? page = null) =>
+            _context.Teachers.AsNoTracking().OrderBy(t => t.Id).Select(TeacherDto.FromEntity).ToPagedAsync(page);
 
         public Task<TeacherDto?> GetTeacherByIdAsync(int id) =>
             _context.Teachers.AsNoTracking().Where(t => t.Id == id).Select(TeacherDto.FromEntity).FirstOrDefaultAsync();

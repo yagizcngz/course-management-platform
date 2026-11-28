@@ -77,7 +77,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task Search_finds_a_course_by_its_teachers_name()
         {
-            var hits = await new CourseService(NewContext()).GetAllCoursesAsync(search: "Eski Ad");
+            var hits = (await new CourseService(NewContext()).GetAllCoursesAsync(search: "Eski Ad")).Items;
 
             Assert.Equal(new[] { "A" }, hits.Select(c => c.Title));
         }

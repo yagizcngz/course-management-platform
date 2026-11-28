@@ -62,7 +62,7 @@ builder.Services.AddCors(options =>
     {
         if (builder.Environment.IsDevelopment()) policy.AllowAnyOrigin();
         else policy.WithOrigins(allowedOrigins);
-        policy.AllowAnyMethod().AllowAnyHeader();
+        policy.AllowAnyMethod().AllowAnyHeader().WithExposedHeaders(EdTechApi.API.Helpers.PagedResult.TotalCountHeader);
     });
 });
 

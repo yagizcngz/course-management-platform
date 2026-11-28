@@ -48,7 +48,7 @@ namespace EdTechApi.Tests
                     }
                 }
             };
-            var ok = Assert.IsType<OkObjectResult>(await controller.GetAll());
+            var ok = Assert.IsType<OkObjectResult>(await controller.GetAll(null, null));
             return Assert.Single(Assert.IsAssignableFrom<IEnumerable<TeacherDto>>(ok.Value));
         }
 

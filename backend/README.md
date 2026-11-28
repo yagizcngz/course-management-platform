@@ -2,6 +2,8 @@
 
 Sample requests for trying the API by hand. Addresses are for a local `dotnet run` (`http://localhost:5157`). Every error body is ProblemDetails (`application/problem+json`): the message is in `detail` (domain exceptions mapped by `ExceptionMiddleware`, controller `BadRequest("...")` results through `ProblemDetailsResultFilter`), validation errors in `errors` (`{ "Field": ["..."] }`). The API's messages are in Turkish; the frontend translates them (`frontend/src/lib/errorTranslator.ts`).
 
+The list endpoints (`/api/courses`, `/api/students`, `/api/teachers`, `/api/enrollments`, `/api/teacherapplications`, `/api/supportrequests`) take optional `page` (from 1) and `pageSize` (default 20, at most 100) query parameters. The body is still a plain array; the `X-Total-Count` header holds the number of rows before paging. Without either parameter the whole list comes back.
+
 ## 1. Authentication
 
 ### Requesting a sign-up code

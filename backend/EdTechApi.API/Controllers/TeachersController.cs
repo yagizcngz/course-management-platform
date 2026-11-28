@@ -25,10 +25,10 @@ namespace EdTechApi.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] int? page, [FromQuery] int? pageSize)
         {
-            var teachers = await _teacherService.GetAllTeachersAsync();
-            return Ok(teachers.Select(HidePrivate));
+            var teachers = await _teacherService.GetAllTeachersAsync(PageRequest.From(page, pageSize));
+            return this.OkPage(teachers with { Items = teachers.Items.Select(HidePrivate).ToList() });
         }
 
         // E-mail and teacher number are returned only to admins and the teacher themselves

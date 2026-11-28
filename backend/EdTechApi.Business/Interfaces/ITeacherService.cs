@@ -4,7 +4,7 @@ namespace EdTechApi.Business.Interfaces
 {
     public interface ITeacherService
     {
-        Task<List<TeacherDto>> GetAllTeachersAsync();
+        Task<Paged<TeacherDto>> GetAllTeachersAsync(PageRequest? page = null);
         Task<TeacherDto?> GetTeacherByIdAsync(int id);
         // Invalid or dropped-but-still-taught branches: DomainException
         Task<TeacherDto> AddTeacherAsync(TeacherRequest request);

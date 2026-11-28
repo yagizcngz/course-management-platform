@@ -5,7 +5,7 @@ namespace EdTechApi.Business.Interfaces
 {
     public interface ICourseService
     {
-        Task<IEnumerable<CourseDto>> GetAllCoursesAsync(string? search = null, string? category = null, bool? isFeatured = null);
+        Task<Paged<CourseDto>> GetAllCoursesAsync(string? search = null, string? category = null, bool? isFeatured = null, PageRequest? page = null);
         Task<IEnumerable<CourseDto>> GetPopularCoursesAsync(int count);
         // Catalog showcase (most popular, trending, rising): active enrollment counts per course
         Task<List<EdTechApi.Business.Services.CourseStats>> GetCourseStatsAsync();

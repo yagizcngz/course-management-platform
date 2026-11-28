@@ -1,6 +1,7 @@
 using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using EdTechApi.Business.Interfaces;
+using EdTechApi.Core.DTOs;
 using EdTechApi.DataAccess.Context;
 using EdTechApi.Core.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -110,11 +111,11 @@ namespace EdTechApi.API.Controllers
         // the course teacher, and the enrollment owner (redacted in the query, see EnrollmentService).
         [Authorize]
         [HttpGet]
-        public async Task<IActionResult> GetAllEnrollments([FromQuery] int? courseId = null)
+        public async Task<IActionResult> GetAllEnrollments([FromQuery] int? courseId = null, [FromQuery] int? page = null, [FromQuery] int? pageSize = null)
         {
             var userId = User.GetUserId();
             if (userId == null) return Unauthorized();
-            return Ok(await _enrollmentService.GetVisibleEnrollmentsAsync(userId.Value, User.IsAdmin(), courseId));
+            return this.OkPage(await _enrollmentService.GetVisibleEnrollmentsAsync(userId.Value, User.IsAdmin(), courseId, PageRequest.From(page, pageSize)));
         }
 
         // Soft-deleted records — for the "Silinen Kayıtlar" card on the Raporlar page

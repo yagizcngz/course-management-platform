@@ -47,7 +47,7 @@ namespace EdTechApi.Tests
             (_ayseStudentId, _taughtCourseId, _otherCourseId) = (ayse.Id, taught.Id, other.Id);
         }
 
-        private async Task<List<EnrollmentDto>> ListAs(string username, string role, int? courseId = null)
+        private async Task<List<EnrollmentDto>> ListAs(string username, string role, int? courseId = null, int? page = null, int? pageSize = null)
         {
             var controller = new EnrollmentsController(new EnrollmentService(Db), null!, Db)
             {
@@ -64,7 +64,7 @@ namespace EdTechApi.Tests
                     }
                 }
             };
-            var ok = Assert.IsType<OkObjectResult>(await controller.GetAllEnrollments(courseId));
+            var ok = Assert.IsType<OkObjectResult>(await controller.GetAllEnrollments(courseId, page, pageSize));
             return ((IEnumerable<EnrollmentDto>)ok.Value!).ToList();
         }
 
@@ -95,6 +95,16 @@ namespace EdTechApi.Tests
             Assert.Equal(3, rows.Count);
             Assert.All(rows.Where(e => e.CourseId == _taughtCourseId), e => Assert.True(Identified(e)));
             Assert.All(rows.Where(e => e.CourseId == _otherCourseId), e => Assert.False(Identified(e)));
+        }
+
+        [Fact]
+        public async Task The_second_page_holds_the_remaining_row()
+        {
+            var first = await ListAs("admin", "Admin", page: 1, pageSize: 2);
+            var second = await ListAs("admin", "Admin", page: 2, pageSize: 2);
+
+            Assert.Equal((2, 1), (first.Count, second.Count));
+            Assert.DoesNotContain(second[0].Id, first.Select(e => e.Id));
         }
 
         [Fact]

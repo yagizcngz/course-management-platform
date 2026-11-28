@@ -1,5 +1,6 @@
 using EdTechApi.API.Helpers;
 using EdTechApi.Business.Interfaces;
+using EdTechApi.Core.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,7 +20,8 @@ namespace EdTechApi.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll() => Ok(await _applications.GetAllAsync());
+        public async Task<IActionResult> GetAll([FromQuery] int? page, [FromQuery] int? pageSize) =>
+            this.OkPage(await _applications.GetAllAsync(PageRequest.From(page, pageSize)));
 
         [HttpPost("{id}/approve")]
         public async Task<IActionResult> Approve(int id)

@@ -1,5 +1,6 @@
 ﻿using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Constants;
+using EdTechApi.Core.DTOs;
 using EdTechApi.Business.Services;
 using EdTechApi.API.Helpers;
 using EdTechApi.Core.Entities;
@@ -89,12 +90,11 @@ namespace EdTechApi.API.Controllers
         // Only Admin can view. All support requests.
         [HttpGet]
         [Authorize(Roles = RoleNames.Admins)]
-        public async Task<IActionResult> GetAllRequests()
+        public async Task<IActionResult> GetAllRequests([FromQuery] int? page, [FromQuery] int? pageSize)
         {
             var requests = await _context.SupportRequests
-                .Include(r => r.User)
                 .Where(r => !r.IsDeletedByAdmin)
-                .OrderByDescending(x => x.CreatedAt)
+                .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
                 .Select(x => new
                 {
                     x.Id,
@@ -109,9 +109,9 @@ namespace EdTechApi.API.Controllers
                     x.RepliedAt,
                     UserRole = x.User != null ? x.User.Role : "Guest"
                 })
-                .ToListAsync();
+                .ToPagedAsync(PageRequest.From(page, pageSize));
 
-            return Ok(requests);
+            return this.OkPage(requests);
         }
 
         // GET /api/supportrequests/my-requests
