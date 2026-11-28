@@ -6,9 +6,12 @@ namespace EdTechApi.Core.Constants
     public static class EmailRule
     {
         public const string Error = "Geçerli bir e-posta adresi giriniz.";
+        // RFC 5321 path limit; also the column length of every e-mail column
+        public const int MaxLength = 254;
         private static readonly EmailAddressAttribute Attribute = new();
 
         // EmailAddressAttribute lets null through (it leaves that to [Required]); an address is required here
-        public static bool IsValid(string? email) => !string.IsNullOrWhiteSpace(email) && Attribute.IsValid(email);
+        public static bool IsValid(string? email) =>
+            !string.IsNullOrWhiteSpace(email) && email.Length <= MaxLength && Attribute.IsValid(email);
     }
 }

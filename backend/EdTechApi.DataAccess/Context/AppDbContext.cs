@@ -1,4 +1,5 @@
-﻿using EdTechApi.Core.Entities;
+﻿using EdTechApi.Core.Constants;
+using EdTechApi.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace EdTechApi.DataAccess.Context
@@ -50,9 +51,10 @@ namespace EdTechApi.DataAccess.Context
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // 1. Student number uniqueness rule:
-             modelBuilder.Entity<Student>()
-               .HasIndex(s => s.StudentNumber)
+            // 1. Student numbers are never reused: the unique index covers soft-deleted students too, and
+            //    StudentService checks against them (IgnoreQueryFilters) so a taken number is a 409, not a 500.
+            modelBuilder.Entity<Student>()
+                .HasIndex(s => s.StudentNumber)
                 .IsUnique();
 
             // 2. Soft-delete global query filters: rows with IsDeleted=true
@@ -68,14 +70,24 @@ namespace EdTechApi.DataAccess.Context
             // instructor is added with empty number first, number is written after ID: null values are not indexed
             modelBuilder.Entity<Teacher>().HasIndex(t => t.TeacherNumber).IsUnique().HasFilter("[TeacherNumber] <> ''");
             modelBuilder.Entity<Course>().Property(c => c.Price).HasPrecision(18, 2);
+            // CourseValidator allows 200; Description (20000) and ImageUrl (data: images) stay nvarchar(max)
+            modelBuilder.Entity<Course>().Property(c => c.Title).HasMaxLength(200);
+            modelBuilder.Entity<Enrollment>().Property(e => e.Status).HasMaxLength(16);
             modelBuilder.Entity<Enrollment>().Property(e => e.Grade).HasPrecision(18, 2);
 
             modelBuilder.Entity<User>().Property(u => u.Balance).HasPrecision(18, 2);
+            // 3-30 characters when chosen; a closed account gets "deleted-{id}-{guid}" (about 50)
+            modelBuilder.Entity<User>().Property(u => u.Username).HasMaxLength(64);
+            modelBuilder.Entity<User>().Property(u => u.Email).HasMaxLength(EmailRule.MaxLength);
+            modelBuilder.Entity<Student>().Property(s => s.Email).HasMaxLength(EmailRule.MaxLength);
+            modelBuilder.Entity<Teacher>().Property(t => t.Email).HasMaxLength(EmailRule.MaxLength);
             modelBuilder.Entity<User>().HasIndex(u => u.Username).IsUnique();
             modelBuilder.Entity<User>().HasIndex(u => u.Role);
             modelBuilder.Entity<User>().Property(u => u.FeaturedBadges).HasMaxLength(400);
             modelBuilder.Entity<WalletTransaction>().Property(t => t.Amount).HasPrecision(18, 2);
             modelBuilder.Entity<WalletTransaction>().HasIndex(t => new { t.UserId, t.CreatedAt });
+            // course sales and refunds (reports, teacher analytics) are looked up by course
+            modelBuilder.Entity<WalletTransaction>().HasIndex(t => t.CourseId);
             modelBuilder.Entity<WalletTransaction>().Property(t => t.Reference).HasMaxLength(100);
             modelBuilder.Entity<WalletTransaction>()
                 .HasIndex(t => new { t.UserId, t.Reference })
