@@ -160,22 +160,43 @@ test("the reports page finds the recorded report whatever time zone it sends", a
   assert.deepEqual([res.status, res.body], [200, { students: 7 }]);
 });
 
-test("any course's enrollments come from the recorded full list", async () => {
+test("the paged admin lists page, search and filter the recorded whole list", async () => {
   const api = createDemoApi(async (role) => {
     const s = await load(role);
     s.responses["GET /api/enrollments"] = [
       200,
+      Array.from({ length: 25 }, (_, i) => ({
+        id: i + 1,
+        courseId: i < 3 ? 3 : 4,
+        courseTitle: i < 3 ? "Kimya" : "Tarih",
+        studentFullName: `Ad${i + 1}`,
+        studentNumber: `N${i + 1}`,
+      })),
+    ];
+    s.responses["GET /api/supportrequests"] = [
+      200,
       [
-        { id: 1, courseId: 3, studentFullName: "A" },
-        { id: 2, courseId: 4, studentFullName: "B" },
+        { id: 1, name: "Ali", isResolved: false, createdAt: "2026-01-02" },
+        { id: 2, name: "Can", isResolved: true, createdAt: "2026-01-03", repliedAt: "2026-01-04" },
+        { id: 3, name: "Ece", isResolved: true, createdAt: "2026-01-01", repliedAt: "2026-01-09" },
       ],
     ];
-    delete s.responses["GET /api/enrollments?courseid=3"];
     return s;
   });
   const admin = await signIn(api, "demo_admin");
-  const res = await api("GET", "/api/enrollments?courseId=3", admin);
-  assert.deepEqual([res.status, res.body], [200, [{ id: 1, courseId: 3, studentFullName: "A" }]]);
+  const ids = (res: { body: unknown }) => (res.body as { id: number }[]).map((r) => r.id);
+
+  const second = await api("GET", "/api/enrollments?page=2&pageSize=20", admin);
+  assert.deepEqual(
+    [ids(second), second.headers],
+    [[21, 22, 23, 24, 25], { "X-Total-Count": "25" }],
+  );
+  const course = await api("GET", "/api/enrollments?courseId=3&page=1&pageSize=100", admin);
+  assert.deepEqual(ids(course), [1, 2, 3]);
+  const found = await api("GET", "/api/enrollments?q=ad1&page=1&pageSize=20", admin);
+  assert.equal(found.headers?.["X-Total-Count"], "11"); // Ad1, Ad10..Ad19
+  const answered = await api("GET", "/api/supportrequests?resolved=true&page=1&pageSize=20", admin);
+  assert.deepEqual(ids(answered), [3, 2]); // latest reply first
 });
 
 test("?demo= sign-in failures are caught", () => {

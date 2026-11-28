@@ -9,7 +9,32 @@ export type Snapshot = {
   claims: Record<string, unknown> | null;
   responses: Record<string, [number, unknown]>;
 };
-export type DemoResponse = { status: number; body: unknown };
+export type DemoResponse = { status: number; body: unknown; headers?: Record<string, string> };
+
+type Row = Record<string, unknown>;
+const has = (q: string, ...texts: unknown[]) =>
+  texts.some((x) =>
+    String(x ?? "")
+      .toLowerCase()
+      .includes(q),
+  );
+const replied = (r: Row) => String((r.isResolved && r.repliedAt) || r.createdAt);
+
+/**
+ * The admin lists the API pages and searches (?page, ?pageSize, ?q and the list's own filters). The snapshot
+ * holds each whole list (capture-demo pages through it), so the demo filters, sorts and slices it the same way.
+ */
+const PAGED: Record<string, (row: Row, q: string, p: URLSearchParams) => boolean> = {
+  "/api/students": (s, q) => has(q, `${s.firstName} ${s.lastName}`, s.studentNumber, s.email),
+  // a name or number search only reaches rows that carry one (the API redacts the rest)
+  "/api/enrollments": (e, q, p) =>
+    (!p.get("courseid") || e.courseId === Number(p.get("courseid"))) &&
+    has(q, e.courseTitle, e.studentFullName, e.studentNumber),
+  "/api/supportrequests": (r, q, p) =>
+    (!p.get("resolved") || String(r.isResolved) === p.get("resolved")) &&
+    has(q, r.name, r.email, r.message),
+  "/api/teacherapplications": (a, q) => has(q, a.fullName, a.username, a.email),
+};
 
 export const DEMO_ACCOUNTS: Record<string, Exclude<Role, "guest">> = {
   demo_student: "student",
@@ -131,17 +156,29 @@ export function createDemoApi(load: (role: Role) => Promise<Snapshot>) {
         }));
       return ok(cards);
     }
+    const [base, search = ""] = path.split("?");
+    const whole = method === "GET" && PAGED[base] ? r[`GET ${base}`] : undefined;
+    if (whole && whole[0] === 200) {
+      const p = new URLSearchParams(search);
+      const q = (p.get("q") ?? "").trim();
+      let rows = (whole[1] as Row[]).filter((row) => PAGED[base](row, q, p));
+      // the API lists answered support requests by reply date
+      if (base === "/api/supportrequests")
+        rows = [...rows].sort((a, b) => replied(b).localeCompare(replied(a)));
+      const size = Math.min(Math.max(Number(p.get("pagesize")) || 20, 1), 100);
+      const page = Math.max(Number(p.get("page")) || 1, 1);
+      return {
+        status: 200,
+        body: structuredClone(rows.slice((page - 1) * size, page * size)),
+        headers: { "X-Total-Count": String(rows.length) },
+      };
+    }
     if (method === "GET") {
       // the report was recorded once; the viewer's ?tz= cannot be replayed
       const key = path.startsWith("/api/dashboard/report?") ? "/api/dashboard/report" : path;
       const hit = r[`GET ${key}`];
       // a copy: callers must not hold the live state
       if (hit) return { status: hit[0], body: structuredClone(hit[1]) };
-      // a course's enrollments were recorded only for the teacher's own courses; the role's full
-      // list holds the same rows (already redacted for that viewer)
-      const forCourse = path.match(/^\/api\/enrollments\?courseid=(\d+)$/);
-      const all = forCourse && r["GET /api/enrollments"];
-      if (all) return ok((all[1] as Json[]).filter((e) => e.courseId === Number(forCourse[1])));
       // a signed-in endpoint asked without a token: the real API answers 401
       if (role === "guest") return bad("", 401);
       return bad("Not in the demo snapshot.", 404);

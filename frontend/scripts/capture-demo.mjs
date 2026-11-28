@@ -59,6 +59,23 @@ async function capture(role, username) {
     return res.ok ? body : null;
   };
   const list = (x) => (Array.isArray(x) ? x : []);
+  // the API pages these lists; the snapshot keeps each whole (the demo pages and searches it, src/demo/api.ts)
+  const getAll = async (path) => {
+    const rows = [];
+    for (let page = 1; ; page++) {
+      const res = await fetch(`${API}${path}?page=${page}&pageSize=100`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        out[key(path)] = [res.status, await res.text()];
+        return null;
+      }
+      rows.push(...(await res.json()));
+      if (rows.length >= Number(res.headers.get("X-Total-Count") ?? 0)) break;
+    }
+    out[key(path)] = [200, rows];
+    return rows;
+  };
 
   // public pages
   await get("/api/Dashboard/GuestStats");
@@ -86,9 +103,7 @@ async function capture(role, username) {
       "/api/profile/achievements",
       "/api/wallet/me",
       "/api/courses/recommended",
-      "/api/enrollments",
       "/api/enrollments/my-courses",
-      "/api/students",
       "/api/teachers",
       "/api/announcements",
       "/api/friends",
@@ -100,18 +115,21 @@ async function capture(role, username) {
       "/api/teachers/me/branch-request",
       "/api/teachingrequests",
       "/api/teachingrequests/my-requests",
-      "/api/TeacherApplications",
       "/api/teachers/branch-requests",
-      "/api/supportrequests",
       "/api/supportrequests/my-requests",
       "/api/systemsettings",
       "/api/dashboard/pending-requests",
       "/api/dashboard/report",
     ])
       await get(p);
-    // "courses I teach" opens a course with only that course's enrollments
-    for (const c of list(await get("/api/teachers/me/courses")))
-      await get(`/api/enrollments?courseId=${c.id}`);
+    for (const p of [
+      "/api/enrollments",
+      "/api/students",
+      "/api/TeacherApplications",
+      "/api/supportrequests",
+    ])
+      await getAll(p);
+    await get("/api/teachers/me/courses");
     const analytics = await get("/api/teachers/me/analytics");
     for (const c of list(analytics?.courses ?? analytics))
       if (c?.courseId) await get(`/api/teachers/me/analytics/${c.courseId}/students`);

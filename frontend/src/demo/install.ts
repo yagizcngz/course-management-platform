@@ -27,7 +27,10 @@ if (IS_DEMO && typeof window !== "undefined") {
     const json = typeof res.body !== "string";
     return new Response(json ? JSON.stringify(res.body) : (res.body as string), {
       status: res.status,
-      headers: { "Content-Type": json ? "application/json" : "text/plain; charset=utf-8" },
+      headers: {
+        "Content-Type": json ? "application/json" : "text/plain; charset=utf-8",
+        ...res.headers,
+      },
     });
   };
 
