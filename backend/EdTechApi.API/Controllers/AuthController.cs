@@ -88,8 +88,8 @@ namespace EdTechApi.API.Controllers
         [HttpPost("send-verification-email")]
         public async Task<IActionResult> SendVerificationEmail([FromBody] SendVerificationEmailRequest request)
         {
-            if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(request.Email))
-                return BadRequest("Geçerli bir e-posta adresi giriniz.");
+            if (!EmailRule.IsValid(request.Email))
+                return BadRequest(EmailRule.Error);
 
             var emailExists = await _context.Users.AnyAsync(u => u.Email == request.Email);
             if (emailExists)
@@ -170,8 +170,8 @@ namespace EdTechApi.API.Controllers
         public async Task<IActionResult> ForgotPassword([FromBody] SendVerificationEmailRequest request)
         {
             var email = (request.Email ?? "").Trim();
-            if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email))
-                return BadRequest("Geçerli bir e-posta adresi giriniz.");
+            if (!EmailRule.IsValid(email))
+                return BadRequest(EmailRule.Error);
 
             var key = email.ToLowerInvariant();
             if (_memoryCache.TryGetValue($"{ResetPurpose}-sent:{key}", out _))
@@ -234,8 +234,8 @@ namespace EdTechApi.API.Controllers
 
         private async Task<string?> ValidateAccountAsync(string email, string username, string password)
         {
-            if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email))
-                return "Geçerli bir e-posta adresi giriniz.";
+            if (!EmailRule.IsValid(email))
+                return EmailRule.Error;
             if (string.IsNullOrWhiteSpace(username))
                 return "Kullanıcı adı zorunludur.";
             if (UsernameError(username) is { } usernameError)

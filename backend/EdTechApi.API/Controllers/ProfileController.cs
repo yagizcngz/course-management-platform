@@ -398,8 +398,8 @@ namespace EdTechApi.API.Controllers
                 return BadRequest("Mevcut şifre hatalı.");
 
             var newEmail = (request.NewEmail ?? "").Trim();
-            if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(newEmail))
-                return BadRequest("Geçerli bir e-posta adresi giriniz.");
+            if (!EmailRule.IsValid(newEmail))
+                return BadRequest(EmailRule.Error);
             if (await _context.Users.AnyAsync(u => u.Email == newEmail && u.Id != user.Id))
                 return BadRequest("Bu e-posta adresi zaten kullanımda.");
 

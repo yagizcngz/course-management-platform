@@ -65,8 +65,8 @@ namespace EdTechApi.API.Controllers
                 return BadRequest("Name and Email are required for guest users.");
             }
             // admin reply is emailed to this address; non-address text is not accepted
-            if (userId == null && !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(dto.Email))
-                return BadRequest("Geçerli bir e-posta adresi giriniz.");
+            if (userId == null && !EmailRule.IsValid(dto.Email))
+                return BadRequest(EmailRule.Error);
 
             var request = new SupportRequest
             {
