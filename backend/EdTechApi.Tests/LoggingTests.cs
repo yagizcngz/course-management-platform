@@ -2,6 +2,7 @@ using EdTechApi.API.Middlewares;
 using EdTechApi.Business.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -35,10 +36,10 @@ namespace EdTechApi.Tests
             var logger = new ListLogger<ExceptionMiddleware>();
             var boom = new InvalidOperationException("secret detail");
             var middleware = new ExceptionMiddleware(_ => throw boom, logger);
-            var context = new DefaultHttpContext();
+            var context = new DefaultHttpContext { RequestServices = ErrorContractTests.Services };
             context.Response.Body = new MemoryStream();
 
-            await middleware.InvokeAsync(context);
+            await middleware.InvokeAsync(context, ErrorContractTests.Services.GetRequiredService<IProblemDetailsService>());
 
             Assert.Equal(500, context.Response.StatusCode);
             var entry = Assert.Single(logger.Entries);

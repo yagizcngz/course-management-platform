@@ -140,15 +140,8 @@ namespace EdTechApi.API.Controllers
             if (hasVideo && request != null && ValidDuration((int)request.DurationSeconds) is int measured)
                 await _context.Lessons.Where(l => l.Id == id && l.DurationSeconds == null)
                     .ExecuteUpdateAsync(u => u.SetProperty(l => l.DurationSeconds, measured));
-            try
-            {
-                var p = await _enrollments.CompleteLessonAsync(studentId.Value, courseId, id);
-                return Ok(new { completedLessons = p.Done, totalLessons = p.Total, progressPercent = p.Percent, completed = p.IsComplete });
-            }
-            catch (ArgumentException ex)
-            {
-                return NotFound(ex.Message);
-            }
+            var p = await _enrollments.CompleteLessonAsync(studentId.Value, courseId, id);
+            return Ok(new { completedLessons = p.Done, totalLessons = p.Total, progressPercent = p.Percent, completed = p.IsComplete });
         }
 
         [HttpPut("{id}")]

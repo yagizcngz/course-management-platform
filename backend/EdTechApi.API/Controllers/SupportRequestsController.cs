@@ -62,7 +62,7 @@ namespace EdTechApi.API.Controllers
             // Whitespace check for Guest users (only if not logged in)
             if (userId == null && (string.IsNullOrWhiteSpace(dto.Name) || string.IsNullOrWhiteSpace(dto.Email)))
             {
-                return BadRequest(new { message = "Name and Email are required for guest users." });
+                return BadRequest("Name and Email are required for guest users.");
             }
             // admin reply is emailed to this address; non-address text is not accepted
             if (userId == null && !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(dto.Email))

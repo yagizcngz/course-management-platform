@@ -1,4 +1,5 @@
-﻿using EdTechApi.Business.Services;
+using EdTechApi.Core.Exceptions;
+using EdTechApi.Business.Services;
 using EdTechApi.Core.Constants;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -73,7 +74,7 @@ namespace EdTechApi.Tests
         [InlineData(1.234)]
         public async Task TopUp_rejects_invalid_amounts(decimal amount)
         {
-            await Assert.ThrowsAsync<ArgumentException>(() => _wallet.TopUpAsync(_studentUser.Id, amount));
+            await Assert.ThrowsAnyAsync<DomainException>(() => _wallet.TopUpAsync(_studentUser.Id, amount));
             Assert.Equal(0m, BalanceOf(_studentUser));
         }
 
@@ -123,7 +124,7 @@ namespace EdTechApi.Tests
         {
             await _wallet.TopUpAsync(_studentUser.Id, 99m);
 
-            await Assert.ThrowsAsync<ArgumentException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
+            await Assert.ThrowsAnyAsync<DomainException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
 
             Assert.Equal(99m, BalanceOf(_studentUser));
             Assert.Equal(0m, BalanceOf(_teacherUser));
@@ -136,7 +137,7 @@ namespace EdTechApi.Tests
             await _wallet.TopUpAsync(_studentUser.Id, 300m);
             await _wallet.PurchaseCourseAsync(_studentUser, _course.Id);
 
-            await Assert.ThrowsAsync<ArgumentException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
+            await Assert.ThrowsAnyAsync<DomainException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
             Assert.Equal(200m, BalanceOf(_studentUser));
         }
 
@@ -147,7 +148,7 @@ namespace EdTechApi.Tests
             Db.SaveChanges();
             await _wallet.TopUpAsync(_studentUser.Id, 100m);
 
-            await Assert.ThrowsAsync<ArgumentException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
+            await Assert.ThrowsAnyAsync<DomainException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
 
             Assert.Equal(100m, BalanceOf(_studentUser));
             Assert.Empty(Db.WalletTransactions.Where(t => t.Type == "Purchase"));
@@ -160,7 +161,7 @@ namespace EdTechApi.Tests
             await Db.Teachers.ExecuteUpdateAsync(s => s.SetProperty(t => t.IsDeleted, true));
             Db.ChangeTracker.Clear();
 
-            var refused = await Assert.ThrowsAsync<ArgumentException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
+            var refused = await Assert.ThrowsAnyAsync<DomainException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
             Assert.Contains("eğitmeni artık platformda değil", refused.Message);
             Assert.Equal(100m, BalanceOf(_studentUser));
             Assert.False(IsEnrolled());
@@ -170,7 +171,7 @@ namespace EdTechApi.Tests
         public async Task Teacher_cannot_buy_own_course()
         {
             await _wallet.TopUpAsync(_teacherUser.Id, 100m);
-            await Assert.ThrowsAsync<ArgumentException>(() => _wallet.PurchaseCourseAsync(_teacherUser, _course.Id));
+            await Assert.ThrowsAnyAsync<DomainException>(() => _wallet.PurchaseCourseAsync(_teacherUser, _course.Id));
         }
 
         [Fact]
@@ -200,7 +201,7 @@ namespace EdTechApi.Tests
             purchase.CreatedAt = DateTime.UtcNow.AddDays(-8);
             Db.SaveChanges();
 
-            await Assert.ThrowsAsync<ArgumentException>(() => _wallet.RefundCourseAsync(_studentUser, _course.Id));
+            await Assert.ThrowsAnyAsync<DomainException>(() => _wallet.RefundCourseAsync(_studentUser, _course.Id));
             Assert.Equal(0m, BalanceOf(_studentUser));
         }
 
@@ -211,7 +212,7 @@ namespace EdTechApi.Tests
             await _wallet.PurchaseCourseAsync(_studentUser, _course.Id);
             await _wallet.RefundCourseAsync(_studentUser, _course.Id);
 
-            await Assert.ThrowsAsync<ArgumentException>(() => _wallet.RefundCourseAsync(_studentUser, _course.Id));
+            await Assert.ThrowsAnyAsync<DomainException>(() => _wallet.RefundCourseAsync(_studentUser, _course.Id));
             Assert.Equal(100m, BalanceOf(_studentUser));
         }
 
@@ -237,7 +238,7 @@ namespace EdTechApi.Tests
             await _wallet.TopUpAsync(_studentUser.Id, 200m);
 
             Assert.True(await _wallet.OwnsCourseAsync(_studentUser.Id, _course.Id));
-            await Assert.ThrowsAsync<ArgumentException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
+            await Assert.ThrowsAnyAsync<DomainException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
             Assert.Equal(200m, BalanceOf(_studentUser));
         }
 
@@ -248,7 +249,7 @@ namespace EdTechApi.Tests
             await new EnrollmentService(Db).EnrollStudentAsync(student.Id, _course.Id);
             await _wallet.TopUpAsync(_studentUser.Id, 200m);
 
-            await Assert.ThrowsAsync<ArgumentException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
+            await Assert.ThrowsAnyAsync<DomainException>(() => _wallet.PurchaseCourseAsync(_studentUser, _course.Id));
             Assert.Equal(200m, BalanceOf(_studentUser));
             Assert.False(Db.WalletTransactions.Any(t => t.Type == "Purchase"));
         }
@@ -281,7 +282,7 @@ namespace EdTechApi.Tests
 
             Assert.DoesNotContain(_course.Id, await _wallet.GetRefundableCourseIdsAsync(_studentUser.Id));
             Assert.True((await _wallet.GetActivePurchasesAsync(_studentUser.Id)).Single().RefundedBefore);
-            await Assert.ThrowsAsync<ArgumentException>(() => _wallet.RefundCourseAsync(_studentUser, _course.Id));
+            await Assert.ThrowsAnyAsync<DomainException>(() => _wallet.RefundCourseAsync(_studentUser, _course.Id));
             Assert.Equal(100m, BalanceOf(_studentUser));
         }
 

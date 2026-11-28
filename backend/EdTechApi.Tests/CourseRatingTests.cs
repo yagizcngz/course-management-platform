@@ -1,3 +1,4 @@
+using EdTechApi.Core.Exceptions;
 using EdTechApi.Core.Constants;
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
@@ -40,12 +41,12 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task Only_an_owner_rates_and_a_new_rating_replaces_the_old_one()
         {
-            await Assert.ThrowsAsync<InvalidOperationException>(() => _courses.RateAsync(_student.Id, _course.Id, 5));
+            await Assert.ThrowsAsync<ForbiddenException>(() => _courses.RateAsync(_student.Id, _course.Id, 5));
             Assert.False((await _courses.GetRatingAsync(_course.Id, _student.Id)).CanRate);
 
             Db.Enrollments.Add(new Enrollment { StudentId = _student.Id, CourseId = _course.Id });
             Db.SaveChanges();
-            await Assert.ThrowsAsync<ArgumentException>(() => _courses.RateAsync(_student.Id, _course.Id, 6));
+            await Assert.ThrowsAsync<DomainException>(() => _courses.RateAsync(_student.Id, _course.Id, 6));
             await _courses.RateAsync(_student.Id, _course.Id, 4);
             var summary = await _courses.RateAsync(_student.Id, _course.Id, 2);
             Assert.Equal((2.0, 1, (int?)2, true), (summary.Average, summary.Count, summary.Mine, summary.CanRate));

@@ -39,7 +39,9 @@ builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<StudentValidator>();
 
 // Add standard API services
-builder.Services.AddControllers().AddJsonOptions(options =>
+// One error shape for every failure: ProblemDetails (RFC 7807), with the user-facing message in "detail"
+builder.Services.AddProblemDetails();
+builder.Services.AddControllers(options => options.Filters.Add<EdTechApi.API.Middlewares.ProblemDetailsResultFilter>()).AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
 });
@@ -138,6 +140,8 @@ if (args.Contains("--seed-only")) return;
 app.UseCors("AllowWebClient");
 // error middleware at the very beginning: static file, authentication, and rate limit errors also return without leaking details
 app.UseMiddleware<EdTechApi.API.Middlewares.ExceptionMiddleware>();
+// empty error responses (401 challenge, 403, 404 route, 429 rate limit) get a ProblemDetails body too
+app.UseStatusCodePages();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

@@ -1,3 +1,4 @@
+using EdTechApi.Core.Exceptions;
 using EdTechApi.Core.Constants;
 using EdTechApi.API.Controllers;
 using EdTechApi.Business.Services;
@@ -73,13 +74,13 @@ namespace EdTechApi.Tests
         }
 
         [Fact]
-        public async Task A_number_held_by_a_deleted_student_is_refused_with_400_not_500()
+        public async Task A_number_held_by_a_deleted_student_is_a_conflict_not_a_500()
         {
             await Controller().DeleteMultipleStudents([_a]);
 
-            var result = await Controller().CreateStudent(new Student { FirstName = "C", LastName = "C", Email = "c@test", StudentNumber = "S1" });
-
-            Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+            // ExceptionMiddleware answers ConflictException with 409 (ErrorContractTests)
+            await Assert.ThrowsAsync<ConflictException>(() =>
+                Controller().CreateStudent(new Student { FirstName = "C", LastName = "C", Email = "c@test", StudentNumber = "S1" }));
         }
     }
 }

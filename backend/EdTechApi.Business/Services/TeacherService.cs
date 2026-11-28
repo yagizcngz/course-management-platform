@@ -1,4 +1,5 @@
-﻿using EdTechApi.Core.Constants;
+﻿using EdTechApi.Core.Exceptions;
+using EdTechApi.Core.Constants;
 using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -109,10 +110,10 @@ namespace EdTechApi.Business.Services
         public async Task<BranchRequestView> RequestBranchChangeAsync(int teacherId, string? requested)
         {
             var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.Id == teacherId)
-                ?? throw new KeyNotFoundException("Öğretmen bulunamadı.");
+                ?? throw new NotFoundException("Öğretmen bulunamadı.");
             var branch = await NormalizeBranchesAsync(requested);
             if (SameBranches(branch, teacher.Branch))
-                throw new InvalidOperationException("Seçtiğiniz branşlar zaten mevcut branşlarınız.");
+                throw new DomainException("Seçtiğiniz branşlar zaten mevcut branşlarınız.");
             await EnsureNoOrphanedCoursesAsync(teacher, branch);
 
             // new request replaces the pending previous one
@@ -141,8 +142,8 @@ namespace EdTechApi.Business.Services
         public async Task ReviewBranchRequestAsync(int requestId, bool approve)
         {
             var request = await _context.BranchChangeRequests.Include(r => r.Teacher)
-                .FirstOrDefaultAsync(r => r.Id == requestId) ?? throw new KeyNotFoundException("Talep bulunamadı.");
-            if (request.Status != RequestStatus.Pending) throw new InvalidOperationException("Bu talep zaten sonuçlandırılmış.");
+                .FirstOrDefaultAsync(r => r.Id == requestId) ?? throw new NotFoundException("Talep bulunamadı.");
+            if (request.Status != RequestStatus.Pending) throw new ConflictException("Bu talep zaten sonuçlandırılmış.");
             if (approve)
             {
                 // a course may have been created in the old branch after request: re-checked at approval time
@@ -167,9 +168,9 @@ namespace EdTechApi.Business.Services
             var names = await _context.Categories.AsNoTracking().Select(c => c.Name).ToListAsync();
             var picked = SplitBranches(csv)
                 .Select(b => names.FirstOrDefault(n => string.Equals(n, b, StringComparison.OrdinalIgnoreCase))).ToList();
-            if (picked.Count == 0) throw new ArgumentException("En az bir branş seçin.");
+            if (picked.Count == 0) throw new DomainException("En az bir branş seçin.");
             if (picked.Any(n => n == null))
-                throw new ArgumentException($"Geçersiz branş. Lütfen şu değerlerden birini seçin: {string.Join(", ", names)}");
+                throw new DomainException($"Geçersiz branş. Lütfen şu değerlerden birini seçin: {string.Join(", ", names)}");
             return string.Join(", ", picked.Distinct(StringComparer.OrdinalIgnoreCase));
         }
 
@@ -183,7 +184,7 @@ namespace EdTechApi.Business.Services
                 .Select(c => c.Category).Distinct().ToListAsync();
             var list = string.Join(", ", blocking);
             if (blocking.Count > 0)
-                throw new InvalidOperationException($"Şu branşta verdiğiniz kurslar var: {list}. Önce o kursları silmeli veya devretmelisiniz.");
+                throw new DomainException($"Şu branşta verdiğiniz kurslar var: {list}. Önce o kursları silmeli veya devretmelisiniz.");
         }
 
         private static List<string> SplitBranches(string? csv) =>

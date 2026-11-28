@@ -1,4 +1,5 @@
-﻿using EdTechApi.API.Helpers;
+﻿using EdTechApi.Core.Exceptions;
+using EdTechApi.API.Helpers;
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Constants;
 using EdTechApi.Core.DTOs;
@@ -126,7 +127,7 @@ namespace EdTechApi.Tests
             Db.Lessons.Add(new Lesson { CourseId = course.Id, Title = "Ek ders" });
             Db.SaveChanges();
             Assert.True((await service.GetProgressAsync(student.Id, new[] { course.Id }))[course.Id].Percent < 100);
-            await Assert.ThrowsAsync<ArgumentException>(() => service.CompleteLessonAsync(student.Id, course.Id + 999, lessons[0]));
+            await Assert.ThrowsAsync<ForbiddenException>(() => service.CompleteLessonAsync(student.Id, course.Id + 999, lessons[0]));
         }
 
         [Fact]

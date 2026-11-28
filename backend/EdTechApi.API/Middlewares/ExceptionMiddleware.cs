@@ -1,53 +1,43 @@
-using Microsoft.AspNetCore.Http;
-using System;
-using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
+using EdTechApi.Core.Exceptions;
+using Microsoft.AspNetCore.Mvc;
 
 namespace EdTechApi.API.Middlewares
 {
-    public class ExceptionMiddleware
+    // Turns exceptions into the API's one error shape, RFC 7807 ProblemDetails: business rules keep their message in
+    // "detail", anything else is logged and answered with a generic 500 that leaks no internals.
+    public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
     {
-        private readonly RequestDelegate _next;
-        private readonly ILogger<ExceptionMiddleware> _logger;
-
-        public ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
-        {
-            _next = next;
-            _logger = logger;
-        }
-
-        public async Task InvokeAsync(HttpContext context)
+        public async Task InvokeAsync(HttpContext context, IProblemDetailsService problems)
         {
             try
             {
-                await _next(context); // Continue pipeline if everything is fine
+                await next(context);
             }
             catch (Exception ex)
             {
-                // if response has already started, status code can no longer change; let server abort connection
+                // once the response has started the status can no longer change; let the server abort the connection
                 if (context.Response.HasStarted) throw;
-                // Invoked when an exception is thrown
-                // Plain text: same format as BadRequest("...") responses of other endpoints, frontend can display directly
-                context.Response.ContentType = "text/plain; charset=utf-8";
 
-                // Return 400 for business rule exceptions thrown by us, 500 for system errors
-                context.Response.StatusCode = ex switch
+                var (status, detail) = ex switch
                 {
-                    ArgumentException => StatusCodes.Status400BadRequest,
-                    _ => StatusCodes.Status500InternalServerError
+                    NotFoundException => (StatusCodes.Status404NotFound, ex.Message),
+                    ForbiddenException => (StatusCodes.Status403Forbidden, ex.Message),
+                    ConflictException => (StatusCodes.Status409Conflict, ex.Message),
+                    DomainException => (StatusCodes.Status400BadRequest, ex.Message),
+                    // framework argument errors ("Value cannot be null. (Parameter 'key')") are internal details
+                    ArgumentException => (StatusCodes.Status400BadRequest, "Geçersiz istek."),
+                    _ => (StatusCodes.Status500InternalServerError, "Beklenmeyen bir hata oluştu.")
                 };
+                if (status == StatusCodes.Status500InternalServerError)
+                    logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
 
-                // Do not leak internal error details to client on 500s; only log them
-                if (context.Response.StatusCode == StatusCodes.Status500InternalServerError)
-                    _logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
-                // business rule messages are shown; framework null/range errors ("Value cannot be null. (Parameter 'key')") are internal details
-                var message = ex switch
+                context.Response.StatusCode = status;
+                await problems.WriteAsync(new ProblemDetailsContext
                 {
-                    ArgumentNullException or ArgumentOutOfRangeException => "Geçersiz istek.",
-                    ArgumentException => ex.Message,
-                    _ => "Beklenmeyen bir hata oluştu."
-                };
-                await context.Response.WriteAsync(message);
+                    HttpContext = context,
+                    Exception = ex,
+                    ProblemDetails = new ProblemDetails { Status = status, Detail = detail }
+                });
             }
         }
     }

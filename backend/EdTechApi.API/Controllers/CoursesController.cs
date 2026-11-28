@@ -87,13 +87,7 @@ namespace EdTechApi.API.Controllers
         {
             var studentId = await OwnStudentIdAsync();
             if (studentId == null) return StatusCode(403, "Yalnızca kayıtlı olduğunuz veya bitirdiğiniz kursu puanlayabilirsiniz.");
-            try
-            {
-                return Ok(await _courseService.RateAsync(studentId.Value, id, request.Stars));
-            }
-            catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
-            catch (ArgumentException ex) { return BadRequest(ex.Message); }
-            catch (InvalidOperationException ex) { return StatusCode(403, ex.Message); }
+            return Ok(await _courseService.RateAsync(studentId.Value, id, request.Stars));
         }
 
         [Authorize]

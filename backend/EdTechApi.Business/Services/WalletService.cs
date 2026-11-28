@@ -1,4 +1,5 @@
-﻿using EdTechApi.Core.Constants;
+﻿using EdTechApi.Core.Exceptions;
+using EdTechApi.Core.Constants;
 using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -36,7 +37,7 @@ namespace EdTechApi.Business.Services
         public async Task<decimal> TopUpAsync(int userId, decimal amount, string? reference = null)
         {
             if (amount <= 0 || amount > MaxTopUp || decimal.Round(amount, 2) != amount)
-                throw new ArgumentException($"Yükleme tutarı 0 ile {MaxTopUp:N0} TL arasında, en fazla 2 ondalıklı olmalı.");
+                throw new DomainException($"Yükleme tutarı 0 ile {MaxTopUp:N0} TL arasında, en fazla 2 ondalıklı olmalı.");
 
             if (reference == null || !await _context.WalletTransactions.AnyAsync(t => t.UserId == userId && t.Reference == reference))
             {
@@ -66,23 +67,23 @@ namespace EdTechApi.Business.Services
         public async Task<decimal> PurchaseCourseAsync(User buyer, int courseId)
         {
             var course = await _context.Courses.Include(c => c.Teacher).FirstOrDefaultAsync(c => c.Id == courseId)
-                ?? throw new ArgumentException("Kurs bulunamadı.");
+                ?? throw new NotFoundException("Kurs bulunamadı.");
             if (course.Price <= 0)
-                throw new ArgumentException("Bu kurs ücretsiz; doğrudan katılabilirsiniz.");
+                throw new DomainException("Bu kurs ücretsiz; doğrudan katılabilirsiniz.");
             // the soft-delete filter leaves Teacher null: nobody would receive the teacher's share
             if (course.TeacherId != null && course.Teacher == null)
-                throw new ArgumentException("Bu kursun eğitmeni artık platformda değil; kurs satın alınamaz.");
+                throw new DomainException("Bu kursun eğitmeni artık platformda değil; kurs satın alınamaz.");
             if (course.Teacher?.UserId == buyer.Id)
-                throw new ArgumentException("Kendi kursunuzu satın alamazsınız.");
+                throw new DomainException("Kendi kursunuzu satın alamazsınız.");
             // a purchased or completed course cannot be purchased again; free re-enrollment is available
             if (await OwnsCourseAsync(buyer.Id, courseId))
-                throw new ArgumentException("Bu kursa zaten sahipsiniz. Kurs sayfasından ücretsiz olarak tekrar katılabilirsiniz.");
+                throw new ConflictException("Bu kursa zaten sahipsiniz. Kurs sayfasından ücretsiz olarak tekrar katılabilirsiniz.");
 
             var student = await _enrollmentService.GetOrCreateStudentForUserAsync(buyer)
-                ?? throw new ArgumentException("Katılımcı profili bulunamadı.");
+                ?? throw new NotFoundException("Katılımcı profili bulunamadı.");
             // no payment is taken if already enrolled (e.g. joined while free, later priced course)
             if (await _context.Enrollments.AnyAsync(e => e.StudentId == student.Id && e.CourseId == courseId))
-                throw new ArgumentException("Bu kursa zaten kayıtlısınız.");
+                throw new ConflictException("Bu kursa zaten kayıtlısınız.");
 
             var sharePercent = DefaultTeacherSharePercent;
             var setting = await _context.SystemSettings.FirstOrDefaultAsync(s => s.SettingKey == "TEACHER_SHARE_PERCENT");
@@ -97,7 +98,7 @@ namespace EdTechApi.Business.Services
                 .Where(u => u.Id == buyer.Id && u.Balance >= course.Price)
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.Balance, u => u.Balance - course.Price));
             if (debited == 0)
-                throw new ArgumentException("Yetersiz bakiye. Lütfen cüzdanınıza bakiye yükleyin.");
+                throw new DomainException("Yetersiz bakiye. Lütfen cüzdanınıza bakiye yükleyin.");
 
             // Capacity and duplicate enrollment checks inside EnrollStudentAsync; if error is thrown, transaction is rolled back
             await _enrollmentService.EnrollStudentAsync(student.Id, courseId);
@@ -136,12 +137,12 @@ namespace EdTechApi.Business.Services
                 .OrderByDescending(t => t.CreatedAt)
                 .FirstOrDefaultAsync();
             if (purchase == null || !await HasActivePurchaseAsync(buyer.Id, courseId))
-                throw new ArgumentException("Bu kurs için iade edilebilir bir satın alma yok.");
+                throw new DomainException("Bu kurs için iade edilebilir bir satın alma yok.");
             if (DateTime.UtcNow - purchase.CreatedAt > RefundWindow)
-                throw new ArgumentException($"İade süresi ({RefundWindow.TotalDays:0} gün) doldu.");
+                throw new DomainException($"İade süresi ({RefundWindow.TotalDays:0} gün) doldu.");
             // closes buy-watch-refund loop: a student who repurchases a refunded course cannot refund a second time
             if (await RefundedCourseIdsQuery(buyer.Id).ContainsAsync(courseId))
-                throw new ArgumentException("Bu kurs daha önce iade edildi; ikinci kez iade edilemez.");
+                throw new DomainException("Bu kurs daha önce iade edildi; ikinci kez iade edilemez.");
 
             var earning = await _context.WalletTransactions
                 .FirstOrDefaultAsync(t => t.Type == WalletTransactionTypes.Earning && t.RelatedTransactionId == purchase.Id);
@@ -187,7 +188,7 @@ namespace EdTechApi.Business.Services
             catch (DbUpdateException)
             {
                 // concurrent second refund for same purchase: unique index rejected, transaction is rolled back
-                throw new ArgumentException("Bu kurs için iade edilebilir bir satın alma yok.");
+                throw new DomainException("Bu kurs için iade edilebilir bir satın alma yok.");
             }
             await tx.CommitAsync();
 

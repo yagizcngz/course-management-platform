@@ -1,4 +1,5 @@
-﻿using EdTechApi.Business.Interfaces;
+﻿using EdTechApi.Core.Exceptions;
+using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.EntityFrameworkCore;
@@ -98,10 +99,10 @@ namespace EdTechApi.Business.Services
 
         public async Task<CourseRatingSummary> RateAsync(int studentId, int courseId, int stars)
         {
-            if (stars is < 1 or > 5) throw new ArgumentException("Puan 1 ile 5 arasında olmalı.");
-            if (!await _context.Courses.AnyAsync(c => c.Id == courseId)) throw new KeyNotFoundException("Kurs bulunamadı.");
+            if (stars is < 1 or > 5) throw new DomainException("Puan 1 ile 5 arasında olmalı.");
+            if (!await _context.Courses.AnyAsync(c => c.Id == courseId)) throw new NotFoundException("Kurs bulunamadı.");
             if (!await OwnsCourseAsync(studentId, courseId))
-                throw new InvalidOperationException("Yalnızca kayıtlı olduğunuz veya bitirdiğiniz kursu puanlayabilirsiniz.");
+                throw new ForbiddenException("Yalnızca kayıtlı olduğunuz veya bitirdiğiniz kursu puanlayabilirsiniz.");
 
             var rating = await _context.CourseRatings.FirstOrDefaultAsync(r => r.StudentId == studentId && r.CourseId == courseId);
             if (rating == null)

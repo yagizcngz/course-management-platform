@@ -73,16 +73,8 @@ namespace EdTechApi.API.Controllers
             // Ignore relationship/system fields from body (over-posting)
             newStudent.Id = 0; newStudent.User = null; newStudent.UserId = null; newStudent.IsDeleted = false;
             newStudent.Enrollments = new List<Enrollment>();
-            try
-            {
-                await _studentService.AddStudentAsync(newStudent);
-                return CreatedAtAction(nameof(GetById), new { id = newStudent.Id }, newStudent);
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Catch uniqueness error from service and forward to UI
-                return BadRequest(ex.Message);
-            }
+            await _studentService.AddStudentAsync(newStudent);
+            return CreatedAtAction(nameof(GetById), new { id = newStudent.Id }, newStudent);
         }
         
         [Authorize(Roles = RoleNames.Admins)]

@@ -1,3 +1,4 @@
+using EdTechApi.Core.Exceptions;
 using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -32,7 +33,7 @@ namespace EdTechApi.Business.Services
             if (isNumberExist)
             {
                 // Throw an exception if present, which the Controller will catch
-                throw new InvalidOperationException("Bu öğrenci numarası sistemde zaten kayıtlı. Lütfen farklı bir numara giriniz.");
+                throw new ConflictException("Bu öğrenci numarası sistemde zaten kayıtlı. Lütfen farklı bir numara giriniz.");
             }
 
             await _context.Students.AddAsync(student);

@@ -66,15 +66,8 @@ namespace EdTechApi.API.Controllers
             var student = await _context.Students.FirstOrDefaultAsync(s => s.UserId == user.Id);
             if (student == null) return NotFound("Katılımcı profili bulunamadı.");
 
-            try
-            {
-                await _enrollmentService.LeaveCourseAsync(student.Id, courseId);
-                return Ok(new { message = "Kurstan başarıyla ayrıldınız." });
-            }
-            catch (ArgumentException ex) // beklenmeyen hatalar ExceptionMiddleware'e gider
-            {
-                return BadRequest(ex.Message);
-            }
+            await _enrollmentService.LeaveCourseAsync(student.Id, courseId);
+            return Ok(new { message = "Kurstan başarıyla ayrıldınız." });
         }
 
         [Authorize]

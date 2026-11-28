@@ -1,6 +1,6 @@
 # EdTech API - Testing Guide
 
-Sample requests for trying the API by hand. Addresses are for a local `dotnet run` (`http://localhost:5157`). Error bodies are plain text (`ExceptionMiddleware` and the controllers' `BadRequest("...")` results); FluentValidation errors use ASP.NET's `{ "errors": { "Field": ["..."] } }` shape. The API's messages are in Turkish; the frontend translates them (`frontend/src/lib/errorTranslator.ts`).
+Sample requests for trying the API by hand. Addresses are for a local `dotnet run` (`http://localhost:5157`). Every error body is ProblemDetails (`application/problem+json`): the message is in `detail` (domain exceptions mapped by `ExceptionMiddleware`, controller `BadRequest("...")` results through `ProblemDetailsResultFilter`), validation errors in `errors` (`{ "Field": ["..."] }`). The API's messages are in Turkish; the frontend translates them (`frontend/src/lib/errorTranslator.ts`).
 
 ## 1. Authentication
 
@@ -84,8 +84,8 @@ A student joins with their own account: `POST /api/enrollments/join/{courseId}` 
 
 - **Endpoint:** `POST /api/enrollments/student/{studentId}/course/{courseId}` (no body)
 
-A success returns `{ "message": "Öğrenci kursa başarıyla kaydedildi!" }`. Errors return `400` with plain text:
+A success returns `{ "message": "Öğrenci kursa başarıyla kaydedildi!" }`. Errors return ProblemDetails with the message in `detail`:
 
-- Enrolling the same student in the same course twice: `Öğrenci bu kursa zaten kayıtlı.`
-- A student that does not exist (e.g. `9999`): `Öğrenci bulunamadı.`
-- A course that does not exist: `Kurs bulunamadı.`
+- Enrolling the same student in the same course twice: `409`, `Öğrenci bu kursa zaten kayıtlı.`
+- A student that does not exist (e.g. `9999`): `404`, `Öğrenci bulunamadı.`
+- A course that does not exist: `404`, `Kurs bulunamadı.`

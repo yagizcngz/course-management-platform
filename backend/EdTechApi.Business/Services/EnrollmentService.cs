@@ -1,4 +1,5 @@
-﻿using EdTechApi.Business.Interfaces;
+﻿using EdTechApi.Core.Exceptions;
+using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Constants;
 using EdTechApi.Core.DTOs;
 using EdTechApi.Core.Entities;
@@ -20,17 +21,17 @@ namespace EdTechApi.Business.Services
         {
             var studentExists = await _context.Students.AnyAsync(s => s.Id == studentId);
             if (!studentExists)
-                throw new ArgumentException("Öğrenci bulunamadı.");
+                throw new NotFoundException("Öğrenci bulunamadı.");
 
             var course = await _context.Courses.FindAsync(courseId);
             if (course == null)
-                throw new ArgumentException("Kurs bulunamadı.");
+                throw new NotFoundException("Kurs bulunamadı.");
 
             var isAlreadyEnrolled = await _context.Enrollments
                 .AnyAsync(e => e.StudentId == studentId && e.CourseId == courseId);
 
             if (isAlreadyEnrolled)
-                throw new ArgumentException("Öğrenci bu kursa zaten kayıtlı.");
+                throw new ConflictException("Öğrenci bu kursa zaten kayıtlı.");
 
             // Locks course row (non-modifying UPDATE): concurrent enrollments to same course are serialized until transaction ends,
             // preventing capacity overflow. If caller is already in a transaction (purchase), runs within it.
@@ -42,7 +43,7 @@ namespace EdTechApi.Business.Services
                 .CountAsync(e => e.CourseId == courseId);
 
             if (currentEnrollmentCount >= course.MaxCapacity)
-                throw new ArgumentException("Kurs kapasitesi tamamen dolu.");
+                throw new DomainException("Kurs kapasitesi tamamen dolu.");
 
             var enrollment = new Enrollment
             {
@@ -82,7 +83,7 @@ namespace EdTechApi.Business.Services
                 .FirstOrDefaultAsync(e => e.StudentId == studentId && e.CourseId == courseId);
 
             if (enrollment == null)
-                throw new ArgumentException("Kayıt bulunamadı.");
+                throw new NotFoundException("Kayıt bulunamadı.");
 
             enrollment.IsDeleted = true;
             enrollment.DeletedAt = DateTime.UtcNow;
@@ -95,7 +96,7 @@ namespace EdTechApi.Business.Services
             // only marked as IsDeleted=true.
             var enrollment = await _context.Enrollments.FindAsync(enrollmentId);
             if (enrollment == null)
-                throw new ArgumentException("Kayıt bulunamadı.");
+                throw new NotFoundException("Kayıt bulunamadı.");
 
             enrollment.IsDeleted = true;
             enrollment.DeletedAt = DateTime.UtcNow;
@@ -194,9 +195,9 @@ namespace EdTechApi.Business.Services
         public async Task<CourseProgress> CompleteLessonAsync(int studentId, int courseId, int lessonId)
         {
             var enrollment = await _context.Enrollments.FirstOrDefaultAsync(e => e.StudentId == studentId && e.CourseId == courseId)
-                ?? throw new ArgumentException("Bu kursa kayıtlı değilsiniz.");
+                ?? throw new ForbiddenException("Bu kursa kayıtlı değilsiniz.");
             if (!await _context.Lessons.AnyAsync(l => l.Id == lessonId && l.CourseId == courseId))
-                throw new ArgumentException("Ders bulunamadı.");
+                throw new NotFoundException("Ders bulunamadı.");
             if (!await _context.LessonCompletions.AnyAsync(c => c.StudentId == studentId && c.LessonId == lessonId))
             {
                 var done = new LessonCompletion { StudentId = studentId, LessonId = lessonId };

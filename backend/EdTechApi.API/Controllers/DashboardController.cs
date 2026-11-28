@@ -28,9 +28,9 @@ namespace EdTechApi.API.Controllers
 
             return Ok(new
             {
-                TotalStudents = totalStudents,
-                TotalTeachers = totalTeachers,
-                TotalCourses = totalCourses
+                totalStudents,
+                totalTeachers,
+                totalCourses
             });
         }
 

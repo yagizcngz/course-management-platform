@@ -59,7 +59,7 @@ namespace EdTechApi.API.Controllers
         {
             var teacherId = await OwnTeacherIdAsync();
             if (teacherId == null) return NotFound("Öğretmen profili bulunamadı.");
-            return await Run(async () => Ok(await _teacherService.RequestBranchChangeAsync(teacherId.Value, body.Branch)));
+            return Ok(await _teacherService.RequestBranchChangeAsync(teacherId.Value, body.Branch));
         }
 
         [Authorize(Roles = UserRoles.Teacher)]
@@ -79,21 +79,18 @@ namespace EdTechApi.API.Controllers
 
         [Authorize(Roles = RoleNames.Admins)]
         [HttpPost("branch-requests/{id}/approve")]
-        public Task<IActionResult> ApproveBranchRequest(int id) =>
-            Run(async () => { await _teacherService.ReviewBranchRequestAsync(id, true); return NoContent(); });
+        public async Task<IActionResult> ApproveBranchRequest(int id)
+        {
+            await _teacherService.ReviewBranchRequestAsync(id, true);
+            return NoContent();
+        }
 
         [Authorize(Roles = RoleNames.Admins)]
         [HttpPost("branch-requests/{id}/reject")]
-        public Task<IActionResult> RejectBranchRequest(int id) =>
-            Run(async () => { await _teacherService.ReviewBranchRequestAsync(id, false); return NoContent(); });
-
-        // service rule errors: not found -> 404, invalid input or rule -> 400
-        private static async Task<IActionResult> Run(Func<Task<IActionResult>> action)
+        public async Task<IActionResult> RejectBranchRequest(int id)
         {
-            try { return await action(); }
-            catch (KeyNotFoundException ex) { return new NotFoundObjectResult(ex.Message); }
-            catch (ArgumentException ex) { return new BadRequestObjectResult(ex.Message); }
-            catch (InvalidOperationException ex) { return new BadRequestObjectResult(ex.Message); }
+            await _teacherService.ReviewBranchRequestAsync(id, false);
+            return NoContent();
         }
 
         private Task<int?> OwnTeacherIdAsync()

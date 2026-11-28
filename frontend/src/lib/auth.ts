@@ -1,4 +1,5 @@
 import { translateBackendError } from "./errorTranslator";
+import { errorBodyMessage } from "./errorBody";
 // JWT decoding and role checks in one place. Backend roles: "User" (student), "Teacher", "Admin".
 const ROLE_CLAIM = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
 
@@ -23,22 +24,10 @@ export const authHeaders = (): Record<string, string> => ({
   "Content-Type": "application/json",
 });
 
-// Backend error body can be plain text, { error } / { message }, or validation error ({ errors: { Alan: [..] } })
-// ; message is translated to UI language
+// Error message from an API response (see errorBody.ts), translated to the UI language; fallback when there is none
 export const readError = async (res: Response, fallback: string) => {
-  const text = await res.text().catch(() => "");
-  let message = text;
-  try {
-    const data = JSON.parse(text);
-    const firstFieldError = data?.errors ? Object.values(data.errors).flat()[0] : undefined;
-    message =
-      typeof data === "string"
-        ? data
-        : String(firstFieldError || data?.error || data?.message || data?.title || "");
-  } catch {
-    // plain-text body
-  }
-  return message.trim() ? translateBackendError(message.trim()) : fallback;
+  const message = errorBodyMessage(await res.text().catch(() => ""));
+  return message ? translateBackendError(message) : fallback;
 };
 
 export const getRoleFromToken = (token = getToken()): string => {

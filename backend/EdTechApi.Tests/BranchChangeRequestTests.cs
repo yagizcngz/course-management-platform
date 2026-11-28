@@ -1,3 +1,4 @@
+using EdTechApi.Core.Exceptions;
 using EdTechApi.Core.Constants;
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
@@ -40,16 +41,16 @@ namespace EdTechApi.Tests
 
             await _teachers.ReviewBranchRequestAsync(second.Id, approve: true);
             Assert.Equal("Genel, Müzik", Db.Teachers.AsNoTracking().Single().Branch);
-            await Assert.ThrowsAsync<InvalidOperationException>(() => _teachers.ReviewBranchRequestAsync(second.Id, approve: false));
+            await Assert.ThrowsAsync<ConflictException>(() => _teachers.ReviewBranchRequestAsync(second.Id, approve: false));
         }
 
         [Fact]
         public async Task A_branch_with_courses_cannot_be_dropped_and_unknown_branches_are_refused()
         {
-            await Assert.ThrowsAsync<InvalidOperationException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, "Yazılım"));
-            await Assert.ThrowsAsync<ArgumentException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Astroloji"));
-            await Assert.ThrowsAsync<ArgumentException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, " "));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, "genel"));
+            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, "Yazılım"));
+            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Astroloji"));
+            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, " "));
+            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, "genel"));
 
             var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Müzik");
             await _teachers.ReviewBranchRequestAsync(request.Id, approve: false);
