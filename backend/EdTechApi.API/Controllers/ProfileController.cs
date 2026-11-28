@@ -22,18 +22,18 @@ namespace EdTechApi.API.Controllers
         private readonly IStudentService _studentService;
         private readonly ITeacherService _teacherService;
         private readonly AppDbContext _context;
-        private readonly IEnrollmentService _enrollmentService;
+        private readonly IProfileStatsService _stats;
         private readonly IVerificationCodeService _codes;
         private readonly IEmailService _emailService;
         private readonly ILogger<ProfileController> _logger;
 
         public ProfileController(IStudentService studentService, ITeacherService teacherService, AppDbContext context,
-            IEnrollmentService enrollmentService, IVerificationCodeService codes, IEmailService emailService, ILogger<ProfileController> logger)
+            IProfileStatsService stats, IVerificationCodeService codes, IEmailService emailService, ILogger<ProfileController> logger)
         {
             _studentService = studentService;
             _teacherService = teacherService;
             _context = context;
-            _enrollmentService = enrollmentService;
+            _stats = stats;
             _codes = codes;
             _emailService = emailService;
             _logger = logger;
@@ -50,7 +50,7 @@ namespace EdTechApi.API.Controllers
 
             var studentId = await _context.Students.Where(s => s.UserId == userId).Select(s => (int?)s.Id).FirstOrDefaultAsync();
             var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.UserId == userId);
-            return Ok(new { learning = await LearningAsync(studentId), teaching = await TeachingAsync(teacher), social = await SocialAsync(userId.Value) });
+            return Ok(new { learning = await _stats.LearningAsync(studentId), teaching = await _stats.TeachingAsync(teacher), social = await _stats.SocialAsync(userId.Value) });
         }
 
         // Public profile card (forum, messages, instructors) and admin view. kind: user | student | teacher.
@@ -109,9 +109,9 @@ namespace EdTechApi.API.Controllers
                 joinedAt = teacher?.CreatedAt ?? studentRow?.CreatedAt,
                 isPrivate = !full,
                 featuredBadges = full ? SplitBadges(user?.FeaturedBadges) : null,
-                learning = full ? await LearningAsync(studentId) : null,
-                social = full && user != null ? await SocialAsync(user.Id) : null,
-                teaching = await TeachingAsync(teacher),
+                learning = full ? await _stats.LearningAsync(studentId) : null,
+                social = full && user != null ? await _stats.SocialAsync(user.Id) : null,
+                teaching = await _stats.TeachingAsync(teacher),
                 taughtCourses = taught
             });
         }
@@ -137,89 +137,6 @@ namespace EdTechApi.API.Controllers
 
         private static List<string> SplitBadges(string? value) =>
             string.IsNullOrEmpty(value) ? new() : value.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
-
-        private record LearningCourse(int CourseId, string Category, string Title, string? ImageUrl, int Percent,
-            DateTime? StartedAt, DateTime? CompletedAt, string? Level = null);
-
-        // Raw badge data. Completed courses come from permanent completion record (CourseCompletion): leaving a course,
-        // refund, newly added lessons, or course deletion does not drop completion; recompleting the same course counts once.
-        private async Task<object?> LearningAsync(int? studentId)
-        {
-            if (studentId == null) return null;
-            var sid = studentId.Value;
-            var enrolled = await _context.Enrollments.AsNoTracking().Where(e => e.StudentId == sid)
-                .Select(e => new { e.CourseId, e.Course.Category, e.Course.Title, e.Course.ImageUrl, e.Course.Level }).ToListAsync();
-            var completions = (await _enrollmentService.GetCompletionsAsync(sid)).ToDictionary(c => c.CourseId);
-            var progress = await _enrollmentService.GetProgressAsync(sid, enrolled.Select(c => c.CourseId).ToList());
-            var lessonTimes = await _context.LessonCompletions.Where(c => c.StudentId == sid && c.Lesson != null)
-                .Select(c => new { c.Lesson!.CourseId, c.CompletedAt }).ToListAsync();
-            // for speed badge: timestamp of the first completed lesson in course
-            var startedAt = lessonTimes.GroupBy(x => x.CourseId).ToDictionary(g => g.Key, g => g.Min(x => x.CompletedAt));
-            DateTime? Started(int id) => startedAt.TryGetValue(id, out var at) ? at : null;
-            var leftIds = completions.Keys.Except(enrolled.Select(e => e.CourseId)).ToList();
-            var left = await _context.Courses.AsNoTracking().Where(c => leftIds.Contains(c.Id))
-                .ToDictionaryAsync(c => c.Id, c => new { c.ImageUrl, c.Level });
-
-            var courses = enrolled.Select(e => new LearningCourse(e.CourseId, e.Category, e.Title, e.ImageUrl,
-                    progress[e.CourseId].Percent, Started(e.CourseId),
-                    completions.GetValueOrDefault(e.CourseId)?.CompletedAt, e.Level))
-                .Concat(leftIds.Select(id => completions[id]).Select(c => new LearningCourse(c.CourseId, c.Category, c.Title,
-                    left.GetValueOrDefault(c.CourseId)?.ImageUrl, 100, Started(c.CourseId), c.CompletedAt,
-                    left.GetValueOrDefault(c.CourseId)?.Level)));
-            return new
-            {
-                completedLessons = await _context.LessonCompletions.CountAsync(c => c.StudentId == sid),
-                // days lessons were completed (UTC) for streak badges
-                lessonDays = lessonTimes.Select(x => x.CompletedAt.ToString("yyyy-MM-dd")).Distinct().Order().ToList(),
-                // watched video duration: known lengths of completed lessons
-                watchedSeconds = await _context.LessonCompletions.Where(c => c.StudentId == sid && c.Lesson != null)
-                    .SumAsync(c => c.Lesson!.DurationSeconds ?? 0),
-                ratingsGiven = await _context.CourseRatings.CountAsync(r => r.StudentId == sid),
-                courses
-            };
-        }
-
-        // For community badges: for created threads and first replies to discussions (started by others), the
-        // dates, accepted friend count, and likes received from others. Because numbers derive from records,
-        // badges are also unlocked retroactively.
-        private async Task<object> SocialAsync(int userId) => new
-        {
-            Threads = await _context.ForumThreads.Where(t => t.AuthorId == userId).Select(t => t.CreatedAt).ToListAsync(),
-            Joined = await _context.ForumPosts.Where(p => p.AuthorId == userId && p.Thread!.AuthorId != userId)
-                .GroupBy(p => p.ThreadId).Select(g => g.Min(p => p.CreatedAt)).ToListAsync(),
-            Friends = await _context.Friendships.CountAsync(f => f.Status == RequestStatus.Accepted
-                && (f.RequesterId == userId || f.AddresseeId == userId)),
-            Likes = await _context.ForumPostLikes.CountAsync(l => l.UserId != userId
-                && _context.ForumPosts.Any(p => p.Id == l.PostId && p.AuthorId == userId))
-        };
-
-        private async Task<object?> TeachingAsync(Teacher? teacher)
-        {
-            if (teacher == null) return null;
-            var courses = await _context.Courses.Where(c => c.TeacherId == teacher.Id).Select(c => new { c.Id, c.Category }).ToListAsync();
-            var courseIds = courses.Select(c => c.Id).ToList();
-            var userId = teacher.UserId ?? 0;
-            return new
-            {
-                JoinedAt = teacher.CreatedAt,
-                Courses = courseIds.Count,
-                Students = await _context.Enrollments.Where(e => courseIds.Contains(e.CourseId)).Select(e => e.StudentId).Distinct().CountAsync(),
-                Lessons = await _context.Lessons.CountAsync(l => courseIds.Contains(l.CourseId)),
-                Fields = courses.Select(c => c.Category).Distinct().Count(),
-                // refunded sales are deducted (each refund records a share clawback)
-                Sales = await _context.WalletTransactions.CountAsync(t => t.UserId == userId && t.Type == WalletTransactionTypes.Earning)
-                        - await _context.WalletTransactions.CountAsync(t => t.UserId == userId && t.Type == WalletTransactionTypes.EarningReversal),
-                Graduates = await _context.CourseCompletions.CountAsync(c => courseIds.Contains(c.CourseId)),
-                RatingsReceived = await _context.CourseRatings.CountAsync(r => courseIds.Contains(r.CourseId)),
-                // courses with at least 5 ratings and an average of 4,5 and above
-                TopRatedCourses = await _context.CourseRatings.Where(r => courseIds.Contains(r.CourseId))
-                    .GroupBy(r => r.CourseId)
-                    .Select(g => new { Count = g.Count(), Average = g.Average(r => (double)r.Stars) })
-                    .CountAsync(x => x.Count >= 5 && x.Average >= 4.5),
-                // published video duration
-                ContentSeconds = await _context.Lessons.Where(l => courseIds.Contains(l.CourseId)).SumAsync(l => l.DurationSeconds ?? 0)
-            };
-        }
 
         // Self-service account deletion; reuses the admin soft-delete so reports stay correct.
         // Current password is required: a stolen token alone cannot close the account.

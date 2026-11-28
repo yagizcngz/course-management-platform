@@ -99,7 +99,7 @@ namespace EdTechApi.Tests
             Db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
             Db.SaveChanges();
             var mail = new CapturingEmail();
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), mail, NullLogger<ProfileController>.Instance)
+            var profile = new ProfileController(null!, null!, Db, new ProfileStatsService(Db, new EnrollmentService(Db)), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), mail, NullLogger<ProfileController>.Instance)
                 { ControllerContext = As("ali") };
 
             Assert.IsType<BadRequestObjectResult>(await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "wrong" }));
@@ -125,7 +125,7 @@ namespace EdTechApi.Tests
             Db.SaveChanges();
             var mail = new CapturingEmail { FailFor = "ali@test" };
             var logger = new ListLogger<ProfileController>();
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), mail, logger)
+            var profile = new ProfileController(null!, null!, Db, new ProfileStatsService(Db, new EnrollmentService(Db)), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), mail, logger)
                 { ControllerContext = As("ali") };
             await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "secret-pass" });
             var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single().Body, @"\d{6}").Value;
@@ -141,7 +141,7 @@ namespace EdTechApi.Tests
             Db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
             Db.SaveChanges();
             var mail = new CapturingEmail();
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), mail, NullLogger<ProfileController>.Instance)
+            var profile = new ProfileController(null!, null!, Db, new ProfileStatsService(Db, new EnrollmentService(Db)), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), mail, NullLogger<ProfileController>.Instance)
                 { ControllerContext = As("ali") };
             await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "secret-pass" });
             var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single().Body, @"\d{6}").Value;
@@ -159,7 +159,7 @@ namespace EdTechApi.Tests
             Db.SaveChanges();
             var mail = new CapturingEmail();
             var cache = new MemoryCache(new MemoryCacheOptions());
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(cache), mail, NullLogger<ProfileController>.Instance)
+            var profile = new ProfileController(null!, null!, Db, new ProfileStatsService(Db, new EnrollmentService(Db)), new VerificationCodeService(cache), mail, NullLogger<ProfileController>.Instance)
                 { ControllerContext = As("ali") };
             var ask = new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "secret-pass" };
 
@@ -256,7 +256,7 @@ namespace EdTechApi.Tests
             var context = As("ali");
             context.HttpContext.Request.Scheme = "http";
             context.HttpContext.Request.Host = new HostString("localhost:5157");
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = context };
+            var profile = new ProfileController(null!, null!, Db, new ProfileStatsService(Db, new EnrollmentService(Db)), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = context };
 
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://evil.test/uploads/x.png" }));
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://localhost:5157/uploads/../x.png" }));
@@ -267,7 +267,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task At_most_five_badges_can_be_featured()
         {
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = As("ali") };
+            var profile = new ProfileController(null!, null!, Db, new ProfileStatsService(Db, new EnrollmentService(Db)), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = As("ali") };
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateFeaturedBadges(new FeaturedBadgesRequest
             {
                 BadgeIds = new() { "a", "b", "c", "d", "e", "f" }
