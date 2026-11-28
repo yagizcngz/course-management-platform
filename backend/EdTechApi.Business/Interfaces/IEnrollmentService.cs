@@ -16,7 +16,7 @@ namespace EdTechApi.Business.Interfaces
 
         Task<Dictionary<int, CourseProgress>> GetProgressAsync(int studentId, IReadOnlyCollection<int> courseIds);
 
-        // Marks lesson as completed; when all lessons are finished, enrollment status becomes "Tamamlandı"
+        // Marks lesson as completed; when all lessons are finished, enrollment status becomes Completed
         Task<CourseProgress> CompleteLessonAsync(int studentId, int courseId, int lessonId);
         // Same, but a video lesson needs 85% watched (skipWatchCheck: the Development-only button); DomainException otherwise
         Task<CourseProgress> CompleteWatchedLessonAsync(int studentId, int courseId, int lessonId,

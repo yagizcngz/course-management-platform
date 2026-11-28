@@ -171,7 +171,7 @@ export function createDemoApi(load: (role: Role) => Promise<Snapshot>) {
           courseTitle: c.title,
           courseId: id,
           enrollmentDate: now(),
-          status: "Devam Ediyor",
+          status: "InProgress",
           completedLessons: page.completedLessonIds?.length ?? 0,
           totalLessons: page.lessons?.length ?? 0,
           progressPercent: page.progressPercent ?? 0,
@@ -293,7 +293,7 @@ export function createDemoApi(load: (role: Role) => Promise<Snapshot>) {
           completedLessons: done.length,
           totalLessons: total,
           progressPercent: page.progressPercent,
-          ...(complete && !row.completedAt && { completedAt: now(), status: "Tamamlandı" }),
+          ...(complete && !row.completedAt && { completedAt: now(), status: "Completed" }),
         });
       return ok({
         completedLessons: done.length,

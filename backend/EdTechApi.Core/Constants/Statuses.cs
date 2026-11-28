@@ -20,10 +20,10 @@ namespace EdTechApi.Core.Constants
         public const string EarningReversal = "EarningReversal";
     }
 
-    // Enrollment.Status; stored as Turkish display text until the step-4 migration turns it into a code.
+    // Enrollment.Status (the UI shows its own label for each code).
     public static class EnrollmentStatus
     {
-        public const string InProgress = "Devam Ediyor";
-        public const string Completed = "Tamamlandı";
+        public const string InProgress = "InProgress";
+        public const string Completed = "Completed";
     }
 }
