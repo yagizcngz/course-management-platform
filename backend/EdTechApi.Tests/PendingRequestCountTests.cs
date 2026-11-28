@@ -1,6 +1,7 @@
 using EdTechApi.Core.Constants;
 using System.Reflection;
 using EdTechApi.API.Controllers;
+using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.AspNetCore.Authorization;
@@ -42,7 +43,7 @@ namespace EdTechApi.Tests
                 new SupportRequest { Name = "G", Email = "g@test", Message = "?", IsDeletedByAdmin = true });
             Db.SaveChanges();
 
-            var result = Assert.IsType<OkObjectResult>(await new DashboardController(Db).GetPendingRequests());
+            var result = Assert.IsType<OkObjectResult>(await new DashboardController(Db, new ReportService(Db)).GetPendingRequests());
             var counts = result.Value!.GetType().GetProperties().ToDictionary(p => p.Name, p => (int)p.GetValue(result.Value)!);
             Assert.Equal(
                 new Dictionary<string, int> { ["teaching"] = 1, ["applications"] = 1, ["branches"] = 1, ["support"] = 1, ["total"] = 4 },

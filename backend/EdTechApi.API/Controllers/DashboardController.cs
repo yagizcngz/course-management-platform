@@ -1,3 +1,4 @@
+using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using EdTechApi.Core.Entities;
@@ -13,11 +14,18 @@ namespace EdTechApi.API.Controllers
     public class DashboardController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IReportService _reports;
 
-        public DashboardController(AppDbContext context)
+        public DashboardController(AppDbContext context, IReportService reports)
         {
             _context = context;
+            _reports = reports;
         }
+
+        // GET: api/dashboard/report — totals, growth and the enrollment trend for the admin Reports page
+        [HttpGet("report")]
+        [Authorize(Roles = RoleNames.Admins)]
+        public async Task<IActionResult> GetReport() => Ok(await _reports.GetSummaryAsync(DateTime.UtcNow));
 
         [HttpGet("GuestStats")]
         public async Task<IActionResult> GetGuestStats()

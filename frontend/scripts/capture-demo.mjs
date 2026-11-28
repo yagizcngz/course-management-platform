@@ -106,6 +106,7 @@ async function capture(role, username) {
       "/api/supportrequests/my-requests",
       "/api/systemsettings",
       "/api/dashboard/pending-requests",
+      "/api/dashboard/report",
     ])
       await get(p);
     const analytics = await get("/api/teachers/me/analytics");

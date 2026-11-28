@@ -9,7 +9,7 @@ import { API_BASE } from "@/components/courseHelpers";
 import { authHeaders } from "@/lib/auth";
 import { toast } from "sonner";
 import { formatTry, formatDate } from "@/lib/utils";
-import { growthPercent, thisAndLastMonth } from "@/lib/growth";
+import { growthPercent } from "@/lib/growth";
 export const Route = createFileRoute("/_authenticated/raporlar")({
   head: () => ({
     meta: [
@@ -31,46 +31,28 @@ interface SalesSummary {
   topCourses: { courseId: number; title: string; revenue: number; sales: number }[];
 }
 
-interface StudentData {
-  id?: string | number;
-  name?: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  studentNumber?: string;
-  course?: string;
-  date?: string;
-  createdAt?: string;
-  status?: string;
-  initials?: string;
-}
-
-interface CourseData {
-  id?: string | number;
-  title?: string;
-  category?: string;
-  price?: string | number;
-  instructor?: string;
-  students?: number;
-}
-
-interface TeacherData {
-  id?: string | number;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  branch?: string;
-}
-
-interface EnrollmentData {
-  id?: string | number;
-  studentId?: string | number;
-  courseId?: string | number;
-  enrollmentDate?: string;
-  date?: string;
-  studentFullName?: string;
-  studentNumber?: string;
-  courseTitle?: string;
+interface ReportSummary {
+  students: number;
+  teachers: number;
+  courses: number;
+  deletedStudents: number;
+  deletedTeachers: number;
+  deletedCourses: number;
+  deletedEnrollments: number;
+  newStudentsThisMonth: number;
+  newStudentsLastMonth: number;
+  enrollmentsLast30Days: number;
+  enrollmentsPrevious30Days: number;
+  monthlyEnrollments: { year: number; month: number; count: number }[];
+  recentStudents: {
+    id: number;
+    firstName: string;
+    lastName: string;
+    email: string;
+    createdAt: string;
+    courses: string[];
+    lastEnrolledAt: string | null;
+  }[];
 }
 
 interface KpiCardProps {
@@ -105,18 +87,11 @@ function KpiCard({ label, value, hint, hintTone = "muted", valueTone = "default"
 
 function ReportsPage() {
   const { t, i18n } = useTranslation();
-  const [dbStudents, setDbStudents] = useState<StudentData[]>([]);
-  const [dbCourses, setDbCourses] = useState<CourseData[]>([]);
-  const [dbEnrollments, setDbEnrollments] = useState<EnrollmentData[]>([]);
-  const [dbTeachers, setDbTeachers] = useState<TeacherData[]>([]);
-  const [deletedStudents, setDeletedStudents] = useState<StudentData[]>([]);
-  const [deletedCourses, setDeletedCourses] = useState<CourseData[]>([]);
-  const [deletedTeachers, setDeletedTeachers] = useState<TeacherData[]>([]);
-  const [deletedEnrollments, setDeletedEnrollments] = useState<EnrollmentData[]>([]);
+  const [report, setReport] = useState<ReportSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sales, setSales] = useState<SalesSummary | null>(null);
 
-  // Fetch data from database
+  // Totals come from the API (GET /api/dashboard/report); the page no longer downloads the full lists
   useEffect(() => {
     const fetchReportsData = async () => {
       const headers = authHeaders();
@@ -128,28 +103,11 @@ function ReportsPage() {
       };
 
       try {
-        const [sRes, cRes, eRes, tRes, dsRes, dcRes, dtRes, deRes, salesRes] = await Promise.all([
-          get("/api/students"),
-          get("/api/courses"),
-          get("/api/enrollments"),
-          get("/api/teachers"),
-          get("/api/students/deleted"),
-          get("/api/courses/deleted"),
-          get("/api/teachers/deleted"),
-          get("/api/enrollments/deleted"),
+        const [reportRes, salesRes] = await Promise.all([
+          get("/api/dashboard/report"),
           get("/api/wallet/summary"),
         ]);
-        const ok = await Promise.all([
-          json(sRes, setDbStudents),
-          json(cRes, setDbCourses),
-          json(eRes, setDbEnrollments),
-          json(tRes, setDbTeachers),
-          json(dsRes, setDeletedStudents),
-          json(dcRes, setDeletedCourses),
-          json(dtRes, setDeletedTeachers),
-          json(deRes, setDeletedEnrollments),
-          json(salesRes, setSales),
-        ]);
+        const ok = await Promise.all([json(reportRes, setReport), json(salesRes, setSales)]);
         if (ok.includes(false)) toast.error(t("common.loadFailed"));
       } catch {
         toast.error(t("common.loadFailed"));
@@ -161,37 +119,18 @@ function ReportsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load once; t only words the failure toast
   }, []);
 
-  // --- Dynamic KPI (growth) calculations ---
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
 
-  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-  const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
-
-  // 1. New students: those who joined this month are compared to last month
-  const newStudents = thisAndLastMonth(
-    dbStudents.map((s) => s.createdAt || s.date),
-    now,
+  const studentGrowth = growthPercent(
+    report?.newStudentsThisMonth ?? 0,
+    report?.newStudentsLastMonth ?? 0,
   );
-  const studentGrowth = growthPercent(newStudents.current, newStudents.previous);
+  const enrollmentsLast30 = report?.enrollmentsLast30Days ?? 0;
+  const enrollmentGrowth = growthPercent(enrollmentsLast30, report?.enrollmentsPrevious30Days ?? 0);
 
-  // 2. New enrollments (last 30 days vs previous 30 days momentum)
-  let enrollmentsLast30 = 0;
-  let enrollmentsPrev30 = 0;
-  dbEnrollments.forEach((e) => {
-    const dRaw = e.enrollmentDate || e.date;
-    if (!dRaw) return; // no date: not counted as new this month
-    const d = new Date(dRaw);
-    if (d >= thirtyDaysAgo) {
-      enrollmentsLast30++;
-    } else if (d >= sixtyDaysAgo && d < thirtyDaysAgo) {
-      enrollmentsPrev30++;
-    }
-  });
-  const enrollmentGrowth = growthPercent(enrollmentsLast30, enrollmentsPrev30);
-
-  // 3. Revenue: from wallet purchase records (refunds deducted, net) — /api/wallet/summary
+  // Revenue: from wallet purchase records (refunds deducted, net) — /api/wallet/summary
   const monthRevenue = (year: number, month: number) =>
     sales?.monthly.find((m) => m.year === year && m.month === month + 1)?.revenue ?? 0;
   const lastMonthDate = new Date(currentYear, currentMonth - 1, 1);
@@ -201,22 +140,15 @@ function ReportsPage() {
 
   const dynamicRevenue = formatTry(revThisMonth);
 
-  // --- Other metric calculations ---
+  const totalStudents = report?.students ?? 0;
+  const activeCourses = report?.courses ?? 0;
+  const totalTeachers = report?.teachers ?? 0;
+  const totalDeletedStudents = report?.deletedStudents ?? 0;
+  const totalDeletedCourses = report?.deletedCourses ?? 0;
+  const totalDeletedTeachers = report?.deletedTeachers ?? 0;
+  const totalDeletedEnrollments = report?.deletedEnrollments ?? 0;
 
-  // Toplamlar
-  const totalStudents = dbStudents.length;
-  const activeCourses = dbCourses.length;
-  const totalTeachers = dbTeachers.length;
-
-  // Deleted items (soft-deleted records)
-  const totalDeletedStudents = deletedStudents.length;
-  const totalDeletedCourses = deletedCourses.length;
-  const totalDeletedTeachers = deletedTeachers.length;
-  const totalDeletedEnrollments = deletedEnrollments.length;
-
-  // Monthly Enrollment Trend (Chart Data) — not tied to calendar year (e.g. fixed "2026"),
-  // rolling window covering last 12 months backwards from today. Previously had "d.getFullYear() === currentYear"
-  // filter; when enrollment dates fell in a different year, the chart appeared completely empty.
+  // Rolling 12 months ending this month (the API counts the same window)
   const trendMonths = Array.from({ length: 12 }).map((_, i) => {
     const d = new Date(currentYear, currentMonth - 11 + i, 1);
     return { year: d.getFullYear(), month: d.getMonth() };
@@ -224,12 +156,7 @@ function ReportsPage() {
 
   const monthCounts = trendMonths.map(
     ({ year, month }) =>
-      dbEnrollments.filter((e) => {
-        const dRaw = e.enrollmentDate || e.date;
-        if (!dRaw) return false;
-        const d = new Date(dRaw);
-        return !isNaN(d.getTime()) && d.getFullYear() === year && d.getMonth() === month;
-      }).length,
+      report?.monthlyEnrollments.find((m) => m.year === year && m.month === month + 1)?.count ?? 0,
   );
 
   // Short year is added to avoid confusion for months falling in a different year (e.g. "Oca '25")
@@ -280,7 +207,7 @@ function ReportsPage() {
                       {t("reports.loadingData")}
                     </td>
                   </tr>
-                ) : dbStudents.length === 0 ? (
+                ) : !report || report.recentStudents.length === 0 ? (
                   <tr>
                     <td
                       colSpan={4}
@@ -290,104 +217,53 @@ function ReportsPage() {
                     </td>
                   </tr>
                 ) : (
-                  dbStudents
-                    .slice(-5)
-                    .reverse()
-                    .map((s: StudentData, index) => {
-                      const studentId = s.id;
-                      const fullName =
-                        s.name ||
-                        `${s.firstName || ""} ${s.lastName || ""}`.trim() ||
-                        t("reports.unnamedStudent");
-                      const email = s.email || "-";
-                      const initials = s.initials || fullName.slice(0, 2).toUpperCase();
+                  report.recentStudents.map((s) => {
+                    const fullName =
+                      `${s.firstName} ${s.lastName}`.trim() || t("reports.unnamedStudent");
+                    const initials = fullName.slice(0, 2).toUpperCase();
+                    const active = s.courses.length > 0;
+                    const course = active
+                      ? s.courses
+                          .map((title) =>
+                            i18n.exists(`dynamic.courses.${title}`)
+                              ? t(`dynamic.courses.${title}`)
+                              : title,
+                          )
+                          .join(", ")
+                      : "-";
+                    const date = formatDate(s.lastEnrolledAt ?? s.createdAt, i18n.language);
 
-                      const studentEnrollments = dbEnrollments.filter((e) => {
-                        return String(e.studentId) === String(s.id);
-                      });
-                      const calculatedStatus =
-                        studentEnrollments.length > 0 ? t("reports.active") : t("reports.inactive");
-
-                      let displayCourse = "-";
-                      let displayDate = "-";
-
-                      if (studentEnrollments.length > 0) {
-                        const courseNames = studentEnrollments.map((e) => {
-                          const rawTitle = e.courseTitle;
-                          return rawTitle
-                            ? i18n.exists(`dynamic.courses.${rawTitle}`)
-                              ? t(`dynamic.courses.${rawTitle}`)
-                              : rawTitle
-                            : t("reports.unknownCourse");
-                        });
-                        displayCourse = courseNames.join(", ");
-
-                        const validDates = studentEnrollments
-                          .map((e) => e.enrollmentDate || e.date)
-                          .filter(Boolean);
-
-                        if (validDates.length > 0) {
-                          const latestDateRaw = validDates.reduce((max, d) => {
-                            const maxTime = new Date(max as string).getTime();
-                            return isNaN(maxTime) || new Date(d as string).getTime() > maxTime
-                              ? d
-                              : max;
-                          });
-                          const dateObj = new Date(latestDateRaw as string);
-                          displayDate = isNaN(dateObj.getTime())
-                            ? (latestDateRaw as string)
-                            : formatDate(dateObj, i18n.language);
-                        }
-                      }
-
-                      const rawCourseFallback = s.course;
-                      const course =
-                        displayCourse !== "-"
-                          ? displayCourse
-                          : rawCourseFallback
-                            ? i18n.exists(`dynamic.courses.${rawCourseFallback}`)
-                              ? t(`dynamic.courses.${rawCourseFallback}`)
-                              : rawCourseFallback
-                            : "-";
-                      const date =
-                        displayDate !== "-"
-                          ? displayDate
-                          : formatDate(s.createdAt || s.date, i18n.language);
-
-                      return (
-                        <tr
-                          key={String(studentId) || index}
-                          className="hover:bg-foreground/2 transition-colors"
-                        >
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-3">
-                              <div className="size-10 rounded bg-muted grid place-items-center text-[10px] font-mono text-muted-foreground shrink-0 uppercase">
-                                {initials}
-                              </div>
-                              <div>
-                                <div className="font-semibold">{fullName}</div>
-                                <div className="text-xs text-muted-foreground">{email}</div>
-                              </div>
+                    return (
+                      <tr key={s.id} className="hover:bg-foreground/2 transition-colors">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="size-10 rounded bg-muted grid place-items-center text-[10px] font-mono text-muted-foreground shrink-0 uppercase">
+                              {initials}
                             </div>
-                          </td>
-                          <td className="px-6 py-4 text-muted-foreground">{course}</td>
-                          <td className="px-6 py-4 text-xs font-mono text-muted-foreground">
-                            {date}
-                          </td>
-                          <td className="px-6 py-4 text-right">
-                            <span
-                              className={`px-2 py-1 text-[10px] font-bold rounded-sm ${
-                                calculatedStatus === t("reports.active")
-                                  ? "bg-success/10 text-success"
-                                  : "bg-muted text-muted-foreground"
-                              }`}
-                            >
-                              {calculatedStatus}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })
+                            <div>
+                              <div className="font-semibold">{fullName}</div>
+                              <div className="text-xs text-muted-foreground">{s.email || "-"}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-muted-foreground">{course}</td>
+                        <td className="px-6 py-4 text-xs font-mono text-muted-foreground">
+                          {date}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <span
+                            className={`px-2 py-1 text-[10px] font-bold rounded-sm ${
+                              active
+                                ? "bg-success/10 text-success"
+                                : "bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            {active ? t("reports.active") : t("reports.inactive")}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
