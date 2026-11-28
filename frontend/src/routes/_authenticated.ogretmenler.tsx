@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import i18next from "i18next";
 import { authHeaders, readError, uploadHeaders } from "@/lib/auth";
 import { EMAIL_PATTERN, initialsOf, formatDate, pillButton } from "@/lib/utils";
@@ -448,11 +449,7 @@ function TeachersPage() {
                     t("teachers.unnamedTeacher");
                   const email = teacher.email || "-";
                   const rawBranch = teacher.branch;
-                  const branch = rawBranch
-                    ? i18n.exists(`dynamic.categories.${rawBranch}`)
-                      ? t(`dynamic.categories.${rawBranch}`)
-                      : rawBranch
-                    : "-";
+                  const branch = rawBranch ? dynamicLabel("categories", rawBranch) : "-";
                   const initialsText = initialsOf(fullName);
                   const dateRaw = teacher.createdAt || teacher.date;
                   const date = formatDate(dateRaw, i18n.language);
@@ -680,7 +677,7 @@ function TeachersPage() {
                         }}
                         className="rounded text-foreground focus:ring-foreground"
                       />
-                      {i18n.exists(`dynamic.categories.${c}`) ? t(`dynamic.categories.${c}`) : c}
+                      {dynamicLabel("categories", c)}
                     </label>
                   ))}
                 </div>
@@ -768,11 +765,7 @@ function TeachersPage() {
                   <p className="text-sm text-foreground">
                     {(() => {
                       const b = selectedProfileTeacher.branch;
-                      return b
-                        ? i18n.exists(`dynamic.categories.${b}`)
-                          ? t(`dynamic.categories.${b}`)
-                          : b
-                        : "-";
+                      return b ? dynamicLabel("categories", b) : "-";
                     })()}
                   </p>
                 </div>
@@ -901,7 +894,7 @@ function TeachersPage() {
                       }}
                       className="rounded text-foreground focus:ring-foreground"
                     />
-                    {i18n.exists(`dynamic.categories.${c}`) ? t(`dynamic.categories.${c}`) : c}
+                    {dynamicLabel("categories", c)}
                   </label>
                 ))}
               </div>

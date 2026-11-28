@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -36,8 +37,7 @@ export function BranchRequestPanel({
   const [request, setRequest] = useState<BranchRequest | null>(null);
   const [picked, setPicked] = useState<string[]>(current);
   const [busy, setBusy] = useState(false);
-  const field = (b: string) =>
-    i18n.exists(`dynamic.categories.${b}`) ? t(`dynamic.categories.${b}`) : b;
+  const field = (b: string) => dynamicLabel("categories", b);
 
   const load = useCallback(async () => {
     const res = await fetch(`${API_BASE}/api/teachers/me/branch-request`, {

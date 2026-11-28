@@ -1,3 +1,4 @@
+import { dynamicLabel, type DynamicKind } from "@/lib/dynamicText";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -121,8 +122,7 @@ function InstructorAnalyticsPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const selected = rows?.find((r) => r.courseId === selectedId) ?? rows?.[0] ?? null;
 
-  const label = (kind: string, value: string) =>
-    i18n.exists(`dynamic.${kind}.${value}`) ? t(`dynamic.${kind}.${value}`) : value;
+  const label = (kind: DynamicKind, value: string) => dynamicLabel(kind, value);
 
   const totals = useMemo(() => {
     const list = rows ?? [];
@@ -288,7 +288,7 @@ function CourseDetail({
   label,
 }: {
   course: CourseAnalytics;
-  label: (kind: string, value: string) => string;
+  label: (kind: DynamicKind, value: string) => string;
 }) {
   const { t, i18n } = useTranslation();
   const { data: students, error } = useJson<StudentProgress[]>(

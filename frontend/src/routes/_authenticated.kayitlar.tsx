@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import i18next from "i18next";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { authHeaders, readError } from "@/lib/auth";
@@ -298,10 +299,7 @@ function EnrollmentsPage() {
                     const studentNumber = e.studentNumber || "-";
                     const studentName = e.studentFullName || "-";
                     const rawCourseTitle = e.courseTitle || "-";
-                    const courseTitle =
-                      rawCourseTitle !== "-" && i18n.exists(`dynamic.courses.${rawCourseTitle}`)
-                        ? t(`dynamic.courses.${rawCourseTitle}`)
-                        : rawCourseTitle;
+                    const courseTitle = dynamicLabel("courses", rawCourseTitle);
 
                     const rawDate = e.enrollmentDate;
                     const dateText = formatDate(rawDate, i18n.language);
@@ -408,10 +406,7 @@ function EnrollmentsPage() {
 
                   return (
                     <option key={id} value={id}>
-                      {title !== t("enrollments.unnamedCourse") &&
-                      i18n.exists(`dynamic.courses.${title}`)
-                        ? t(`dynamic.courses.${title}`)
-                        : title}
+                      {dynamicLabel("courses", title)}
                     </option>
                   );
                 })}

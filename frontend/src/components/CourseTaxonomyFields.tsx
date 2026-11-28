@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fetchSubCategories } from "@/lib/api";
@@ -35,7 +36,7 @@ export function CourseTaxonomyFields({
   selectClassName: string;
   labelClassName?: string;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [tree, setTree] = useState<Record<string, string[]> | null>(null);
   useEffect(() => {
     taxonomy ??= fetchSubCategories();
@@ -51,8 +52,7 @@ export function CourseTaxonomyFields({
     if (tree && subCategory && !options.includes(subCategory)) onSubCategoryChange("");
   }, [tree, category]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sub = (s: string) =>
-    i18n.exists(`dynamic.subCategories.${s}`) ? t(`dynamic.subCategories.${s}`) : s;
+  const sub = (s: string) => dynamicLabel("subCategories", s);
 
   const set = (patch: Partial<CourseExtras>) => onExtrasChange({ ...extras, ...patch });
 

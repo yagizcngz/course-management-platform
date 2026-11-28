@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -94,11 +95,7 @@ function MyCoursesPage() {
     const c = enrollment.course;
     const title = c.title || t("courses.unnamedCourse");
     const categoryRaw = c.category || "";
-    const category = categoryRaw
-      ? i18n.exists(`dynamic.categories.${categoryRaw}`)
-        ? t(`dynamic.categories.${categoryRaw}`)
-        : categoryRaw
-      : t("courses.general");
+    const category = categoryRaw ? dynamicLabel("categories", categoryRaw) : t("courses.general");
     const instructor = c.teacherName || t("courses.unknown");
     const percent = enrollment.progressPercent ?? 0;
     const status = courseStatus(percent);
@@ -120,7 +117,7 @@ function MyCoursesPage() {
             {category}
           </div>
           <h3 className="font-semibold break-words [overflow-wrap:anywhere] group-hover:text-gold transition-colors">
-            {i18n.exists(`dynamic.courses.${title}`) ? t(`dynamic.courses.${title}`) : title}
+            {dynamicLabel("courses", title)}
           </h3>
           <p className="text-xs text-muted-foreground truncate">
             {t("guest.instructor")}: {instructor}

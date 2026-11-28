@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import i18next from "i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -352,8 +353,7 @@ function SettingsPage() {
 
   const tabs = tabsFor(isAdmin).map((id) => ({ id, label: t(`settings.tabs.${id}`) }));
   const activeTab = tabOrDefault(requestedTab, isAdmin);
-  const label = (key: string, ns: "categories" | "subCategories") =>
-    i18n.exists(`dynamic.${ns}.${key}`) ? t(`dynamic.${ns}.${key}`) : key;
+  const label = (key: string, ns: "categories" | "subCategories") => dynamicLabel(ns, key);
 
   const deleteAccount = async () => {
     try {
@@ -808,9 +808,8 @@ function SettingsPage() {
                         {label(cat.name, "categories")}
                       </p>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {i18n.exists(`dynamic.categoryDescriptions.${cat.name}`)
-                          ? t(`dynamic.categoryDescriptions.${cat.name}`)
-                          : cat.description || t("settings.categories.noDesc")}
+                        {dynamicLabel("categoryDescriptions", cat.name, cat.description) ||
+                          t("settings.categories.noDesc")}
                       </p>
                       {!!cat.subCategories?.length && (
                         <ul

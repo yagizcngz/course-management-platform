@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import { keepsSignupCode } from "@/lib/loginError";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/register")({
 });
 
 function RegisterPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate({ from: "/register" });
   const later = useLater();
   const [categories, setCategories] = useState<string[]>([]);
@@ -161,9 +162,7 @@ function RegisterPage() {
     }
   };
 
-  const categoryLabels = categories.map((c) =>
-    i18n.exists(`dynamic.categories.${c}`) ? t(`dynamic.categories.${c}`) : c,
-  );
+  const categoryLabels = categories.map((c) => dynamicLabel("categories", c));
 
   // entering the address and confirming its code are separate steps, so filling every visible
   // field leaves exactly one tick open and the panel names it

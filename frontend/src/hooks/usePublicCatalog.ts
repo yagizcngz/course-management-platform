@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { API_BASE, fetchCategories, type PublicTeacher } from "@/lib/api";
@@ -47,16 +48,13 @@ export function usePublicCatalog() {
 
   const label = useCallback(
     (kind: "categories" | "courses" | "subCategories" | "topics", value: string) =>
-      i18n.exists(`dynamic.${kind}.${value}`) ? t(`dynamic.${kind}.${value}`) : value,
+      dynamicLabel(kind, value),
     [i18n, t],
   );
 
   /** The course description in the current language, falling back to the stored text. */
   const describe = useCallback(
-    (c: LandingCourse) =>
-      i18n.exists(`dynamic.descriptions.${c.title}`)
-        ? t(`dynamic.descriptions.${c.title}`)
-        : (c.description ?? ""),
+    (c: LandingCourse) => dynamicLabel("descriptions", c.title, c.description ?? ""),
     [i18n, t],
   );
 

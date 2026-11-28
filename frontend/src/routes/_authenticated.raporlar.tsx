@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import i18next from "i18next";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader, SectionHeader } from "../components/PageHeader";
@@ -226,13 +227,7 @@ function ReportsPage() {
                     const initials = fullName.slice(0, 2).toUpperCase();
                     const active = s.courses.length > 0;
                     const course = active
-                      ? s.courses
-                          .map((title) =>
-                            i18n.exists(`dynamic.courses.${title}`)
-                              ? t(`dynamic.courses.${title}`)
-                              : title,
-                          )
-                          .join(", ")
+                      ? s.courses.map((title) => dynamicLabel("courses", title)).join(", ")
                       : "-";
                     const date = formatDate(s.lastEnrolledAt ?? s.createdAt, i18n.language);
 

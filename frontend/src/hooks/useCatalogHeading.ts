@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import { useTranslation } from "react-i18next";
 import type { CourseScope, CourseSearch } from "@/lib/courseFilters";
 
@@ -12,7 +13,7 @@ export function useCatalogHeading(
   label: Label,
   fallback: { title: string; lead: string },
 ) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { category, subCategory, topic } = scope;
   const crumbs: { text: string; patch: Partial<CourseSearch> }[] = [];
   if (category || subCategory || topic)
@@ -52,9 +53,11 @@ export function useCatalogHeading(
       : category
         ? {
             title: label("categories", category),
-            lead: i18n.exists(`dynamic.categoryDescriptions.${category}`)
-              ? t(`dynamic.categoryDescriptions.${category}`)
-              : t("catalog.header.categoryLead", { category: label("categories", category) }),
+            lead: dynamicLabel(
+              "categoryDescriptions",
+              category,
+              t("catalog.header.categoryLead", { category: label("categories", category) }),
+            ),
           }
         : fallback;
   return { ...heading, crumbs, eyebrow: crumbs.length ? undefined : t("catalog.eyebrow") };

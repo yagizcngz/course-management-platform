@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import i18next from "i18next";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader, SectionHeader } from "../components/PageHeader";
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function HomePage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const badges = useBadges();
   const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
   const [dbCourses, setDbCourses] = useState<Course[]>([]);
@@ -151,12 +152,8 @@ function HomePage() {
     const originalTitle = c.title || t("dashboard.unnamedCourse");
     const originalCategory = c.category || t("dashboard.general");
 
-    const title = i18n.exists(`dynamic.courses.${originalTitle}`)
-      ? t(`dynamic.courses.${originalTitle}`)
-      : originalTitle;
-    const category = i18n.exists(`dynamic.categories.${originalCategory}`)
-      ? t(`dynamic.categories.${originalCategory}`)
-      : originalCategory;
+    const title = dynamicLabel("courses", originalTitle);
+    const category = dynamicLabel("categories", originalCategory);
 
     const price = c.price || "0";
     const instructor = c.teacherName || t("dashboard.unknown");
@@ -263,9 +260,7 @@ function HomePage() {
                     >
                       <div className="flex items-center justify-between border-b border-border/50 pb-2">
                         <h3 className="text-sm font-bold uppercase tracking-wider text-accent">
-                          {i18n.exists(`dynamic.categories.${group.category}`)
-                            ? t(`dynamic.categories.${group.category}`)
-                            : group.category}
+                          {dynamicLabel("categories", group.category)}
                         </h3>
                         <Link
                           to="/katalog"

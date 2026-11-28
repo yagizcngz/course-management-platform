@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Pin, PinOff } from "lucide-react";
@@ -25,8 +26,7 @@ export function useBadgeBuilder() {
   return useCallback(
     (stats: AchievementStats | null) => {
       if (!stats || (!stats.learning && !stats.teaching)) return null;
-      const label = (cat: string) =>
-        i18n.exists(`dynamic.categories.${cat}`) ? t(`dynamic.categories.${cat}`) : cat;
+      const label = (cat: string) => dynamicLabel("categories", cat);
       return buildBadges(stats, t, label);
     },
     [t, i18n],

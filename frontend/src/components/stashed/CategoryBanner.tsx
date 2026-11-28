@@ -22,6 +22,7 @@
  *     />
  *   )}
  */
+import { dynamicLabel } from "@/lib/dynamicText";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -63,13 +64,11 @@ export function CategoryBanner({
 }) {
   const { t, i18n } = useTranslation();
   const kind = KIND[category] ?? "book";
-  const name = i18n.exists(`dynamic.categories.${category}`)
-    ? t(`dynamic.categories.${category}`)
-    : category;
+  const name = dynamicLabel("categories", category);
   const courseTitle = useCallback(
     (c: Course) => {
       const raw = c.title || "";
-      return i18n.exists(`dynamic.courses.${raw}`) ? t(`dynamic.courses.${raw}`) : raw;
+      return dynamicLabel("courses", raw);
     },
     [i18n, t],
   );

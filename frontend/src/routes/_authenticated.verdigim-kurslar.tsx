@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import i18next from "i18next";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { authHeaders, readError, getToken } from "@/lib/auth";
@@ -181,9 +182,7 @@ function TaughtCoursesPage() {
                 const title = c.title || t("courses.unnamedCourse");
                 const categoryRaw = c.category || "";
                 const category = categoryRaw
-                  ? i18n.exists(`dynamic.categories.${categoryRaw}`)
-                    ? t(`dynamic.categories.${categoryRaw}`)
-                    : categoryRaw
+                  ? dynamicLabel("categories", categoryRaw)
                   : t("courses.general");
                 const price = c.price || "0";
                 const instructor = c.teacherName || t("courses.unknown");
@@ -201,9 +200,7 @@ function TaughtCoursesPage() {
                     <div className="p-5 flex-1 flex flex-col">
                       <div className="flex justify-between items-start mb-3">
                         <span className="text-[10px] font-mono text-accent uppercase">
-                          {i18n.exists(`dynamic.categories.${category}`)
-                            ? t(`dynamic.categories.${category}`)
-                            : category}
+                          {dynamicLabel("categories", category)}
                         </span>
                         <span className="text-sm font-bold">
                           {price === "0" || price === 0
@@ -212,9 +209,7 @@ function TaughtCoursesPage() {
                         </span>
                       </div>
                       <h4 className="font-bold mb-4 line-clamp-2 flex-1">
-                        {i18n.exists(`dynamic.courses.${title}`)
-                          ? t(`dynamic.courses.${title}`)
-                          : title}
+                        {dynamicLabel("courses", title)}
                       </h4>
                       <div className="flex justify-between items-center text-xs text-muted-foreground mt-auto">
                         <span>{t("courses.instructorPrefix", { name: instructor })}</span>
@@ -243,9 +238,7 @@ function TaughtCoursesPage() {
                   <CardContent className="p-4 flex flex-col gap-3">
                     <div>
                       <h3 className="font-bold line-clamp-2">
-                        {i18n.exists(`dynamic.courses.${(r.courseTitle || "").trim()}`)
-                          ? t(`dynamic.courses.${(r.courseTitle || "").trim()}`)
-                          : r.courseTitle}
+                        {dynamicLabel("courses", (r.courseTitle || "").trim(), r.courseTitle)}
                       </h3>
                       <p className="text-xs text-muted-foreground mt-1">
                         {formatDate(r.createdAt, i18n.language)}
@@ -328,7 +321,7 @@ function TaughtCoursesPage() {
                 </option>
                 {categories.map((b) => (
                   <option key={b} value={b}>
-                    {i18n.exists(`dynamic.categories.${b}`) ? t(`dynamic.categories.${b}`) : b}
+                    {dynamicLabel("categories", b)}
                   </option>
                 ))}
               </select>

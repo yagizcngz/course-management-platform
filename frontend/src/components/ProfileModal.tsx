@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -165,11 +166,7 @@ export function ProfileModal({
                   <p className="mt-1 text-xs text-muted-foreground break-words">
                     {profile.branch
                       .split(",")
-                      .map((b) =>
-                        i18n.exists(`dynamic.categories.${b.trim()}`)
-                          ? t(`dynamic.categories.${b.trim()}`)
-                          : b.trim(),
-                      )
+                      .map((b) => dynamicLabel("categories", b.trim()))
                       .join(", ")}
                   </p>
                 )}
@@ -272,8 +269,7 @@ function RecordSections({ profile }: { profile: PublicProfile }) {
   const courses = profile?.learning?.courses ?? [];
   const ongoing = courses.filter((c) => !c.completedAt);
   const completed = courses.filter((c) => c.completedAt);
-  const category = (c: string) =>
-    i18n.exists(`dynamic.categories.${c}`) ? t(`dynamic.categories.${c}`) : c;
+  const category = (c: string) => dynamicLabel("categories", c);
 
   return (
     <>

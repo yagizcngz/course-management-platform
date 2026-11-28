@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import i18next from "i18next";
 import { decisionButton, formatDate, formatDateTime, pillButton } from "@/lib/utils";
 import { authHeaders, readError, getToken } from "@/lib/auth";
@@ -646,11 +647,7 @@ function InstructorApplications() {
               </div>
               <div className="mt-2 text-sm">
                 {t("register.branch")}:{" "}
-                <span className="font-medium">
-                  {i18n.exists(`dynamic.categories.${a.branch}`)
-                    ? t(`dynamic.categories.${a.branch}`)
-                    : a.branch}
-                </span>
+                <span className="font-medium">{dynamicLabel("categories", a.branch)}</span>
               </div>
               <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                 {a.aboutMe}
@@ -742,8 +739,7 @@ function BranchChangeRequests() {
     }
   };
 
-  const field = (b: string) =>
-    i18n.exists(`dynamic.categories.${b}`) ? t(`dynamic.categories.${b}`) : b;
+  const field = (b: string) => dynamicLabel("categories", b);
 
   if (items === null)
     return <div className="p-8 text-center text-muted-foreground">{t("requests.loading")}</div>;

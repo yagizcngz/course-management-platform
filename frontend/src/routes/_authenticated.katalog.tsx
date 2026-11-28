@@ -1,3 +1,4 @@
+import { dynamicLabel, type DynamicKind } from "@/lib/dynamicText";
 import i18next from "i18next";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { pillButton, chip, formatTry } from "@/lib/utils";
@@ -370,8 +371,7 @@ function CoursesPage() {
     value
       ? ["tr", "en"].map((lng) => t(`dynamic.${kind}.${value}`, { lng, defaultValue: value }))
       : [];
-  const label = (kind: string, value: string) =>
-    i18n.exists(`dynamic.${kind}.${value}`) ? t(`dynamic.${kind}.${value}`) : value;
+  const label = (kind: DynamicKind, value: string) => dynamicLabel(kind, value);
   const rows = useMemo(() => dbCourses.map(toRow), [dbCourses]);
   // the header follows the scope; the curated rankings rank the whole catalogue
   const scoped = useMemo(() => rows.filter((c) => inScope(c, search)), [rows, search]);
@@ -554,9 +554,7 @@ function CoursesPage() {
                 const title = c.title || t("courses.unnamedCourse");
                 const categoryRaw = c.category || "";
                 const category = categoryRaw
-                  ? i18n.exists(`dynamic.categories.${categoryRaw}`)
-                    ? t(`dynamic.categories.${categoryRaw}`)
-                    : categoryRaw
+                  ? dynamicLabel("categories", categoryRaw)
                   : t("courses.general");
                 const price = c.price || "0";
                 const instructor = c.teacherName || t("courses.unknown");
@@ -592,20 +590,14 @@ function CoursesPage() {
                     <div className="p-5 flex-1 flex flex-col">
                       <div className="flex justify-between items-start mb-3">
                         <span className="text-[10px] font-mono text-accent uppercase">
-                          {i18n.exists(`dynamic.categories.${category}`)
-                            ? t(`dynamic.categories.${category}`)
-                            : category}
+                          {dynamicLabel("categories", category)}
                         </span>
                         {/* an enrolled or owned course is not for sale to this student */}
                         {(!isStudent || relation(currentId) === "none") && (
                           <span className="text-sm font-bold">{formatTry(Number(price), 0)}</span>
                         )}
                       </div>
-                      <h4 className="font-bold line-clamp-2">
-                        {i18n.exists(`dynamic.courses.${title}`)
-                          ? t(`dynamic.courses.${title}`)
-                          : title}
-                      </h4>
+                      <h4 className="font-bold line-clamp-2">{dynamicLabel("courses", title)}</h4>
                       <RatingSummary
                         average={stats.get(c.id)?.ratingAverage ?? 0}
                         count={stats.get(c.id)?.ratingCount ?? 0}
@@ -713,7 +705,7 @@ function CoursesPage() {
                   </option>
                   {categories.map((b) => (
                     <option key={b} value={b}>
-                      {i18n.exists(`dynamic.categories.${b}`) ? t(`dynamic.categories.${b}`) : b}
+                      {dynamicLabel("categories", b)}
                     </option>
                   ))}
                 </select>

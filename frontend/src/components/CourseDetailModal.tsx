@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import { initialsOf, formatDate, formatTry } from "@/lib/utils";
 import {
   X,
@@ -125,21 +126,14 @@ export function CourseDetailModal({
   const originalCategory = course.category || t("courseModal.general");
   const instructor = course.teacherName || t("courseModal.unknownInstructor");
 
-  const title = i18n.exists(`dynamic.courses.${originalTitle}`)
-    ? t(`dynamic.courses.${originalTitle}`)
-    : originalTitle;
-  const category = i18n.exists(`dynamic.categories.${originalCategory}`)
-    ? t(`dynamic.categories.${originalCategory}`)
-    : originalCategory;
+  const title = dynamicLabel("courses", originalTitle);
+  const category = dynamicLabel("categories", originalCategory);
   const subCategory = course.subCategory;
   const level = course.level;
   // "Kategori · Alt kategori · Seviye" line over the cover
   const kicker = [
     category,
-    subCategory &&
-      (i18n.exists(`dynamic.subCategories.${subCategory}`)
-        ? t(`dynamic.subCategories.${subCategory}`)
-        : subCategory),
+    subCategory && dynamicLabel("subCategories", subCategory),
     level && t(`catalog.levels.${level}`, level),
   ]
     .filter(Boolean)
@@ -890,11 +884,7 @@ export function CourseDetailModal({
                   <p className="text-[11px] text-muted-foreground uppercase tracking-widest mb-2">
                     {instructorProfile?.branches.length
                       ? instructorProfile.branches
-                          .map((b) =>
-                            i18n.exists(`dynamic.categories.${b}`)
-                              ? t(`dynamic.categories.${b}`)
-                              : b,
-                          )
+                          .map((b) => dynamicLabel("categories", b))
                           .join(" · ")
                       : t("courseModal.instructorRole")}
                   </p>
@@ -912,9 +902,7 @@ export function CourseDetailModal({
                             key={c.id}
                             className="rounded-full border border-border px-2.5 py-0.5 text-xs text-foreground"
                           >
-                            {i18n.exists(`dynamic.courses.${c.title}`)
-                              ? t(`dynamic.courses.${c.title}`)
-                              : c.title}
+                            {dynamicLabel("courses", c.title)}
                           </li>
                         ))}
                       </ul>

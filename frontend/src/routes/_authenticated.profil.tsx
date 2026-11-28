@@ -1,3 +1,4 @@
+import { dynamicLabel } from "@/lib/dynamicText";
 import { roleLabel } from "@/lib/community";
 import { BranchRequestPanel } from "@/components/BranchRequestPanel";
 import { createFileRoute } from "@tanstack/react-router";
@@ -49,7 +50,7 @@ interface ProfileDto {
 }
 
 function ProfilePage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const badges = useBadges();
   const [name, setName] = useState("");
   const [role, setRole] = useState("user"); // raw API role, translated when shown
@@ -388,7 +389,7 @@ function ProfilePage() {
                   <div className="flex flex-wrap gap-2 mt-2">
                     {branch.map((b) => (
                       <span key={b} className="bg-muted text-sm px-2 py-1 rounded-md">
-                        {i18n.exists(`dynamic.categories.${b}`) ? t(`dynamic.categories.${b}`) : b}
+                        {dynamicLabel("categories", b)}
                       </span>
                     ))}
                   </div>
@@ -407,9 +408,7 @@ function ProfilePage() {
                           key={course.id || course.title}
                           className="rounded-full border border-primary text-primary bg-primary/5 px-3 py-1 text-xs font-bold"
                         >
-                          {i18n.exists(`dynamic.courses.${course.title}`)
-                            ? t(`dynamic.courses.${course.title}`)
-                            : course.title}
+                          {dynamicLabel("courses", course.title)}
                         </span>
                       ))
                     ) : (
@@ -430,9 +429,7 @@ function ProfilePage() {
                         key={course}
                         className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium"
                       >
-                        {i18n.exists(`dynamic.courses.${course}`)
-                          ? t(`dynamic.courses.${course}`)
-                          : course}
+                        {dynamicLabel("courses", course)}
                       </span>
                     ))
                   ) : (

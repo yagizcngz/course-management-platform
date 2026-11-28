@@ -1,3 +1,4 @@
+import { dynamicLabel } from "./dynamicText";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
 
@@ -5,15 +6,8 @@ type Params = Record<string, string>;
 // [pattern of the backend message, key under backendErrors, values pulled from the message]
 type Rule = [RegExp, string, ((m: RegExpMatchArray, t: TFunction) => Params)?];
 
-const field = (name: string, t: TFunction) => {
-  const n = name.trim();
-  return i18n.exists(`dynamic.categories.${n}`) ? t(`dynamic.categories.${n}`) : n;
-};
-const fields = (list: string, t: TFunction) =>
-  list
-    .split(",")
-    .map((b) => field(b, t))
-    .join(", ");
+const field = (name: string) => dynamicLabel("categories", name.trim());
+const fields = (list: string) => list.split(",").map(field).join(", ");
 
 // Every message the API returns (controllers, services, validators, middleware). The API speaks
 // Turkish (and a few English) sentences; these turn them into the UI language.
@@ -22,17 +16,17 @@ const RULES: Rule[] = [
   [
     /Bu kursa ders verme isteği atamazsınız\. (.+?) branşına sahip değilsiniz/i,
     "missingBranchForCourse",
-    (m, t) => ({ branch: field(m[1], t) }),
+    (m) => ({ branch: field(m[1]) }),
   ],
   [
     /Şu branşta verdiğiniz kurslar var: (.+?)\. Önce/i,
     "branchHasCourses",
-    (m, t) => ({ branches: fields(m[1], t) }),
+    (m) => ({ branches: fields(m[1]) }),
   ],
   [
     /branşı değiştirilemez: '(.+?)' branşındaki şu kurs\(lar\)a hâlâ atanmış: (.+?)\. Önce/i,
     "branchLocked",
-    (m, t) => ({ branch: fields(m[1], t), courses: m[2] }),
+    (m) => ({ branch: fields(m[1]), courses: m[2] }),
   ],
   [/şifre en az (\d+) karakter/i, "passwordTooShort", (m) => ({ count: m[1] })],
   [/en az (\d+) karakterlik bir özgeçmiş/i, "bioTooShort", (m) => ({ count: m[1] })],
