@@ -9,7 +9,9 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 // course 1 has 12 students; its own enrollment list holds one named row
 const answers: Record<string, unknown> = {
   "/api/courses/stats": [{ courseId: 1, students: 12, ratingAverage: 0, ratingCount: 0 }],
-  "/api/enrollments?courseId=1": [{ id: 5, courseId: 1, studentFullName: "Grace Hopper" }],
+  "/api/enrollments?courseId=1&page=1&pageSize=100": [
+    { id: 5, courseId: 1, studentFullName: "Grace Hopper" },
+  ],
 };
 const fetchMock = vi.fn(async (url: string) => {
   const path = url.replace(/^https?:\/\/[^/]+/, "");
@@ -67,7 +69,7 @@ describe("CourseDetailModal participants", () => {
     renderModal();
     expect(await screen.findByText("Grace Hopper")).not.toBeNull();
     expect(fetchMock.mock.calls.map(([url]) => url)).toContainEqual(
-      expect.stringMatching(/\/api\/enrollments\?courseId=1$/),
+      expect.stringMatching(/\/api\/enrollments\?courseId=1&page=1&pageSize=100$/),
     );
   });
 });

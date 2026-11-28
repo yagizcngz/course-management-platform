@@ -1,7 +1,7 @@
 // TanStack Query hooks for the lists several pages share. Each query key starts with the API path, so
 // `queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] })` refreshes every view of it.
 import i18next from "i18next";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { API_BASE, type Enrollment } from "@/lib/api";
 import { authHeaders, readError } from "@/lib/auth";
 
@@ -12,10 +12,52 @@ export async function getJson<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+/** Rows per page on the admin lists (the API's default too). */
+export const PAGE_SIZE = 20;
+
+export interface Page<T> {
+  items: T[];
+  /** Rows before paging, from the X-Total-Count header. */
+  total: number;
+}
+
+/** One page of a paged list endpoint (`page` from 1); empty parameters are left out. */
+export async function getPage<T>(
+  path: string,
+  page: number,
+  pageSize: number,
+  params: Record<string, string | number | boolean | undefined> = {},
+): Promise<Page<T>> {
+  const query = new URLSearchParams();
+  for (const [k, v] of Object.entries(params))
+    if (v !== undefined && v !== "") query.set(k, String(v));
+  query.set("page", String(page));
+  query.set("pageSize", String(pageSize));
+  const res = await fetch(`${API_BASE}${path}?${query}`, { headers: authHeaders() });
+  if (!res.ok) throw new Error(await readError(res, i18next.t("common.loadFailed")));
+  const items = (await res.json()) as T[];
+  return { items, total: Number(res.headers.get("X-Total-Count") ?? items.length) };
+}
+
+/** A page of a paged list; the previous page stays on screen while the next one loads. */
+export const usePagedList = <T>(
+  path: string,
+  page: number,
+  params: Record<string, string | number | boolean | undefined> = {},
+  pageSize = PAGE_SIZE,
+) =>
+  useQuery({
+    queryKey: [path, { page, pageSize, ...params }],
+    queryFn: () => getPage<T>(path, page, pageSize, params),
+    placeholderData: keepPreviousData,
+  });
+
 /** One course's enrollments (names only for its teacher and admins); off until `enabled`. */
 export const useCourseEnrollments = (courseId: number, enabled: boolean) =>
   useQuery({
     queryKey: ["/api/enrollments", { courseId }],
-    queryFn: () => getJson<Enrollment[]>(`/api/enrollments?courseId=${courseId}`),
+    // shortcut: the first 100 participants only (the API's largest page); page the list if a course outgrows it
+    queryFn: async () =>
+      (await getPage<Enrollment>("/api/enrollments", 1, 100, { courseId })).items,
     enabled,
   });

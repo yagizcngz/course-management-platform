@@ -1,9 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Route as StudentsRoute } from "../_authenticated.ogrenciler";
 import { Route as TeachersRoute } from "../_authenticated.ogretmenler";
 import { fakeToken, teacher, teacherRole } from "@/test/fixtures";
-import { calledPaths, stubApi } from "@/test/routes";
+import { calledPaths, renderPage, stubApi } from "@/test/routes";
 
 vi.mock("@tanstack/react-router", async (actual) => ({
   ...(await actual<typeof import("@tanstack/react-router")>()),
@@ -32,9 +33,10 @@ const student = (id: number, firstName: string, enrollmentCount: number) => ({
 describe("admin people lists", () => {
   test("a student is active while enrolled somewhere", async () => {
     signInAsAdmin();
-    const api = stubApi({ "/api/students": [student(1, "Busy", 2), student(2, "Idle", 0)] });
-    const Page = StudentsRoute.options.component!;
-    render(<Page />);
+    const api = stubApi({
+      "/api/students?page=1&pageSize=20": [student(1, "Busy", 2), student(2, "Idle", 0)],
+    });
+    renderPage(StudentsRoute.options.component!);
 
     const busy = (await screen.findByText("Busy Test")).closest("tr")!;
     const idle = screen.getByText("Idle Test").closest("tr")!;
@@ -51,13 +53,41 @@ describe("admin people lists", () => {
         teacher({ id: 2, firstName: "Idle", lastName: "Test", courseCount: 0 }),
       ],
     });
-    const Page = TeachersRoute.options.component!;
-    render(<Page />);
+    renderPage(TeachersRoute.options.component!);
 
     const busy = (await screen.findByText("Busy Test")).closest("tr")!;
     const idle = screen.getByText("Idle Test").closest("tr")!;
     expect(busy.textContent).not.toContain("INACTIVE");
     expect(idle.textContent).toContain("INACTIVE");
     expect(calledPaths(api).some((p) => p.startsWith("/api/courses"))).toBe(false);
+  });
+
+  test("students are searched and paged on the server", async () => {
+    signInAsAdmin();
+    const first = Array.from({ length: 20 }, (_, i) => student(i + 1, `Ad${i + 1}`, 0));
+    const api = stubApi(
+      {
+        "/api/students?page=1&pageSize=20": first,
+        "/api/students?page=2&pageSize=20": [student(21, "Last", 0)],
+        "/api/students?q=Last&page=1&pageSize=20": [student(21, "Last", 0)],
+      },
+      {
+        "/api/students?page=1&pageSize=20": 21,
+        "/api/students?page=2&pageSize=20": 21,
+        "/api/students?q=Last&page=1&pageSize=20": 1,
+      },
+    );
+    renderPage(StudentsRoute.options.component!);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("Page 1 of 2")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("Last Test")).not.toBeNull();
+
+    await user.type(screen.getByRole("textbox"), "Last");
+    await waitFor(() =>
+      expect(calledPaths(api)).toContain("/api/students?q=Last&page=1&pageSize=20"),
+    );
+    expect(await screen.findByText("Total 1 students")).not.toBeNull();
   });
 });

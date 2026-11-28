@@ -12,7 +12,9 @@ import { ProfileRecord } from "@/components/ProfileModal";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { API_BASE, type Student } from "@/lib/api";
-import { matchesSearch } from "@/lib/search";
+import { PAGE_SIZE, usePagedList } from "@/hooks/queries";
+import { useDebounced } from "@/hooks/useDebounced";
+import { Pager } from "@/components/Pager";
 export const Route = createFileRoute("/_authenticated/ogrenciler")({
   component: adminOnly(StudentsPage),
 });
@@ -20,8 +22,6 @@ export const Route = createFileRoute("/_authenticated/ogrenciler")({
 function StudentsPage() {
   const { t, i18n } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
-  const [dbStudents, setDbStudents] = useState<Student[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newFirstName, setNewFirstName] = useState("");
@@ -51,30 +51,16 @@ function StudentsPage() {
   const showToast = (message: string, type: "success" | "error" = "success") =>
     type === "error" ? toast.error(message) : toast.success(message);
 
-  const fetchStudents = async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch(`${API_BASE}/api/students`, {
-        headers: authHeaders(),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setDbStudents(data);
-      } else {
-        showToast(t("common.loadFailed"), "error");
-      }
-    } catch {
-      showToast(t("common.loadFailed"), "error");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+  // one page at a time, searched on the server (the list grows with every sign-up)
+  const [page, setPage] = useState(1);
+  const query = useDebounced(searchTerm.trim());
+  const list = usePagedList<Student>("/api/students", page, { q: query });
+  const filteredStudents = list.data?.items ?? [];
+  const isLoading = list.isPending;
+  const fetchStudents = () => void list.refetch();
   useEffect(() => {
-    fetchStudents();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only load; showToast/t change every render
-  }, []);
+    if (list.isError) toast.error(t("common.loadFailed"));
+  }, [list.isError, t]);
 
   const currentStudentId = selectedProfileStudent?.id;
 
@@ -168,10 +154,6 @@ function StudentsPage() {
     }
   };
 
-  const filteredStudents = dbStudents.filter((s) =>
-    matchesSearch(searchTerm, `${s.firstName} ${s.lastName}`, s.email),
-  );
-
   const handleStartEditProfile = () => {
     if (!selectedProfileStudent) return;
     setEditFirstName(selectedProfileStudent.firstName || "");
@@ -252,7 +234,7 @@ function StudentsPage() {
           profilePictureUrl: editProfilePictureUrl,
         };
         setSelectedProfileStudent(updatedStudent);
-        setDbStudents((prev) => prev.map((s) => (s.id === studentId ? updatedStudent : s)));
+        fetchStudents();
         setIsEditingProfile(false);
         showToast(t("students.errors.updateSuccess"));
       } else {
@@ -273,6 +255,7 @@ function StudentsPage() {
         onSearchChange={(v) => {
           // a hidden row must never stay selected for bulk delete
           setSearchTerm(v);
+          setPage(1);
           setSelectedStudentIds([]);
         }}
         action={
@@ -434,7 +417,16 @@ function StudentsPage() {
         </div>
 
         <div className="flex items-center justify-between mt-4 text-xs text-muted-foreground font-mono">
-          <div>{t("students.totalStudents", { count: filteredStudents.length })}</div>
+          <div>{t("students.totalStudents", { count: list.data?.total ?? 0 })}</div>
+          <Pager
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={list.data?.total ?? 0}
+            onPage={(p) => {
+              setPage(p);
+              setSelectedStudentIds([]);
+            }}
+          />
         </div>
       </div>
 

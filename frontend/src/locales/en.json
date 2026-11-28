@@ -2250,6 +2250,12 @@
       "messages": "Messages — E-Kurs",
       "profile": "My profile — E-Kurs",
       "reports": "Reports — E-Kurs"
+    },
+    "pager": {
+      "label": "Pages",
+      "prev": "Previous",
+      "next": "Next",
+      "status": "Page {{page}} of {{pages}}"
     }
   }
 }

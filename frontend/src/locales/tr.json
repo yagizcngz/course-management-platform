@@ -2133,6 +2133,12 @@
       "messages": "Mesajlar — E-Kurs",
       "profile": "Profilim — E-Kurs",
       "reports": "Raporlar — E-Kurs"
+    },
+    "pager": {
+      "label": "Sayfalar",
+      "prev": "Önceki",
+      "next": "Sonraki",
+      "status": "Sayfa {{page}} / {{pages}}"
     }
   }
 }
