@@ -22,14 +22,14 @@ import { cn, formatDate } from "@/lib/utils";
 
 /** Turns raw stats (own or someone else's) into badges in the UI language. */
 export function useBadgeBuilder() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   return useCallback(
     (stats: AchievementStats | null) => {
       if (!stats || (!stats.learning && !stats.teaching)) return null;
       const label = (cat: string) => dynamicLabel("categories", cat);
       return buildBadges(stats, t, label);
     },
-    [t, i18n],
+    [t],
   );
 }
 

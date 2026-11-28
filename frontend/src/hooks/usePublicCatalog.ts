@@ -19,7 +19,7 @@ export async function getJson<T>(url: string): Promise<T | null> {
  * (the API orders them by enrolment count); null while loading.
  */
 export function usePublicCatalog() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [courses, setCourses] = useState<LandingCourse[] | null>(null);
   // an unreachable API must not read as an empty catalogue
   const [coursesFailed, setCoursesFailed] = useState(false);
@@ -49,13 +49,15 @@ export function usePublicCatalog() {
   const label = useCallback(
     (kind: "categories" | "courses" | "subCategories" | "topics", value: string) =>
       dynamicLabel(kind, value),
-    [i18n, t],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t changes with the language, and so must the labels
+    [t],
   );
 
   /** The course description in the current language, falling back to the stored text. */
   const describe = useCallback(
-    (c: LandingCourse) => dynamicLabel("descriptions", c.title, c.description ?? ""),
-    [i18n, t],
+    (c: LandingCourse) => dynamicLabel("descriptions", c.title, c.description),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t changes with the language, and so must the labels
+    [t],
   );
 
   // search also reads each course's lesson titles and its teacher's branch and bio

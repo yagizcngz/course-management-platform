@@ -62,15 +62,13 @@ export function CategoryBanner({
   courses: Course[];
   onOpen: (course: Course) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const kind = KIND[category] ?? "book";
   const name = dynamicLabel("categories", category);
   const courseTitle = useCallback(
-    (c: Course) => {
-      const raw = c.title || "";
-      return dynamicLabel("courses", raw);
-    },
-    [i18n, t],
+    (c: Course) => dynamicLabel("courses", c.title),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t changes with the language, and so must the labels
+    [t],
   );
   const byId = (id: number) => courses.find((c) => idOf(c) === id);
   const dark = kind === "sky"; // the orbit canvas is drawn for a night panel
