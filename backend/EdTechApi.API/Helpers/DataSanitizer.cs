@@ -45,6 +45,16 @@ namespace EdTechApi.API.Helpers
                 Number();
             }
 
+            // courses older than the CreatedAt column carry its default (0001-01-01), so the catalogue's newest-first
+            // order misplaces them: their first known enrollment date stands in, otherwise the time of this fix
+            foreach (var c in db.Courses.IgnoreQueryFilters().Where(c => c.CreatedAt == DateTime.MinValue).ToList())
+            {
+                c.CreatedAt = db.Enrollments.IgnoreQueryFilters().Where(e => e.CourseId == c.Id && e.EnrollmentDate > DateTime.MinValue)
+                    .Min(e => (DateTime?)e.EnrollmentDate) ?? DateTime.UtcNow;
+                changed++;
+            }
+            db.SaveChanges();
+
             changed += RecordCourseCompletions(db);
             return changed;
         }

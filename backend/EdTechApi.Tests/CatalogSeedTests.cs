@@ -143,6 +143,25 @@ namespace EdTechApi.Tests
         }
 
         [Fact]
+        public void Sanitizer_dates_courses_older_than_the_created_column()
+        {
+            var joined = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+            var student = new Student { FirstName = "S", LastName = "S", Email = "s@test", StudentNumber = "1" };
+            var legacy = new Course { Title = "Eski", Category = Cat("Genel"), MaxCapacity = 5, CreatedAt = DateTime.MinValue };
+            var unsold = new Course { Title = "Satılmamış", Category = Cat("Genel"), MaxCapacity = 5, CreatedAt = DateTime.MinValue };
+            Db.AddRange(student, legacy, unsold);
+            Db.SaveChanges();
+            Db.Enrollments.Add(new Enrollment { StudentId = student.Id, CourseId = legacy.Id, EnrollmentDate = joined, IsDeleted = true });
+            Db.SaveChanges();
+
+            DataSanitizer.Run(Db);
+
+            var db = NewContext();
+            Assert.Equal(joined, db.Courses.Single(c => c.Id == legacy.Id).CreatedAt);
+            Assert.True(db.Courses.Single(c => c.Id == unsold.Id).CreatedAt > DateTime.UtcNow.AddMinutes(-1));
+        }
+
+        [Fact]
         public void Demo_accounts_start_with_progress_and_courses()
         {
             var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
