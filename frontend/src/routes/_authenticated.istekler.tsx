@@ -16,6 +16,9 @@ import { Input } from "@/components/ui/input";
 import { Trash2 } from "lucide-react";
 
 import { API_BASE } from "@/lib/api";
+import { PAGE_SIZE, usePagedList } from "@/hooks/queries";
+import { useDebounced } from "@/hooks/useDebounced";
+import { Pager } from "@/components/Pager";
 import { adminOnly } from "@/hooks/useAdminGuard";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 export const Route = createFileRoute("/_authenticated/istekler")({
@@ -83,8 +86,24 @@ function RequestsPage() {
     ? (["teaching", "applications", "branches", "support"] as const).find((k) => pending[k] > 0)
     : undefined;
   const [teachingRequests, setTeachingRequests] = useState<TeachingRequest[]>([]);
-  const [supportRequests, setSupportRequests] = useState<SupportRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  // support requests page on the server: one list per tab (open, answered), one search for both
+  const [supportSearch, setSupportSearch] = useState("");
+  const supportQ = useDebounced(supportSearch.trim());
+  const [supportPages, setSupportPages] = useState({ open: 1, answered: 1 });
+  const openSupport = usePagedList<SupportRequest>("/api/supportrequests", supportPages.open, {
+    resolved: false,
+    q: supportQ,
+  });
+  const answeredSupport = usePagedList<SupportRequest>(
+    "/api/supportrequests",
+    supportPages.answered,
+    { resolved: true, q: supportQ },
+  );
+  const supportTotal = (openSupport.data?.total ?? 0) + (answeredSupport.data?.total ?? 0);
+  useEffect(() => {
+    if (openSupport.isError || answeredSupport.isError) toast.error(i18next.t("common.loadFailed"));
+  }, [openSupport.isError, answeredSupport.isError]);
 
   const [replyText, setReplyText] = useState<{ [key: number]: string }>({});
 
@@ -92,21 +111,15 @@ function RequestsPage() {
   const [selectedTeachingIds, setSelectedTeachingIds] = useState<number[]>([]);
   const [selectedSupportIds, setSelectedSupportIds] = useState<number[]>([]);
 
-  const fetchRequests = useCallback(async () => {
+  const loadTeaching = useCallback(async () => {
     try {
       const token = getToken();
       if (!token) {
         setLoading(false);
         return;
       }
-
-      const [trRes, srRes] = await Promise.all([
-        fetch(`${API_BASE}/api/teachingrequests`, { headers: authHeaders() }),
-        fetch(`${API_BASE}/api/supportrequests`, { headers: authHeaders() }),
-      ]);
-
+      const trRes = await fetch(`${API_BASE}/api/teachingrequests`, { headers: authHeaders() });
       if (trRes.ok) setTeachingRequests(await trRes.json());
-      if (srRes.ok) setSupportRequests(await srRes.json());
     } catch {
       toast.error(i18next.t("common.loadFailed"));
     } finally {
@@ -115,8 +128,15 @@ function RequestsPage() {
   }, []);
 
   useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    loadTeaching();
+  }, [loadTeaching]);
+
+  // after a decision, reply or delete: the teaching list and both support tabs
+  const fetchRequests = () => {
+    loadTeaching();
+    openSupport.refetch();
+    answeredSupport.refetch();
+  };
 
   const handleApprove = async (id: number) => {
     setBusyId(id);
@@ -252,12 +272,6 @@ function RequestsPage() {
   const sortedTeachingRequests = [...teachingRequests].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
-
-  const sortedSupportRequests = [...supportRequests].sort((a, b) => {
-    const dateA = a.isResolved ? a.repliedAt || a.createdAt : a.createdAt;
-    const dateB = b.isResolved ? b.repliedAt || b.createdAt : b.createdAt;
-    return new Date(dateB).getTime() - new Date(dateA).getTime();
-  });
 
   const totalSelected = selectedTeachingIds.length + selectedSupportIds.length;
 
@@ -417,9 +431,21 @@ function RequestsPage() {
           </TabsContent>
 
           <TabsContent value="support">
-            {loading ? (
+            <Input
+              type="search"
+              aria-label={t("requests.searchSupport")}
+              placeholder={t("requests.searchSupport")}
+              value={supportSearch}
+              onChange={(e) => {
+                setSupportSearch(e.target.value);
+                setSupportPages({ open: 1, answered: 1 });
+                setSelectedSupportIds([]);
+              }}
+              className="mb-4 max-w-md"
+            />
+            {openSupport.isPending || answeredSupport.isPending ? (
               <div className="text-center text-muted-foreground p-8">{t("requests.loading")}</div>
-            ) : supportRequests.length === 0 ? (
+            ) : supportTotal === 0 && !supportQ ? (
               <div className="text-center text-muted-foreground p-8">{t("requests.noSupport")}</div>
             ) : (
               <Tabs defaultValue="pending" className="w-full">
@@ -434,15 +460,14 @@ function RequestsPage() {
                     value={isResolved ? "resolved" : "pending"}
                   >
                     <div className="grid gap-6">
-                      {sortedSupportRequests.filter((r) => r.isResolved === isResolved).length ===
+                      {((isResolved ? answeredSupport : openSupport).data?.items ?? []).length ===
                       0 ? (
                         <div className="text-center text-muted-foreground p-8 text-sm">
                           {t("requests.emptyTab")}
                         </div>
                       ) : (
-                        sortedSupportRequests
-                          .filter((r) => r.isResolved === isResolved)
-                          .map((request) => (
+                        ((isResolved ? answeredSupport : openSupport).data?.items ?? []).map(
+                          (request) => (
                             <Card
                               key={request.id}
                               className={`overflow-hidden transition-colors ${selectedSupportIds.includes(request.id) ? "border-destructive" : ""}`}
@@ -526,8 +551,21 @@ function RequestsPage() {
                                 )}
                               </CardContent>
                             </Card>
-                          ))
+                          ),
+                        )
                       )}
+                      <Pager
+                        page={isResolved ? supportPages.answered : supportPages.open}
+                        pageSize={PAGE_SIZE}
+                        total={(isResolved ? answeredSupport : openSupport).data?.total ?? 0}
+                        onPage={(p) => {
+                          setSupportPages((prev) => ({
+                            ...prev,
+                            [isResolved ? "answered" : "open"]: p,
+                          }));
+                          setSelectedSupportIds([]);
+                        }}
+                      />
                     </div>
                   </TabsContent>
                 ))}
@@ -591,23 +629,16 @@ function DecisionButtons({
 /** Instructor applications sent from the sign-up form without an invite code. */
 function InstructorApplications() {
   const { t, i18n } = useTranslation();
-  const [items, setItems] = useState<InstructorApplication[] | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_BASE}/api/TeacherApplications`, { headers: authHeaders() });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setItems(await res.json());
-    } catch {
-      setItems([]);
-      toast.error(i18next.t("common.loadFailed"));
-    }
-  }, []);
-
+  const [search, setSearch] = useState("");
+  const q = useDebounced(search.trim());
+  const [page, setPage] = useState(1);
+  const list = usePagedList<InstructorApplication>("/api/TeacherApplications", page, { q });
+  const items = list.data?.items ?? (list.isError ? [] : null);
+  const load = () => void list.refetch();
   useEffect(() => {
-    load();
-  }, [load]);
+    if (list.isError) toast.error(i18next.t("common.loadFailed"));
+  }, [list.isError]);
 
   const decide = async (id: number, action: "approve" | "reject") => {
     setBusy(id);
@@ -628,15 +659,34 @@ function InstructorApplications() {
       );
   };
 
+  const searchBox = (
+    <Input
+      type="search"
+      aria-label={t("requests.searchApplications")}
+      placeholder={t("requests.searchApplications")}
+      value={search}
+      onChange={(e) => {
+        setSearch(e.target.value);
+        setPage(1);
+      }}
+      className="mb-4 max-w-md"
+    />
+  );
   if (items === null)
     return <div className="p-8 text-center text-muted-foreground">{t("requests.loading")}</div>;
   if (items.length === 0)
     return (
-      <div className="p-8 text-center text-muted-foreground">{t("requests.noApplications")}</div>
+      <>
+        {(q || search) && searchBox}
+        <div className="p-8 text-center text-muted-foreground">
+          {q ? t("requests.emptyTab") : t("requests.noApplications")}
+        </div>
+      </>
     );
 
   return (
     <div className="grid gap-4">
+      {searchBox}
       {items.map((a) => (
         <Card key={a.id}>
           <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between">
@@ -672,6 +722,7 @@ function InstructorApplications() {
           </CardContent>
         </Card>
       ))}
+      <Pager page={page} pageSize={PAGE_SIZE} total={list.data?.total ?? 0} onPage={setPage} />
     </div>
   );
 }

@@ -1148,7 +1148,9 @@
       "pendingCount_other": "{{count}} waiting for a decision",
       "newPending_one": "{{count}} new request is waiting for you",
       "newPending_other": "{{count}} new requests are waiting for you",
-      "viewPending": "Review"
+      "viewPending": "Review",
+      "searchSupport": "Search name, e-mail or message",
+      "searchApplications": "Search name, username or e-mail"
     },
     "backendErrors": {
       "emailInUse": "This email address is already in use.",

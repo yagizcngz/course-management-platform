@@ -1075,7 +1075,9 @@
       "pendingCount_other": "{{count}} karar bekliyor",
       "newPending_one": "{{count}} yeni istek onayınızı bekliyor",
       "newPending_other": "{{count}} yeni istek onayınızı bekliyor",
-      "viewPending": "İncele"
+      "viewPending": "İncele",
+      "searchSupport": "Ad, e-posta veya mesajda ara",
+      "searchApplications": "Ad, kullanıcı adı veya e-postada ara"
     },
     "backendErrors": {
       "emailInUse": "Bu e-posta adresi zaten kullanımda.",
