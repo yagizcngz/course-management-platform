@@ -251,7 +251,48 @@ namespace EdTechApi.Business.Services
                 .ToListAsync();
             return counts.Where(c => c.Purchases > c.Refunds).Select(c => c.CourseId).ToList();
         }
+
+        public async Task<WalletSummary> GetSummaryAsync()
+        {
+            // sales are counted net: a purchase is a negative amount, a refund a positive one
+            var sales = _context.WalletTransactions.Where(t => t.Type == WalletTransactionTypes.Purchase || t.Type == WalletTransactionTypes.Refund);
+            var gross = -(await sales.SumAsync(t => (decimal?)t.Amount) ?? 0);
+            var teacherEarnings = await _context.WalletTransactions
+                .Where(t => t.Type == WalletTransactionTypes.Earning || t.Type == WalletTransactionTypes.EarningReversal)
+                .SumAsync(t => (decimal?)t.Amount) ?? 0;
+            var monthly = await sales
+                .GroupBy(t => new { t.CreatedAt.Year, t.CreatedAt.Month })
+                .OrderBy(g => g.Key.Year).ThenBy(g => g.Key.Month)
+                .Select(g => new MonthlySales(g.Key.Year, g.Key.Month, -g.Sum(t => t.Amount),
+                    g.Count(t => t.Type == WalletTransactionTypes.Purchase), g.Count(t => t.Type == WalletTransactionTypes.Refund)))
+                .ToListAsync();
+            var topCourses = await sales
+                .Where(t => t.CourseId != null)
+                .GroupBy(t => new { t.CourseId, t.Description })
+                .Select(g => new
+                {
+                    g.Key.CourseId, g.Key.Description, Revenue = -g.Sum(t => t.Amount),
+                    Sales = g.Count(t => t.Type == WalletTransactionTypes.Purchase) - g.Count(t => t.Type == WalletTransactionTypes.Refund)
+                })
+                .Where(x => x.Sales > 0)
+                .OrderByDescending(x => x.Revenue).Take(5)
+                .Select(x => new CourseSales(x.CourseId, x.Description, x.Revenue, x.Sales))
+                .ToListAsync();
+            return new WalletSummary(
+                await _context.WalletTransactions.CountAsync(t => t.Type == WalletTransactionTypes.Purchase),
+                await _context.WalletTransactions.CountAsync(t => t.Type == WalletTransactionTypes.Refund),
+                gross, teacherEarnings, gross - teacherEarnings,
+                await _context.Users.SumAsync(u => (decimal?)u.Balance) ?? 0,
+                monthly, topCourses);
+        }
     }
 
     public record ActivePurchase(int CourseId, string Title, DateTime PurchasedAt, DateTime RefundableUntil, bool Refundable, bool RefundedBefore);
+
+    // Admin report: platform revenue is gross sales minus the teachers' share; TotalBalances is what users still hold
+    public record WalletSummary(int Sales, int Refunds, decimal GrossRevenue, decimal TeacherEarnings, decimal PlatformRevenue,
+        decimal TotalBalances, List<MonthlySales> Monthly, List<CourseSales> TopCourses);
+    public record MonthlySales(int Year, int Month, decimal Revenue, int Sales, int Refunds);
+    // Title is the purchase description (the course title at the time of sale)
+    public record CourseSales(int? CourseId, string? Title, decimal Revenue, int Sales);
 }

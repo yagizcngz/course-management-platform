@@ -14,5 +14,7 @@ namespace EdTechApi.Business.Interfaces
         Task<bool> OwnsCourseAsync(int userId, int courseId);
         Task<List<int>> GetRefundableCourseIdsAsync(int userId);
         Task<List<EdTechApi.Business.Services.ActivePurchase>> GetActivePurchasesAsync(int userId);
+        // Admin totals: sales, refunds, revenue split, monthly sales and the five best-selling courses
+        Task<EdTechApi.Business.Services.WalletSummary> GetSummaryAsync();
     }
 }

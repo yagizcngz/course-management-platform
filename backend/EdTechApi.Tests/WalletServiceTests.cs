@@ -38,6 +38,28 @@ namespace EdTechApi.Tests
         private bool IsEnrolled() => Db.Enrollments.Any(e => e.CourseId == _course.Id);
 
         [Fact]
+        public async Task The_admin_summary_counts_sales_net_of_refunds()
+        {
+            await _wallet.TopUpAsync(_studentUser.Id, 200m);
+            await _wallet.PurchaseCourseAsync(_studentUser, _course.Id);
+
+            var sold = await _wallet.GetSummaryAsync();
+            // balances: the buyer keeps 100, the teacher got the 70% share
+            Assert.Equal((1, 0, 100m, 70m, 30m, 170m), (sold.Sales, sold.Refunds, sold.GrossRevenue, sold.TeacherEarnings,
+                sold.PlatformRevenue, sold.TotalBalances));
+            Assert.Equal(new CourseSales(_course.Id, "C", 100m, 1), Assert.Single(sold.TopCourses));
+            var month = Assert.Single(sold.Monthly);
+            Assert.Equal((100m, 1, 0), (month.Revenue, month.Sales, month.Refunds));
+
+            await _wallet.RefundCourseAsync(_studentUser, _course.Id);
+
+            var refunded = await _wallet.GetSummaryAsync();
+            Assert.Equal((1, 1, 0m, 0m, 0m), (refunded.Sales, refunded.Refunds, refunded.GrossRevenue, refunded.TeacherEarnings,
+                refunded.PlatformRevenue));
+            Assert.Empty(refunded.TopCourses);
+        }
+
+        [Fact]
         public async Task A_purchase_cannot_be_refunded_twice_even_concurrently()
         {
             await _wallet.TopUpAsync(_studentUser.Id, 200m);

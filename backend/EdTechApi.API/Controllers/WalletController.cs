@@ -89,42 +89,6 @@ namespace EdTechApi.API.Controllers
         // Admin summary: sales count, total revenue, amount paid to teachers, and platform share
         [Authorize(Roles = RoleNames.Admins)]
         [HttpGet("summary")]
-        public async Task<IActionResult> Summary()
-        {
-            // Sales and refunds are calculated net: Purchase is negative, Refund is positive amount
-            var sales = _context.WalletTransactions.Where(t => t.Type == WalletTransactionTypes.Purchase || t.Type == WalletTransactionTypes.Refund);
-            var gross = -(await sales.SumAsync(t => (decimal?)t.Amount) ?? 0);
-            var teacherEarnings = await _context.WalletTransactions
-                .Where(t => t.Type == WalletTransactionTypes.Earning || t.Type == WalletTransactionTypes.EarningReversal).SumAsync(t => (decimal?)t.Amount) ?? 0;
-            var monthly = await sales
-                .GroupBy(t => new { t.CreatedAt.Year, t.CreatedAt.Month })
-                .Select(g => new
-                {
-                    g.Key.Year, g.Key.Month,
-                    Revenue = -g.Sum(t => t.Amount),
-                    Sales = g.Count(t => t.Type == WalletTransactionTypes.Purchase),
-                    Refunds = g.Count(t => t.Type == WalletTransactionTypes.Refund)
-                })
-                .OrderBy(x => x.Year).ThenBy(x => x.Month)
-                .ToListAsync();
-            var topCourses = await _context.WalletTransactions
-                .Where(t => (t.Type == WalletTransactionTypes.Purchase || t.Type == WalletTransactionTypes.Refund) && t.CourseId != null)
-                .GroupBy(t => new { t.CourseId, t.Description })
-                .Select(g => new { CourseId = g.Key.CourseId, Title = g.Key.Description, Revenue = -g.Sum(t => t.Amount), Sales = g.Count(t => t.Type == WalletTransactionTypes.Purchase) - g.Count(t => t.Type == WalletTransactionTypes.Refund) })
-                .Where(x => x.Sales > 0)
-                .OrderByDescending(x => x.Revenue).Take(5)
-                .ToListAsync();
-            return Ok(new
-            {
-                sales = await _context.WalletTransactions.CountAsync(t => t.Type == WalletTransactionTypes.Purchase),
-                refunds = await _context.WalletTransactions.CountAsync(t => t.Type == WalletTransactionTypes.Refund),
-                grossRevenue = gross,
-                teacherEarnings,
-                platformRevenue = gross - teacherEarnings,
-                totalBalances = await _context.Users.SumAsync(u => (decimal?)u.Balance) ?? 0,
-                monthly,
-                topCourses
-            });
-        }
+        public async Task<IActionResult> Summary() => Ok(await _walletService.GetSummaryAsync());
     }
 }
