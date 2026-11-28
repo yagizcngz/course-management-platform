@@ -106,8 +106,7 @@ function RequestsPage() {
 
       if (trRes.ok) setTeachingRequests(await trRes.json());
       if (srRes.ok) setSupportRequests(await srRes.json());
-    } catch (error) {
-      console.error("Failed to fetch requests:", error);
+    } catch {
       toast.error(i18next.t("common.loadFailed"));
     } finally {
       setLoading(false);

@@ -50,6 +50,6 @@ if (IS_DEMO && typeof window !== "undefined") {
         );
       })
       // a snapshot that fails to load leaves the visitor signed out on the page they opened
-      .catch((e) => console.error("demo sign-in failed", e));
+      .catch((e) => console.error("demo sign-in failed", e)); // eslint-disable-line no-console
   }
 }

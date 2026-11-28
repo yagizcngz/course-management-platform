@@ -90,8 +90,7 @@ function HomePage() {
           const recRes = await fetch(`${API_BASE}/api/courses/recommended`, { headers });
           if (recRes.ok) setRecommendedCourses(await recRes.json());
         }
-      } catch (err) {
-        console.error("Veri çekme hatası:", err);
+      } catch {
         toast.error(i18next.t("common.loadFailed"));
       } finally {
         setIsLoading(false);

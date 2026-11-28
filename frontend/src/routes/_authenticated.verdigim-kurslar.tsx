@@ -94,8 +94,7 @@ function TaughtCoursesPage() {
 
       const cats = await fetchCategories();
       setCategories(cats);
-    } catch (error) {
-      console.error(error);
+    } catch {
       toast.error(i18next.t("common.loadFailed"));
     } finally {
       setLoading(false);

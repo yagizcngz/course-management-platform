@@ -32,8 +32,8 @@ export const fetchCategories = async (): Promise<string[]> => {
     if (!res.ok) return [];
     const data: CategoryDto[] = await res.json();
     return data.map((c) => c.name || "");
-  } catch (error) {
-    console.error("Kategoriler çekilirken hata:", error);
+  } catch {
+    // the category list is optional on every page that asks; a failure leaves it empty
     return [];
   }
 };

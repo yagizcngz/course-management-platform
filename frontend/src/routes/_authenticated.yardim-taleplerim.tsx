@@ -47,8 +47,7 @@ function MySupportRequestsPage() {
       } else {
         toast.error(await readError(res, i18next.t("common.loadFailed")));
       }
-    } catch (error) {
-      console.error("Failed to fetch requests:", error);
+    } catch {
       toast.error(i18next.t("common.loadFailed"));
     } finally {
       setLoading(false);

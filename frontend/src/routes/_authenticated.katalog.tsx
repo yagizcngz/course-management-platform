@@ -134,8 +134,7 @@ function CoursesPage() {
       } else {
         showToast(t("courses.errors.serverError"), "error");
       }
-    } catch (error) {
-      console.error("Kurslar yüklenirken hata:", error);
+    } catch {
       toast.error(t("common.loadFailed"));
     } finally {
       setIsLoading(false);
@@ -161,8 +160,7 @@ function CoursesPage() {
         const res = await fetch(`${API_BASE}/api/enrollments`, { headers });
         if (res.ok) setDbEnrollments(await res.json());
         else toast.error(t("common.loadFailed"));
-      } catch (error) {
-        console.error("Kayıtlar yüklenirken hata:", error);
+      } catch {
         toast.error(t("common.loadFailed"));
       }
     };
@@ -179,8 +177,7 @@ function CoursesPage() {
         } else {
           toast.error(t("common.loadFailed"));
         }
-      } catch (error) {
-        console.error("Öğretmen listesi alınamadı:", error);
+      } catch {
         toast.error(t("common.loadFailed"));
       }
     };
@@ -364,8 +361,7 @@ function CoursesPage() {
       setSelectedCourseIds([]);
       setIsEditMode(false);
       fetchCourses();
-    } catch (error) {
-      console.error("Silme hatası:", error);
+    } catch {
       showToast(t("courses.errors.deleteFailed"), "error");
     } finally {
       setIsDeleting(false);

@@ -48,8 +48,8 @@ function AnnouncementsPage() {
       if (res.ok) {
         setAnnouncements(await res.json());
       }
-    } catch (err) {
-      console.error("Duyuru çekme hatası:", err);
+    } catch {
+      toast.error(i18next.t("common.loadFailed"));
     } finally {
       setIsLoading(false);
     }

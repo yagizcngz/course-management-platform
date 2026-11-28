@@ -39,6 +39,8 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
+  // the page only says something went wrong; the stack is kept for whoever opens the console
+  // eslint-disable-next-line no-console
   console.error(error);
   const router = useRouter();
   const { t } = useTranslation();

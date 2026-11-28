@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -130,8 +131,8 @@ function SettingsPage() {
         headers: authHeaders(),
       });
       if (res.ok) setSettings(await res.json());
-    } catch (err) {
-      console.error(err);
+    } catch {
+      toast.error(i18next.t("common.loadFailed"));
     }
   };
 
@@ -141,8 +142,8 @@ function SettingsPage() {
         headers: authHeaders(),
       });
       if (res.ok) setCategories(await res.json());
-    } catch (err) {
-      console.error(err);
+    } catch {
+      toast.error(i18next.t("common.loadFailed"));
     }
   };
 
@@ -162,8 +163,8 @@ function SettingsPage() {
         setUsername(data.username || "");
         setEmail(data.email || "");
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
+      toast.error(i18next.t("common.loadFailed"));
     } finally {
       setIsLoading(false);
     }

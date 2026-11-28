@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { authHeaders, readError, uploadHeaders } from "@/lib/auth";
 import { EMAIL_PATTERN, initialsOf, formatDate, pillButton } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
@@ -86,12 +87,9 @@ function TeachersPage() {
         const data = await response.json();
         setDbTeachers(data);
       } else {
-        const errorText = await response.text();
-        console.error(`Öğretmenler alınamadı (status ${response.status}):`, errorText);
         showToast(t("common.loadFailed"), "error");
       }
-    } catch (error) {
-      console.error("Öğretmenler yüklenirken hata:", error);
+    } catch {
       showToast(t("common.loadFailed"), "error");
     } finally {
       setIsLoading(false);
@@ -107,19 +105,13 @@ function TeachersPage() {
         if (res.ok) {
           setDbCourses(await res.json());
         }
-      } catch (error) {
-        console.error("Kurslar çekilirken hata:", error);
+      } catch {
+        toast.error(i18next.t("common.loadFailed"));
       }
     };
 
-    const fetchCats = async () => {
-      try {
-        const cats = await fetchCategories();
-        setCategories(cats);
-      } catch (error) {
-        console.error("Kategoriler yüklenirken hata:", error);
-      }
-    };
+    // fetchCategories never throws: a failure gives an empty list
+    const fetchCats = async () => setCategories(await fetchCategories());
 
     fetchCourses();
     fetchCats();
@@ -178,8 +170,7 @@ function TeachersPage() {
       showToast(t("teachers.errors.deleteSuccess", { count: selectedTeacherIds.length }));
       setSelectedTeacherIds([]);
       setIsEditMode(false);
-    } catch (error) {
-      console.error("Silme hatası:", error);
+    } catch {
       showToast(t("teachers.errors.deleteFailed"), "error");
     }
   };
@@ -227,8 +218,7 @@ function TeachersPage() {
       setNewBranch([]);
       setIsModalOpen(false);
       fetchTeachers();
-    } catch (error) {
-      console.error(error);
+    } catch {
       showToast(t("teachers.errors.serverError"), "error");
     } finally {
       setIsSubmitting(false);
@@ -292,8 +282,7 @@ function TeachersPage() {
       } else {
         showToast(await readError(response, t("teachers.errors.updateFailed")), "error");
       }
-    } catch (error) {
-      console.error(error);
+    } catch {
       showToast(t("teachers.errors.serverError"), "error");
     } finally {
       setIsUploadingProfileImage(false);
@@ -355,8 +344,7 @@ function TeachersPage() {
       } else {
         showToast(await readError(response, t("teachers.errors.updateFailed")), "error");
       }
-    } catch (error) {
-      console.error(error);
+    } catch {
       showToast(t("teachers.errors.serverError"), "error");
     } finally {
       setIsSavingProfile(false);

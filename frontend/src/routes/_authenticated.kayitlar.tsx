@@ -76,8 +76,7 @@ function EnrollmentsPage() {
       if (res.ok) {
         setEnrollments(await res.json());
       }
-    } catch (err) {
-      console.error("Kayıtlar yüklenirken hata:", err);
+    } catch {
       showToast(i18next.t("common.loadFailed"), "error");
     }
   }, []);
@@ -96,8 +95,7 @@ function EnrollmentsPage() {
       if (cRes.ok) {
         setCourses(await cRes.json());
       }
-    } catch (err) {
-      console.error("Öğrenci/kurs listesi yüklenirken hata:", err);
+    } catch {
       showToast(i18next.t("common.loadFailed"), "error");
     }
   }, []);
@@ -172,8 +170,7 @@ function EnrollmentsPage() {
       } else {
         showToast(await readError(res, t("enrollments.errors.enrollFailed")), "error");
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
       showToast(t("enrollments.errors.serverError"), "error");
     } finally {
       setSubmitting(false);
@@ -205,8 +202,7 @@ function EnrollmentsPage() {
       }
       fetchEnrollments();
       setSelectedEnrollmentIds((prev) => prev.filter((id) => !deletedIds.includes(id)));
-    } catch (err) {
-      console.error(err);
+    } catch {
       showToast(t("enrollments.errors.serverError"), "error");
     }
   };

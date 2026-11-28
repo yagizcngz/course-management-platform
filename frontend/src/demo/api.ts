@@ -137,7 +137,6 @@ export function createDemoApi(load: (role: Role) => Promise<Snapshot>) {
       if (hit) return { status: hit[0], body: structuredClone(hit[1]) };
       // a signed-in endpoint asked without a token: the real API answers 401
       if (role === "guest") return bad("", 401);
-      console.warn(`[demo] no recorded answer for GET ${pathWithQuery}`);
       return bad("Not in the demo snapshot.", 404);
     }
     if (role === "guest") return bad(DEMO_READ_ONLY, 403);

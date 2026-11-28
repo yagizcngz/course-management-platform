@@ -334,12 +334,9 @@ export function CourseDetailModal({
         const data = await response.json();
         setEditImageUrl(data.url);
       } else {
-        const errText = await response.text();
-        console.error("Fotoğraf yüklenemedi:", errText);
         setStatusMessage({ type: "error", text: t("courseModal.errors.uploadFailed") });
       }
-    } catch (error) {
-      console.error(error);
+    } catch {
       showStatusToast("error", t("courseModal.errors.serverError"));
     } finally {
       setIsUploadingImage(false);
@@ -434,8 +431,7 @@ export function CourseDetailModal({
       } else {
         showStatusToast("error", await readError(response, t("courseModal.errors.updateFailed")));
       }
-    } catch (error) {
-      console.error(error);
+    } catch {
       showStatusToast("error", t("courseModal.errors.serverError"));
     } finally {
       setIsSaving(false);

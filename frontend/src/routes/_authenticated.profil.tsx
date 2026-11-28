@@ -144,8 +144,7 @@ function ProfilePage() {
         } else {
           toast.error(i18next.t("common.loadFailed"));
         }
-      } catch (err) {
-        console.warn("Profil bilgisi alınamadı:", err);
+      } catch {
         toast.error(i18next.t("common.loadFailed"));
       } finally {
         setProfileLoaded(true);
@@ -191,8 +190,8 @@ function ProfilePage() {
           });
           setTaughtCourses(myTaughtCourses);
         }
-      } catch (error) {
-        console.error("Profil verileri yüklenirken hata:", error);
+      } catch {
+        toast.error(i18next.t("common.loadFailed"));
       }
     };
 
@@ -246,8 +245,7 @@ function ProfilePage() {
       } else {
         showToast(await readError(response, t("profile.errors.updateFailed")), "error");
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
       showToast(t("profile.errors.serverError"), "error");
     }
   };
@@ -292,8 +290,7 @@ function ProfilePage() {
       } else {
         showToast(t("profile.errors.photoUploadFailed"), "error");
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
       showToast(t("profile.errors.serverError"), "error");
     }
   };

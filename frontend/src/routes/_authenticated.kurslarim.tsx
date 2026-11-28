@@ -82,8 +82,7 @@ function MyCoursesPage() {
         });
         setCourses(merged);
       }
-    } catch (error) {
-      console.error(error);
+    } catch {
       toast.error(t("common.loadFailed"));
     } finally {
       setLoading(false);

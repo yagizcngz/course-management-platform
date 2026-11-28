@@ -33,6 +33,7 @@ export default defineConfig(
           ],
         },
       ],
+      "no-console": "error",
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": [
         "error",
@@ -40,5 +41,7 @@ export default defineConfig(
       ],
     },
   },
+  // server-side SSR error handlers and the build/test scripts log to the terminal on purpose
+  { files: ["src/server.ts", "src/start.ts", "scripts/**"], rules: { "no-console": "off" } },
   eslintPluginPrettier,
 );

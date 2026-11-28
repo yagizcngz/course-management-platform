@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { authHeaders, readError, uploadHeaders } from "@/lib/auth";
 import { EMAIL_PATTERN, initialsOf, formatDate, pillButton } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
@@ -90,13 +91,9 @@ function StudentsPage() {
         const data = await response.json();
         setDbStudents(data);
       } else {
-        // Backend'den gelen gerçek hatayı görebilmek için ekliyoruz
-        const errorText = await response.text();
-        console.error(`Öğrenciler alınamadı (status ${response.status}):`, errorText);
         showToast(t("common.loadFailed"), "error");
       }
-    } catch (error) {
-      console.error("Öğrenciler yüklenirken hata:", error);
+    } catch {
       showToast(t("common.loadFailed"), "error");
     } finally {
       setIsLoading(false);
@@ -112,8 +109,8 @@ function StudentsPage() {
         if (res.ok) {
           setDbEnrollments(await res.json());
         }
-      } catch (error) {
-        console.error("Kayıtlar çekilirken hata:", error);
+      } catch {
+        toast.error(i18next.t("common.loadFailed"));
       }
     };
 
@@ -166,8 +163,7 @@ function StudentsPage() {
       } else {
         showToast(await readError(res, t("students.errors.deleteFailed")), "error");
       }
-    } catch (error) {
-      console.error("Silme hatası:", error);
+    } catch {
       showToast(t("students.errors.deleteFailed"), "error");
     }
     // the API deletes all or none; reload either way so the table matches the database
@@ -210,8 +206,7 @@ function StudentsPage() {
       } else {
         showToast(await readError(res, t("students.errors.registerFailed")), "error");
       }
-    } catch (error) {
-      console.error(error);
+    } catch {
       showToast(t("students.errors.serverError"), "error");
     } finally {
       setIsSubmitting(false);
@@ -261,8 +256,7 @@ function StudentsPage() {
       } else {
         showToast(t("students.errors.photoUploadFailed"), "error");
       }
-    } catch (error) {
-      console.error(error);
+    } catch {
       showToast(t("students.errors.serverError"), "error");
     } finally {
       setIsUploadingProfileImage(false);
@@ -319,8 +313,7 @@ function StudentsPage() {
       } else {
         showToast(await readError(response, t("students.errors.updateFailed")), "error");
       }
-    } catch (error) {
-      console.error(error);
+    } catch {
       showToast(t("students.errors.serverError"), "error");
     } finally {
       setIsSavingProfile(false);
