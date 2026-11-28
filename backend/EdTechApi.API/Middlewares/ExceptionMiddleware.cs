@@ -1,16 +1,19 @@
 using Microsoft.AspNetCore.Http;
 using System;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 
 namespace EdTechApi.API.Middlewares
 {
     public class ExceptionMiddleware
     {
         private readonly RequestDelegate _next;
+        private readonly ILogger<ExceptionMiddleware> _logger;
 
-        public ExceptionMiddleware(RequestDelegate next)
+        public ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
         {
             _next = next;
+            _logger = logger;
         }
 
         public async Task InvokeAsync(HttpContext context)
@@ -36,7 +39,7 @@ namespace EdTechApi.API.Middlewares
 
                 // 500'lerde iç hata ayrıntısını istemciye sızdırma; sadece logla
                 if (context.Response.StatusCode == StatusCodes.Status500InternalServerError)
-                    Console.Error.WriteLine(ex);
+                    _logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
                 // iş kuralı mesajları gösterilir; çerçevenin null/aralık hataları ("Value cannot be null. (Parameter 'key')") iç ayrıntıdır
                 var message = ex switch
                 {

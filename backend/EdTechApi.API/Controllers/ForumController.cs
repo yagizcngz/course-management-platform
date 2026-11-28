@@ -138,7 +138,8 @@ namespace EdTechApi.API.Controllers
             }
             catch (DbUpdateException)
             {
-                // eşzamanlı iki tıklama: diğer istek zaten yazdı, sonuç aynı
+                // two clicks at once: the other request already wrote the same change; drop ours before counting
+                _context.ChangeTracker.Clear();
             }
             return Ok(new { liked = like == null, likes = await _context.ForumPostLikes.CountAsync(l => l.PostId == id) });
         }

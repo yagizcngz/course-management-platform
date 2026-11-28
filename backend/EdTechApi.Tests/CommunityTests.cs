@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using EdTechApi.API.Helpers;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -95,7 +96,13 @@ namespace EdTechApi.Tests
         private sealed class CapturingEmail : IEmailService
         {
             public readonly List<(string To, string Body)> Sent = new();
-            public Task SendEmailAsync(string toEmail, string subject, string body) { Sent.Add((toEmail, body)); return Task.CompletedTask; }
+            public string? FailFor;
+            public Task SendEmailAsync(string toEmail, string subject, string body)
+            {
+                if (toEmail == FailFor) throw new InvalidOperationException("smtp down");
+                Sent.Add((toEmail, body));
+                return Task.CompletedTask;
+            }
         }
 
         [Fact]
@@ -104,7 +111,7 @@ namespace EdTechApi.Tests
             _db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
             _db.SaveChanges();
             var mail = new CapturingEmail();
-            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), mail)
+            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), mail, NullLogger<ProfileController>.Instance)
                 { ControllerContext = As("ali") };
 
             Assert.IsType<BadRequestObjectResult>(await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "wrong" }));
@@ -124,12 +131,29 @@ namespace EdTechApi.Tests
         }
 
         [Fact]
+        public async Task A_failed_notice_to_the_old_address_is_logged_and_the_change_stays()
+        {
+            _db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
+            _db.SaveChanges();
+            var mail = new CapturingEmail { FailFor = "ali@test" };
+            var logger = new ListLogger<ProfileController>();
+            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), mail, logger)
+                { ControllerContext = As("ali") };
+            await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "secret-pass" });
+            var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single().Body, @"\d{6}").Value;
+
+            Assert.IsType<OkObjectResult>(await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code }));
+            Assert.Equal("new@test", _db.Users.Single(u => u.Id == _ali.Id).Email);
+            Assert.Contains(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning && e.Error?.Message == "smtp down");
+        }
+
+        [Fact]
         public async Task Email_change_code_dies_after_five_wrong_tries()
         {
             _db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
             _db.SaveChanges();
             var mail = new CapturingEmail();
-            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), mail)
+            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), mail, NullLogger<ProfileController>.Instance)
                 { ControllerContext = As("ali") };
             await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "secret-pass" });
             var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single().Body, @"\d{6}").Value;
@@ -221,7 +245,7 @@ namespace EdTechApi.Tests
             var context = As("ali");
             context.HttpContext.Request.Scheme = "http";
             context.HttpContext.Request.Host = new HostString("localhost:5157");
-            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), new NoEmail()) { ControllerContext = context };
+            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = context };
 
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://evil.test/uploads/x.png" }));
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://localhost:5157/uploads/../x.png" }));
@@ -232,7 +256,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task At_most_five_badges_can_be_featured()
         {
-            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), new NoEmail()) { ControllerContext = As("ali") };
+            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = As("ali") };
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateFeaturedBadges(new FeaturedBadgesRequest
             {
                 BadgeIds = new() { "a", "b", "c", "d", "e", "f" }

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using EdTechApi.API.Controllers;
@@ -65,7 +66,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task Teacher_renaming_themselves_updates_their_courses()
         {
-            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), null!)
+            var profile = new ProfileController(null!, null!, _db, new EnrollmentService(_db), new MemoryCache(new MemoryCacheOptions()), null!, NullLogger<ProfileController>.Instance)
             {
                 ControllerContext = new ControllerContext
                 {

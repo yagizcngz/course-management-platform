@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 ﻿using EdTechApi.API.Helpers;
 using EdTechApi.Business.Interfaces;
 using EdTechApi.Business.Services;
@@ -25,9 +26,10 @@ namespace EdTechApi.API.Controllers
         private readonly IEnrollmentService _enrollmentService;
         private readonly IMemoryCache _cache;
         private readonly IEmailService _emailService;
+        private readonly ILogger<ProfileController> _logger;
 
         public ProfileController(IStudentService studentService, ITeacherService teacherService, AppDbContext context,
-            IEnrollmentService enrollmentService, IMemoryCache cache, IEmailService emailService)
+            IEnrollmentService enrollmentService, IMemoryCache cache, IEmailService emailService, ILogger<ProfileController> logger)
         {
             _studentService = studentService;
             _teacherService = teacherService;
@@ -35,6 +37,7 @@ namespace EdTechApi.API.Controllers
             _enrollmentService = enrollmentService;
             _cache = cache;
             _emailService = emailService;
+            _logger = logger;
         }
 
         // Rozetler için ham sayılar (öğrenme ve öğretme); rozet kuralları arayüzde, lib/badges.ts
@@ -459,7 +462,7 @@ namespace EdTechApi.API.Controllers
                     await _emailService.SendEmailAsync(oldEmail, "E-Kurs e-posta adresiniz değişti",
                         "<p>E-Kurs hesabınızın e-posta adresi değiştirildi. Bu değişikliği siz yapmadıysanız hemen destek ile iletişime geçin.</p>");
                 }
-                catch (Exception) { /* bildirim en iyi çaba */ }
+                catch (Exception ex) { _logger.LogWarning(ex, "Could not tell the old address about user {UserId}'s e-mail change", user.Id); }
             }
             return Ok(new { message = "E-posta adresiniz başarıyla güncellendi." });
         }

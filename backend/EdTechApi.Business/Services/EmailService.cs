@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using EdTechApi.Business.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace EdTechApi.Business.Services
 {
@@ -12,11 +13,13 @@ namespace EdTechApi.Business.Services
     {
         private readonly IConfiguration _configuration;
         private readonly IHostEnvironment _env;
+        private readonly ILogger<EmailService> _logger;
 
-        public EmailService(IConfiguration configuration, IHostEnvironment env)
+        public EmailService(IConfiguration configuration, IHostEnvironment env, ILogger<EmailService> logger)
         {
             _configuration = configuration;
             _env = env;
+            _logger = logger;
         }
 
         public async Task SendEmailAsync(string toEmail, string subject, string body)
@@ -35,7 +38,7 @@ namespace EdTechApi.Business.Services
                 // canlıda doğrulama kodları günlüğe düşmez ve "gönderildi" denmez: gönderim açıkça başarısız olur
                 if (!_env.IsDevelopment())
                     throw new InvalidOperationException("Smtp yapılandırılmamış; e-posta gönderilemiyor.");
-                Console.WriteLine($"[SIMULATED EMAIL] To: {toEmail}\nSubject: {subject}\nBody: {body}");
+                _logger.LogInformation("Simulated e-mail to {To}. Subject: {Subject}. Body: {Body}", toEmail, subject, body);
                 return; // Simulate success
             }
 
