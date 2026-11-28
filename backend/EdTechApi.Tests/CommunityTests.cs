@@ -99,7 +99,7 @@ namespace EdTechApi.Tests
             Db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
             Db.SaveChanges();
             var mail = new CapturingEmail();
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), mail, NullLogger<ProfileController>.Instance)
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), mail, NullLogger<ProfileController>.Instance)
                 { ControllerContext = As("ali") };
 
             Assert.IsType<BadRequestObjectResult>(await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "wrong" }));
@@ -108,14 +108,14 @@ namespace EdTechApi.Tests
             var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single(m => m.To == "new@test").Body, @"\d{6}").Value;
 
             // the code is bound to the address it was sent to
-            Assert.IsType<BadRequestObjectResult>(await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "other@test", VerificationCode = code }));
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "other@test", VerificationCode = code })));
             Assert.Equal("ali@test", Db.Users.Single(u => u.Id == _ali.Id).Email);
-            Assert.IsType<OkObjectResult>(await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code }));
+            Assert.IsType<OkObjectResult>(await Mapped.Run(profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code })));
             Assert.Equal("new@test", Db.Users.Single(u => u.Id == _ali.Id).Email);
             Assert.Equal("new@test", Db.Students.Single(s => s.UserId == _ali.Id).Email);
             Assert.Contains(mail.Sent, m => m.To == "ali@test"); // the old address is told
             // single use
-            Assert.IsType<BadRequestObjectResult>(await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code }));
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code })));
         }
 
         [Fact]
@@ -125,12 +125,12 @@ namespace EdTechApi.Tests
             Db.SaveChanges();
             var mail = new CapturingEmail { FailFor = "ali@test" };
             var logger = new ListLogger<ProfileController>();
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), mail, logger)
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), mail, logger)
                 { ControllerContext = As("ali") };
             await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "secret-pass" });
             var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single().Body, @"\d{6}").Value;
 
-            Assert.IsType<OkObjectResult>(await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code }));
+            Assert.IsType<OkObjectResult>(await Mapped.Run(profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code })));
             Assert.Equal("new@test", Db.Users.Single(u => u.Id == _ali.Id).Email);
             Assert.Contains(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning && e.Error?.Message == "smtp down");
         }
@@ -141,15 +141,38 @@ namespace EdTechApi.Tests
             Db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
             Db.SaveChanges();
             var mail = new CapturingEmail();
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), mail, NullLogger<ProfileController>.Instance)
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), mail, NullLogger<ProfileController>.Instance)
                 { ControllerContext = As("ali") };
             await profile.SendEmailChangeCode(new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "secret-pass" });
             var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single().Body, @"\d{6}").Value;
             var wrong = code == "000000" ? "111111" : "000000";
-            for (var i = 0; i < ProfileController.MaxEmailCodeAttempts; i++)
-                await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = wrong });
-            Assert.IsType<BadRequestObjectResult>(await profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code }));
+            for (var i = 0; i < VerificationCodeService.MaxAttempts; i++)
+                await Mapped.Run(profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = wrong }));
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = code })));
             Assert.Equal("ali@test", Db.Users.Single(u => u.Id == _ali.Id).Email);
+        }
+
+        [Fact]
+        public async Task Asking_again_for_an_email_change_code_resends_the_live_one()
+        {
+            Db.Users.Single(u => u.Id == _ali.Id).Password = BCrypt.Net.BCrypt.HashPassword("secret-pass");
+            Db.SaveChanges();
+            var mail = new CapturingEmail();
+            var cache = new MemoryCache(new MemoryCacheOptions());
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(cache), mail, NullLogger<ProfileController>.Instance)
+                { ControllerContext = As("ali") };
+            var ask = new EmailChangeCodeRequest { NewEmail = "new@test", CurrentPassword = "secret-pass" };
+
+            await profile.SendEmailChangeCode(ask);
+            cache.Remove("otp-sent:new@test"); // past the one-minute cooldown
+            await profile.SendEmailChangeCode(ask);
+
+            // still six digits (PLAN A1), and the second mail repeats the first code instead of replacing it
+            var codes = mail.Sent.Select(m => System.Text.RegularExpressions.Regex.Match(m.Body, @">(\d{6})<").Groups[1].Value).ToList();
+            Assert.Equal(2, codes.Count);
+            Assert.Equal(6, codes[0].Length);
+            Assert.Equal(codes[0], codes[1]);
+            Assert.IsType<OkObjectResult>(await Mapped.Run(profile.ChangeEmail(new ChangeEmailRequest { NewEmail = "new@test", VerificationCode = codes[0] })));
         }
 
         private sealed class NoEmail : IEmailService
@@ -161,7 +184,7 @@ namespace EdTechApi.Tests
         public async Task Public_signup_never_grants_a_staff_role_but_admins_can_create_one()
         {
             var mail = new CapturingEmail();
-            var auth = new AuthController(new ConfigurationBuilder().Build(), Db, new MemoryCache(new MemoryCacheOptions()), mail)
+            var auth = new AuthController(new ConfigurationBuilder().Build(), Db, new MemoryCache(new MemoryCacheOptions()), mail, new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())))
                 { ControllerContext = As("root", "Admin") };
             Assert.IsType<OkObjectResult>(await auth.SendVerificationEmail(new SendVerificationEmailRequest { Email = "x@test" }));
             var code = System.Text.RegularExpressions.Regex.Match(mail.Sent.Single().Body, @">([A-Z2-9]{8})<").Groups[1].Value;
@@ -233,7 +256,7 @@ namespace EdTechApi.Tests
             var context = As("ali");
             context.HttpContext.Request.Scheme = "http";
             context.HttpContext.Request.Host = new HostString("localhost:5157");
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = context };
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = context };
 
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://evil.test/uploads/x.png" }));
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateMe(new UpdateProfileRequest { ProfilePictureUrl = "http://localhost:5157/uploads/../x.png" }));
@@ -244,7 +267,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task At_most_five_badges_can_be_featured()
         {
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = As("ali") };
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), new NoEmail(), NullLogger<ProfileController>.Instance) { ControllerContext = As("ali") };
             Assert.IsType<BadRequestObjectResult>(await profile.UpdateFeaturedBadges(new FeaturedBadgesRequest
             {
                 BadgeIds = new() { "a", "b", "c", "d", "e", "f" }

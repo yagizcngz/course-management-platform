@@ -55,7 +55,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task Teacher_renaming_themselves_updates_their_courses()
         {
-            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new MemoryCache(new MemoryCacheOptions()), null!, NullLogger<ProfileController>.Instance)
+            var profile = new ProfileController(null!, null!, Db, new EnrollmentService(Db), new VerificationCodeService(new MemoryCache(new MemoryCacheOptions())), null!, NullLogger<ProfileController>.Instance)
             {
                 ControllerContext = new ControllerContext
                 {

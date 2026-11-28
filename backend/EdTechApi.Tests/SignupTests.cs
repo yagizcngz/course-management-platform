@@ -47,10 +47,10 @@ namespace EdTechApi.Tests
         {
             Assert.IsType<OkObjectResult>(await Auth().SendVerificationEmail(new SendVerificationEmailRequest { Email = "new@test.example" }));
             _code = System.Text.RegularExpressions.Regex.Match(_outbox.LastBody, @">([A-Z2-9]{8})<").Groups[1].Value;
-            Assert.Equal(AuthController.CodeLength, _code.Length);
+            Assert.Equal(VerificationCodeService.LetterCodeLength, _code.Length);
         }
 
-        private AuthController Auth() => new(new ConfigurationBuilder().Build(), Db, _cache, _outbox)
+        private AuthController Auth() => new(new ConfigurationBuilder().Build(), Db, _cache, _outbox, new VerificationCodeService(_cache))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -75,10 +75,10 @@ namespace EdTechApi.Tests
         {
             await SendCode();
 
-            Assert.IsType<BadRequestObjectResult>(await Auth().Register(Request("taken")));
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(Auth().Register(Request("taken"))));
             // the same code still works after a validation error, and only once
-            Assert.IsType<OkObjectResult>(await Auth().Register(Request("fresh")));
-            Assert.IsType<BadRequestObjectResult>(await Auth().Register(Request("again")));
+            Assert.IsType<OkObjectResult>(await Mapped.Run(Auth().Register(Request("fresh"))));
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(Auth().Register(Request("again"))));
         }
 
         [Fact]
@@ -88,7 +88,7 @@ namespace EdTechApi.Tests
             var request = Request("shorty");
             request.Password = "1234567";
 
-            Assert.IsType<BadRequestObjectResult>(await Auth().Register(request));
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(Auth().Register(request)));
             Assert.False(Db.Users.Any(u => u.Username == "shorty"));
         }
 
@@ -96,7 +96,7 @@ namespace EdTechApi.Tests
         public async Task Approved_applicant_becomes_a_teacher_and_can_still_delete_the_account()
         {
             await SendCode();
-            Assert.IsType<OkObjectResult>(await Auth().Register(Request("applicant", teacher: true)));
+            Assert.IsType<OkObjectResult>(await Mapped.Run(Auth().Register(Request("applicant", teacher: true))));
             var user = Db.Users.Single(u => u.Username == "applicant");
             Assert.Equal("User", user.Role); // no invite code: a learner until approved
             var app = Db.TeacherApplications.Single();

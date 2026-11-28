@@ -44,7 +44,7 @@ namespace EdTechApi.Tests
             public string LastCode => Regex.Match(Sent[^1].Body, @">([A-Z2-9]{8})<").Groups[1].Value;
         }
 
-        private AuthController Auth(string ip = Owner) => new(new ConfigurationBuilder().Build(), Db, _cache, _outbox)
+        private AuthController Auth(string ip = Owner) => new(new ConfigurationBuilder().Build(), Db, _cache, _outbox, new VerificationCodeService(_cache))
         {
             ControllerContext = new ControllerContext
             {
@@ -56,7 +56,7 @@ namespace EdTechApi.Tests
             Auth().ForgotPassword(new SendVerificationEmailRequest { Email = email });
 
         private Task<IActionResult> Reset(string code, string password = "New-Pass-2", string ip = Owner) =>
-            Auth(ip).ResetPassword(new ResetPasswordRequest { Email = "ayse@test.example", Code = code, NewPassword = password });
+            Mapped.Run(Auth(ip).ResetPassword(new ResetPasswordRequest { Email = "ayse@test.example", Code = code, NewPassword = password }));
 
         private string StoredHash() => Db.Users.AsNoTracking().Single(u => u.Username == "ayse").Password;
 
@@ -75,7 +75,7 @@ namespace EdTechApi.Tests
         {
             Assert.IsType<OkObjectResult>(await Ask("AYSE@test.example "));
             var code = _outbox.LastCode;
-            Assert.Equal(AuthController.CodeLength, code.Length);
+            Assert.Equal(VerificationCodeService.LetterCodeLength, code.Length);
 
             // a short password keeps the code so the user can retry; lower case and a dash are fine
             Assert.IsType<BadRequestObjectResult>(await Reset(code, "short"));

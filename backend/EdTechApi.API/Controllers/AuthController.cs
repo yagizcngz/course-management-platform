@@ -23,18 +23,18 @@ namespace EdTechApi.API.Controllers
         private readonly AppDbContext _context;
         private readonly IMemoryCache _memoryCache;
         private readonly IEmailService _emailService;
+        private readonly IVerificationCodeService _codes;
 
-
-
-        public AuthController(IConfiguration configuration, AppDbContext context, IMemoryCache memoryCache, IEmailService emailService)
+        public AuthController(IConfiguration configuration, AppDbContext context, IMemoryCache memoryCache, IEmailService emailService,
+            IVerificationCodeService codes)
         {
             _configuration = configuration;
             _context = context;
             _memoryCache = memoryCache;
             _emailService = emailService;
+            _codes = codes;
         }
 
-        private const int MaxOtpAttempts = 5;
         public const int MinPasswordLength = 8; // registration and password change use the same rule
         private const int MinTeacherBio = 40;
         public const int MaxTeacherBio = 2000;
@@ -44,45 +44,8 @@ namespace EdTechApi.API.Controllers
         private static readonly TimeSpan SignupCodeLifetime = TimeSpan.FromMinutes(5);
         private static readonly TimeSpan ResetCodeLifetime = TimeSpan.FromMinutes(10);
 
-        // One-time code sent via email: 8 characters, no confusing letters (0/O, 1/I); ~10^12 possibilities
-        public const int CodeLength = 8;
-        private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        private sealed record PendingCode(string Code, DateTime ExpiresAt);
-        private enum CodeCheck { Ok, Wrong, Locked }
-
-        private static string CodeKey(string purpose, string email) => $"{purpose}:{email.Trim().ToLowerInvariant()}";
-
-        // If an unexpired code exists, the same one is resent: someone else's "kod gönder" cannot change the owner's code
-        private PendingCode IssueCode(string purpose, string email, TimeSpan lifetime)
-        {
-            var key = CodeKey(purpose, email);
-            if (_memoryCache.TryGetValue(key, out PendingCode? live) && live!.ExpiresAt > DateTime.UtcNow) return live;
-            var code = new string(Enumerable.Range(0, CodeLength)
-                .Select(_ => CodeAlphabet[System.Security.Cryptography.RandomNumberGenerator.GetInt32(CodeAlphabet.Length)]).ToArray());
-            var fresh = new PendingCode(code, DateTime.UtcNow + lifetime);
-            _memoryCache.Set(key, fresh, lifetime);
-            return fresh;
-        }
-
-        // Failed attempts are counted per address + client (IP): attempts by a stranger do not exhaust the owner's 5 attempts.
-        // Counter is tied to the code; a locked client requests a new code once the code expires.
-        private CodeCheck CheckCode(string purpose, string email, string? typed)
-        {
-            if (!_memoryCache.TryGetValue(CodeKey(purpose, email), out PendingCode? live) || live == null) return CodeCheck.Wrong;
-            var failKey = $"{CodeKey(purpose, email)}:fail:{HttpContext.Connection.RemoteIpAddress}:{live.Code}";
-            var fails = _memoryCache.TryGetValue(failKey, out int f) ? f : 0;
-            if (fails >= MaxOtpAttempts) return CodeCheck.Locked;
-            // spaces, dashes, and lowercase letters are accepted ("abcd-2345")
-            if (new string((typed ?? "").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant() == live.Code) return CodeCheck.Ok;
-            _memoryCache.Set(failKey, fails + 1, live.ExpiresAt);
-            return fails + 1 >= MaxOtpAttempts ? CodeCheck.Locked : CodeCheck.Wrong;
-        }
-
-        private IActionResult CodeError(CodeCheck check) => BadRequest(check == CodeCheck.Locked
-            ? "Çok fazla hatalı kod denemesi. Kodun süresi dolunca yeni kod isteyin."
-            : "Geçersiz veya süresi dolmuş doğrulama kodu.");
-
-        private static int MinutesLeft(PendingCode code) => (int)Math.Ceiling((code.ExpiresAt - DateTime.UtcNow).TotalMinutes);
+        // wrong-code tries are counted per address + client IP
+        private string Client => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "";
 
         [EnableRateLimiting("auth")]
         [HttpPost("send-verification-email")]
@@ -95,20 +58,18 @@ namespace EdTechApi.API.Controllers
             if (emailExists)
                 return BadRequest("Bu e-posta adresi zaten kullanımda.");
 
-            // one code per minute to the same address: per-IP limit does not stop filling someone's inbox from different IPs
-            var cooldownKey = $"otp-sent:{request.Email.ToLowerInvariant()}";
-            if (_memoryCache.TryGetValue(cooldownKey, out _))
+            // shared with the e-mail change code: one code per minute to the same address
+            if (!_codes.TryStartCooldown("otp", request.Email))
                 return StatusCode(429, "Bu adrese az önce kod gönderildi. Lütfen bir dakika sonra tekrar deneyin.");
-            _memoryCache.Set(cooldownKey, true, TimeSpan.FromMinutes(1));
 
-            var code = IssueCode(SignupPurpose, request.Email, SignupCodeLifetime);
+            var code = _codes.Issue(SignupPurpose, request.Email, SignupCodeLifetime);
 
             var subject = "E-Kurs Kayıt Doğrulama Kodu";
             var body = $@"
                 <h3>E-Kurs Sistemine Hoş Geldiniz!</h3>
                 <p>Kayıt işleminizi tamamlamak için doğrulama kodunuz:</p>
                 <h2 style='color: #4285F4; letter-spacing: 4px;'>{code.Code}</h2>
-                <p>Bu kod {MinutesLeft(code)} dakika boyunca geçerlidir.</p>
+                <p>Bu kod {code.MinutesLeft} dakika boyunca geçerlidir.</p>
             ";
 
             await _emailService.SendEmailAsync(request.Email, subject, body);
@@ -116,7 +77,7 @@ namespace EdTechApi.API.Controllers
             return Ok(new
             {
                 message = "Doğrulama kodu e-posta adresinize gönderildi.",
-                expiresInSeconds = (int)(code.ExpiresAt - DateTime.UtcNow).TotalSeconds
+                expiresInSeconds = code.SecondsLeft
             });
         }
 
@@ -126,8 +87,7 @@ namespace EdTechApi.API.Controllers
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
         {
-            var check = CheckCode(SignupPurpose, request.Email, request.VerificationCode);
-            if (check != CodeCheck.Ok) return CodeError(check);
+            _codes.Verify(SignupPurpose, request.Email, request.VerificationCode, Client);
             // code is not deleted here: remains valid during its 5-minute duration, so that in case of a taken username
             // validation error, user can retry without requesting a new code; deleted once registration completes
 
@@ -152,7 +112,7 @@ namespace EdTechApi.API.Controllers
                 request.ApplyAsTeacher ? new TeacherApplication { Branch = branch!, AboutMe = aboutMe! } : null);
 
             // If registration was successful, we delete the code from cache (single use)
-            _memoryCache.Remove(CodeKey(SignupPurpose, request.Email));
+            _codes.Remove(SignupPurpose, request.Email);
 
             return Ok(new
             {
@@ -174,19 +134,18 @@ namespace EdTechApi.API.Controllers
                 return BadRequest(EmailRule.Error);
 
             var key = email.ToLowerInvariant();
-            if (_memoryCache.TryGetValue($"{ResetPurpose}-sent:{key}", out _))
+            if (!_codes.TryStartCooldown(ResetPurpose, email))
                 return StatusCode(429, "Bu adrese az önce kod gönderildi. Lütfen bir dakika sonra tekrar deneyin.");
-            _memoryCache.Set($"{ResetPurpose}-sent:{key}", true, TimeSpan.FromMinutes(1));
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == key);
             if (user != null && user.Role != UserRoles.Deleted)
             {
-                var code = IssueCode(ResetPurpose, email, ResetCodeLifetime);
+                var code = _codes.Issue(ResetPurpose, email, ResetCodeLifetime);
                 await _emailService.SendEmailAsync(user.Email!, "E-Kurs Şifre Sıfırlama Kodu", $@"
                 <h3>Şifre sıfırlama isteği</h3>
                 <p>Şifrenizi sıfırlamak için kodunuz:</p>
                 <h2 style='color: #4285F4; letter-spacing: 4px;'>{code.Code}</h2>
-                <p>Bu kod {MinutesLeft(code)} dakika boyunca geçerlidir. İsteği siz yapmadıysanız bu e-postayı yok sayın.</p>
+                <p>Bu kod {code.MinutesLeft} dakika boyunca geçerlidir. İsteği siz yapmadıysanız bu e-postayı yok sayın.</p>
             ");
             }
 
@@ -200,13 +159,12 @@ namespace EdTechApi.API.Controllers
         {
             var email = (request.Email ?? "").Trim();
             var key = email.ToLowerInvariant();
-            var check = CheckCode(ResetPurpose, email, request.Code);
-            if (check != CodeCheck.Ok) return CodeError(check);
+            _codes.Verify(ResetPurpose, email, request.Code, Client);
             if ((request.NewPassword ?? "").Length < MinPasswordLength)
                 return BadRequest($"Şifre en az {MinPasswordLength} karakter olmalıdır.");
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == key);
-            _memoryCache.Remove(CodeKey(ResetPurpose, email));
+            _codes.Remove(ResetPurpose, email);
             if (user == null || user.Role == UserRoles.Deleted)
                 return BadRequest("Geçersiz veya süresi dolmuş doğrulama kodu.");
 

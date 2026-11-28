@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
@@ -24,18 +23,18 @@ namespace EdTechApi.API.Controllers
         private readonly ITeacherService _teacherService;
         private readonly AppDbContext _context;
         private readonly IEnrollmentService _enrollmentService;
-        private readonly IMemoryCache _cache;
+        private readonly IVerificationCodeService _codes;
         private readonly IEmailService _emailService;
         private readonly ILogger<ProfileController> _logger;
 
         public ProfileController(IStudentService studentService, ITeacherService teacherService, AppDbContext context,
-            IEnrollmentService enrollmentService, IMemoryCache cache, IEmailService emailService, ILogger<ProfileController> logger)
+            IEnrollmentService enrollmentService, IVerificationCodeService codes, IEmailService emailService, ILogger<ProfileController> logger)
         {
             _studentService = studentService;
             _teacherService = teacherService;
             _context = context;
             _enrollmentService = enrollmentService;
-            _cache = cache;
+            _codes = codes;
             _emailService = emailService;
             _logger = logger;
         }
@@ -376,11 +375,9 @@ namespace EdTechApi.API.Controllers
             return Ok(new { message = "Şifreniz başarıyla değiştirildi." });
         }
 
-        public const int MaxEmailCodeAttempts = 5;
         private static readonly TimeSpan EmailCodeLifetime = TimeSpan.FromMinutes(10);
-        private record PendingEmailChange(string Email, string Code);
-        private static string EmailChangeKey(int userId) => $"email-change:{userId}";
-        private static string EmailChangeFailKey(int userId) => $"email-change-fail:{userId}";
+        // the code is bound to the user and to the new address it was sent to
+        private static string EmailChangePurpose(int userId) => $"email-change:{userId}";
 
         // Email change is two-step: first request a code to the new address using current password, address changes only with that code.
         // Requiring password prevents a stolen token from moving account to its own address; code verifies address owner.
@@ -399,20 +396,16 @@ namespace EdTechApi.API.Controllers
             if (await _context.Users.AnyAsync(u => u.Email == newEmail && u.Id != user.Id))
                 return BadRequest("Bu e-posta adresi zaten kullanımda.");
 
-            // same rate limit as registration code: one code per address per minute
-            var cooldownKey = $"otp-sent:{newEmail.ToLowerInvariant()}";
-            if (_cache.TryGetValue(cooldownKey, out _))
+            // same cooldown as the sign-up code: one code per address per minute
+            if (!_codes.TryStartCooldown("otp", newEmail))
                 return StatusCode(429, "Bu adrese az önce kod gönderildi. Lütfen bir dakika sonra tekrar deneyin.");
-            _cache.Set(cooldownKey, true, TimeSpan.FromMinutes(1));
 
-            var code = System.Security.Cryptography.RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-            _cache.Set(EmailChangeKey(user.Id), new PendingEmailChange(newEmail, code), EmailCodeLifetime);
-            _cache.Remove(EmailChangeFailKey(user.Id));
+            var code = _codes.Issue(EmailChangePurpose(user.Id), newEmail, EmailCodeLifetime, CodeFormat.Digits);
 
             await _emailService.SendEmailAsync(newEmail, "E-Kurs E-posta Değişikliği Doğrulama Kodu", $@"
                 <p>E-Kurs hesabınızın e-posta adresini bu adresle değiştirmek için doğrulama kodunuz:</p>
-                <h2 style='color: #4285F4;'>{code}</h2>
-                <p>Bu kod {EmailCodeLifetime.TotalMinutes:0} dakika boyunca geçerlidir. Bu isteği siz yapmadıysanız bu e-postayı yok sayın.</p>");
+                <h2 style='color: #4285F4;'>{code.Code}</h2>
+                <p>Bu kod {code.MinutesLeft} dakika boyunca geçerlidir. Bu isteği siz yapmadıysanız bu e-postayı yok sayın.</p>");
             return Ok(new { message = "Doğrulama kodu e-posta adresinize gönderildi." });
         }
 
@@ -424,31 +417,21 @@ namespace EdTechApi.API.Controllers
             if (user == null) return NotFound("Kullanıcı bulunamadı.");
 
             var newEmail = (request.NewEmail ?? "").Trim();
-            var key = EmailChangeKey(user.Id);
-            if (!_cache.TryGetValue(key, out PendingEmailChange? pending) || pending == null
-                || pending.Code != request.VerificationCode || !string.Equals(pending.Email, newEmail, StringComparison.OrdinalIgnoreCase))
-            {
-                // against brute force: code becomes invalid after 5 failed attempts, a new one must be requested
-                var failKey = EmailChangeFailKey(user.Id);
-                var fails = _cache.Get<int>(failKey) + 1;
-                _cache.Set(failKey, fails, EmailCodeLifetime);
-                if (fails >= MaxEmailCodeAttempts) _cache.Remove(key);
-                return BadRequest("Geçersiz veya süresi dolmuş doğrulama kodu.");
-            }
+            // five wrong tries lock the code until it expires (counted per user, so another IP gains nothing)
+            _codes.Verify(EmailChangePurpose(user.Id), newEmail, request.VerificationCode, $"user:{user.Id}");
 
             // address might have been transferred to another account after code was requested
-            if (await _context.Users.AnyAsync(u => u.Email == pending.Email && u.Id != user.Id))
+            if (await _context.Users.AnyAsync(u => u.Email == newEmail && u.Id != user.Id))
                 return BadRequest("Bu e-posta adresi zaten kullanımda.");
 
             var oldEmail = user.Email;
-            user.Email = pending.Email;
+            user.Email = newEmail;
             var student = await _context.Students.FirstOrDefaultAsync(s => s.UserId == user.Id);
-            if (student != null) student.Email = pending.Email;
+            if (student != null) student.Email = newEmail;
             var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.UserId == user.Id);
-            if (teacher != null) teacher.Email = pending.Email;
+            if (teacher != null) teacher.Email = newEmail;
             await _context.SaveChangesAsync();
-            _cache.Remove(key);
-            _cache.Remove(EmailChangeFailKey(user.Id));
+            _codes.Remove(EmailChangePurpose(user.Id), newEmail);
 
             // notify old address: so owner notices if they didn't make the change. Delivery failure does not revert change.
             if (!string.IsNullOrWhiteSpace(oldEmail))
