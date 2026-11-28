@@ -11,7 +11,7 @@ import { useCatalogHeading } from "../components/useCatalogHeading";
 import { RatingSummary } from "../components/StarRating";
 import { useCourseStats } from "../components/useCourseStats";
 import { getCourseImage, type CourseData } from "../components/courseHelpers";
-import { CourseCard } from "../components/landing/VariantAtelier";
+import { CourseCard } from "../components/landing/CourseCard";
 import { courseRank, price } from "../components/landing/catalog";
 import { rankBy } from "@/lib/search";
 import {

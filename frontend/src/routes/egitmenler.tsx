@@ -6,7 +6,7 @@ import { Search } from "lucide-react";
 import { GuestCourseModal, PageIntro, PublicPage } from "../components/PublicPage";
 import { ProfileModal, type ProfileTarget } from "../components/ProfileModal";
 import { Stagger, StaggerItem } from "../components/motion";
-import { Portrait } from "../components/landing/VariantAtelier";
+import { Portrait } from "../components/landing/Portrait";
 import { price } from "../components/landing/catalog";
 import { matchesSearch } from "@/lib/search";
 import { usePublicCatalog } from "../components/landing/usePublicCatalog";
