@@ -1,20 +1,21 @@
-﻿using EdTechApi.Core.Entities;
+﻿using EdTechApi.Core.DTOs;
 
 namespace EdTechApi.Business.Interfaces
 {
     public interface ITeacherService
     {
-        Task<IEnumerable<Teacher>> GetAllTeachersAsync();
-        Task<Teacher?> GetTeacherByIdAsync(int id);
-        Task AddTeacherAsync(Teacher teacher);
-        Task<bool> UpdateTeacherAsync(int id, Teacher updatedTeacher);
+        Task<List<TeacherDto>> GetAllTeachersAsync();
+        Task<TeacherDto?> GetTeacherByIdAsync(int id);
+        // Invalid or dropped-but-still-taught branches: DomainException
+        Task<TeacherDto> AddTeacherAsync(TeacherRequest request);
+        Task<bool> UpdateTeacherAsync(int id, TeacherRequest request);
         Task DeleteTeacherAsync(int id);
 
         // Returns list of soft-deleted teachers — for Reports page
-        Task<IEnumerable<Teacher>> GetDeletedTeachersAsync();
+        Task<List<TeacherDto>> GetDeletedTeachersAsync();
 
         // Branch change request: requested by teacher (replaces old pending), admin approves or rejects.
-        // Errors: KeyNotFoundException (not found), ArgumentException (invalid branch), InvalidOperationException (rule).
+        // Errors: NotFoundException, ConflictException (already reviewed), DomainException (invalid branch or rule).
         Task<EdTechApi.Business.Services.BranchRequestView?> GetLatestBranchRequestAsync(int teacherId);
         Task<List<EdTechApi.Business.Services.BranchRequestView>> GetBranchRequestsAsync(bool pendingOnly);
         Task<EdTechApi.Business.Services.BranchRequestView> RequestBranchChangeAsync(int teacherId, string? requested);

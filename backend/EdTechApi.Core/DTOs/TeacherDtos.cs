@@ -1,0 +1,26 @@
+using System.Linq.Expressions;
+using EdTechApi.Core.Entities;
+
+namespace EdTechApi.Core.DTOs
+{
+    public record TeacherDto(int Id, string FirstName, string LastName, string TeacherNumber, string Email, string? Branch,
+        DateTime CreatedAt, string? ProfilePictureUrl, string? AboutMe, int? UserId, bool IsDeleted, DateTime? DeletedAt)
+    {
+        public static readonly Expression<Func<Teacher, TeacherDto>> FromEntity = t => new TeacherDto(t.Id, t.FirstName, t.LastName,
+            t.TeacherNumber, t.Email, t.Branch, t.CreatedAt, t.ProfilePictureUrl, t.AboutMe, t.UserId, t.IsDeleted, t.DeletedAt);
+
+        private static readonly Func<Teacher, TeacherDto> Map = FromEntity.Compile();
+        public static TeacherDto From(Teacher t) => Map(t);
+    }
+
+    // Admin create/edit of a teacher. Branch: one or more category names, comma-separated; the number is generated.
+    public class TeacherRequest
+    {
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string? Branch { get; set; }
+        public string? AboutMe { get; set; }
+        public string? ProfilePictureUrl { get; set; }
+    }
+}

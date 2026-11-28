@@ -314,14 +314,12 @@ function TeachersPage() {
         method: "PUT",
         headers: authHeaders(),
         body: JSON.stringify({
-          Id: teacherId,
-          FirstName: editFirstName,
-          LastName: editLastName,
-          Email: editEmail,
-          Branch: editBranch.join(", "),
-          AboutMe: editAboutMe,
-          ProfilePictureUrl: editProfilePictureUrl,
-          Date: selectedProfileTeacher.date,
+          firstName: editFirstName,
+          lastName: editLastName,
+          email: editEmail,
+          branch: editBranch.join(", "),
+          aboutMe: editAboutMe,
+          profilePictureUrl: editProfilePictureUrl,
         }),
       });
 

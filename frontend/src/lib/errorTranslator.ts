@@ -149,8 +149,8 @@ const RULES: Rule[] = [
   [/Bu öğrenci numarası sistemde zaten kayıtlı/i, "studentNumberInUse"],
   [/Öğrenci numarası tam 9 haneli/i, "studentNumberLength"],
   [/Öğrenci numarası boş/i, "studentNumberRequired"],
-  [/Öğrenci adı boş/i, "firstNameRequired"],
-  [/Öğrenci soyadı boş/i, "lastNameRequired"],
+  [/(Öğrenci|Öğretmen) adı boş/i, "firstNameRequired"],
+  [/(Öğrenci|Öğretmen) soyadı boş/i, "lastNameRequired"],
   [/Öğrenci bulunamadı/i, "studentNotFound"],
   [/Silinecek (öğrenci|öğretmen) seçilmedi/i, "nothingSelected"],
 

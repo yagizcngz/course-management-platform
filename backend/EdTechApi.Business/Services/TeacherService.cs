@@ -1,6 +1,7 @@
 ﻿using EdTechApi.Core.Exceptions;
 using EdTechApi.Core.Constants;
 using EdTechApi.Business.Interfaces;
+using EdTechApi.Core.DTOs;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.EntityFrameworkCore;
@@ -16,40 +17,45 @@ namespace EdTechApi.Business.Services
             _context = context;
         }
 
-        public async Task<IEnumerable<Teacher>> GetAllTeachersAsync()
-        {
-            return await _context.Teachers.AsNoTracking().ToListAsync();
-        }
+        public Task<List<TeacherDto>> GetAllTeachersAsync() =>
+            _context.Teachers.AsNoTracking().Select(TeacherDto.FromEntity).ToListAsync();
 
-        public async Task<Teacher?> GetTeacherByIdAsync(int id)
-        {
-            return await _context.Teachers.FindAsync(id);
-        }
+        public Task<TeacherDto?> GetTeacherByIdAsync(int id) =>
+            _context.Teachers.AsNoTracking().Where(t => t.Id == id).Select(TeacherDto.FromEntity).FirstOrDefaultAsync();
 
-        public async Task AddTeacherAsync(Teacher teacher)
+        public async Task<TeacherDto> AddTeacherAsync(TeacherRequest request)
         {
-            await _context.Teachers.AddAsync(teacher);
+            var teacher = new Teacher { Branch = await NormalizeBranchesAsync(request.Branch) };
+            Copy(request, teacher);
+            _context.Teachers.Add(teacher);
             await _context.SaveChangesAsync();
+            teacher.TeacherNumber = MemberNumber.For(teacher.Id);
+            await _context.SaveChangesAsync();
+            return TeacherDto.From(teacher);
         }
 
-        public async Task<bool> UpdateTeacherAsync(int id, Teacher updatedTeacher)
+        // Branches must be categories, and a branch the teacher still has courses in cannot be dropped.
+        public async Task<bool> UpdateTeacherAsync(int id, TeacherRequest request)
         {
             var teacher = await _context.Teachers.FindAsync(id);
-            if (teacher == null)
-            {
-                return false;
-            }
+            if (teacher == null) return false;
 
-            teacher.FirstName = updatedTeacher.FirstName;
-            teacher.LastName = updatedTeacher.LastName;
-            teacher.Email = updatedTeacher.Email;
-            teacher.Branch = updatedTeacher.Branch;
-            teacher.AboutMe = updatedTeacher.AboutMe;
-            teacher.ProfilePictureUrl = updatedTeacher.ProfilePictureUrl;
-
+            var branch = await NormalizeBranchesAsync(request.Branch);
+            await EnsureNoOrphanedCoursesAsync(teacher, branch);
+            teacher.Branch = branch;
+            Copy(request, teacher);
             await _context.SaveChangesAsync();
             await SyncInstructorNameAsync(_context, teacher);
             return true;
+        }
+
+        private static void Copy(TeacherRequest request, Teacher teacher)
+        {
+            teacher.FirstName = request.FirstName.Trim();
+            teacher.LastName = request.LastName.Trim();
+            teacher.Email = request.Email.Trim();
+            teacher.AboutMe = request.AboutMe;
+            teacher.ProfilePictureUrl = request.ProfilePictureUrl;
         }
 
         // Course.Instructor is a copy of instructor name: updated across all instructor's courses when name changes
@@ -88,13 +94,8 @@ namespace EdTechApi.Business.Services
             }
         }
 
-        public async Task<IEnumerable<Teacher>> GetDeletedTeachersAsync()
-        {
-            return await _context.Teachers
-                .IgnoreQueryFilters()
-                .Where(t => t.IsDeleted)
-                .ToListAsync();
-        }
+        public Task<List<TeacherDto>> GetDeletedTeachersAsync() =>
+            _context.Teachers.IgnoreQueryFilters().AsNoTracking().Where(t => t.IsDeleted).Select(TeacherDto.FromEntity).ToListAsync();
 
         // --- Branch change: teacher requests, admin approves ---
 

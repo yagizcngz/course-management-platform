@@ -1,3 +1,4 @@
+using EdTechApi.Core.DTOs;
 using EdTechApi.Core.Constants;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -30,7 +31,7 @@ namespace EdTechApi.Tests
             Db.SaveChanges();
         }
 
-        private async Task<Teacher> ListAs(string username, string role)
+        private async Task<TeacherDto> ListAs(string username, string role)
         {
             var controller = new TeachersController(new TeacherService(Db), Db)
             {
@@ -48,7 +49,7 @@ namespace EdTechApi.Tests
                 }
             };
             var ok = Assert.IsType<OkObjectResult>(await controller.GetAll());
-            return Assert.Single(Assert.IsAssignableFrom<IEnumerable<Teacher>>(ok.Value));
+            return Assert.Single(Assert.IsAssignableFrom<IEnumerable<TeacherDto>>(ok.Value));
         }
 
         [Fact]

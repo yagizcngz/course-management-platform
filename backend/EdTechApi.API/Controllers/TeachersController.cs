@@ -1,6 +1,7 @@
 ﻿using EdTechApi.API.Helpers;
 using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Constants;
+using EdTechApi.Core.DTOs;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.AspNetCore.Authorization;
@@ -27,17 +28,12 @@ namespace EdTechApi.API.Controllers
         public async Task<IActionResult> GetAll()
         {
             var teachers = await _teacherService.GetAllTeachersAsync();
-            foreach (var t in teachers) HidePrivate(t);
-            return Ok(teachers);
+            return Ok(teachers.Select(HidePrivate));
         }
 
-        // Email and instructor number are returned only to admin and instructor themselves (enrollment not tracked, not saved)
-        private void HidePrivate(Teacher t)
-        {
-            if (User.IsAdmin() || (t.UserId != null && t.UserId == User.GetUserId())) return;
-            t.Email = "";
-            t.TeacherNumber = "";
-        }
+        // E-mail and teacher number are returned only to admins and the teacher themselves
+        private TeacherDto HidePrivate(TeacherDto t) =>
+            User.IsAdmin() || (t.UserId != null && t.UserId == User.GetUserId()) ? t : t with { Email = "", TeacherNumber = "" };
 
         // --- Branch change requests: teacher cannot change branch directly, admin approves ---
 
@@ -148,87 +144,24 @@ namespace EdTechApi.API.Controllers
         public async Task<IActionResult> GetById(int id)
         {
             var teacher = await _teacherService.GetTeacherByIdAsync(id);
-            if (teacher == null)
-            {
-                return NotFound("Öğretmen bulunamadı.");
-            }
-            _context.Entry(teacher).State = EntityState.Detached;
-            HidePrivate(teacher);
-            return Ok(teacher);
+            return teacher == null ? NotFound("Öğretmen bulunamadı.") : Ok(HidePrivate(teacher));
         }
 
         [Authorize(Roles = RoleNames.Admins)]
         [HttpPost]
-        public async Task<IActionResult> CreateTeacher([FromBody] Teacher newTeacher)
+        public async Task<IActionResult> CreateTeacher([FromBody] TeacherRequest request)
         {
-            // Branch, to allow matching with course categories, from a fixed list
-            // must be selected — free text is no longer accepted.
-            var category = await _context.Categories.FirstOrDefaultAsync(c => c.Name.ToLower() == (newTeacher.Branch ?? "").ToLower());
-            if (category == null)
-            {
-                var allCategories = await _context.Categories.Select(c => c.Name).ToListAsync();
-                return BadRequest($"Geçersiz branş. Lütfen şu değerlerden birini seçin: {string.Join(", ", allCategories)}");
-            }
-            newTeacher.Branch = category.Name;
-            // Ignore relationship/system fields from body (over-posting)
-            newTeacher.Id = 0; newTeacher.User = null; newTeacher.UserId = null; newTeacher.IsDeleted = false;
-            newTeacher.Courses = new List<Course>();
-
-            await _teacherService.AddTeacherAsync(newTeacher);
-            // same number format as registration and application approval: year + 7-digit ID
-            newTeacher.TeacherNumber = MemberNumber.For(newTeacher.Id);
-            await _context.SaveChangesAsync();
-            return CreatedAtAction(nameof(GetById), new { id = newTeacher.Id }, newTeacher);
+            if (!PictureUrl.IsAllowed(Request, request.ProfilePictureUrl)) return BadRequest(SafeUrl.Error);
+            var teacher = await _teacherService.AddTeacherAsync(request);
+            return CreatedAtAction(nameof(GetById), new { id = teacher.Id }, teacher);
         }
 
         [Authorize(Roles = RoleNames.Admins)]
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateTeacher(int id, [FromBody] Teacher updatedTeacher)
+        public async Task<IActionResult> UpdateTeacher(int id, [FromBody] TeacherRequest request)
         {
-            // Branch, to allow matching with course categories, from a fixed list
-            // must be selected — free text is no longer accepted.
-            // Branch can be multiple comma-separated branches; each must be from list
-            var allCategoryNames = await _context.Categories.Select(c => c.Name).ToListAsync();
-            var requested = (updatedTeacher.Branch ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            var normalized = requested.Select(b => allCategoryNames.FirstOrDefault(n => string.Equals(n, b, StringComparison.OrdinalIgnoreCase))).ToList();
-            if (normalized.Count == 0 || normalized.Any(n => n == null))
-            {
-                return BadRequest($"Geçersiz branş. Lütfen şu değerlerden birini seçin: {string.Join(", ", allCategoryNames)}");
-            }
-            var normalizedBranch = string.Join(", ", normalized);
-            updatedTeacher.Branch = normalizedBranch;
-
-            var existingTeacher = await _teacherService.GetTeacherByIdAsync(id);
-            if (existingTeacher == null)
-            {
-                return NotFound("Öğretmen bulunamadı.");
-            }
-
-            // If branch is actually being changed and matching teacher's current (old) branch,
-            // there are still course(s) assigned to them, do not allow change — otherwise those courses
-            // become "yetim" records that do not match teacher's new branch.
-            var removedBranches = (existingTeacher.Branch ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-                .Where(b => !normalized.Contains(b, StringComparer.OrdinalIgnoreCase)).ToList();
-            if (removedBranches.Count > 0)
-            {
-                var coursesInCurrentBranch = await _context.Courses
-                    .Where(c => c.TeacherId == id && removedBranches.Contains(c.Category))
-                    .ToListAsync();
-
-                if (coursesInCurrentBranch.Any())
-                {
-                    var titles = string.Join(", ", coursesInCurrentBranch.Select(c => c.Title ?? "Bilinmeyen Kurs"));
-                    return BadRequest(
-                        $"Bu öğretmenin branşı değiştirilemez: '{existingTeacher.Branch}' branşındaki şu kurs(lar)a hâlâ atanmış: {titles}. Önce bu kursları başka bir eğitmene atayın, sonra branşı değiştirin.");
-                }
-            }
-
-            var success = await _teacherService.UpdateTeacherAsync(id, updatedTeacher);
-            if (!success)
-            {
-                return NotFound("Öğretmen bulunamadı.");
-            }
-            return NoContent();
+            if (!PictureUrl.IsAllowed(Request, request.ProfilePictureUrl)) return BadRequest(SafeUrl.Error);
+            return await _teacherService.UpdateTeacherAsync(id, request) ? NoContent() : NotFound("Öğretmen bulunamadı.");
         }
 
         [Authorize(Roles = RoleNames.Admins)]

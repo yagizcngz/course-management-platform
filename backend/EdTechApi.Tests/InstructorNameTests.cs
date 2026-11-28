@@ -1,3 +1,4 @@
+using EdTechApi.Core.DTOs;
 using EdTechApi.Core.Constants;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.IdentityModel.Tokens.Jwt;
@@ -24,6 +25,7 @@ namespace EdTechApi.Tests
         {
             _user = new User { Username = "hoca", Role = UserRoles.Teacher, FirstName = "Eski", LastName = "Ad", Email = "h@test" };
             Db.Users.Add(_user);
+            Db.Categories.Add(new Category { Name = "Genel" });
             Db.SaveChanges();
             _teacher = new Teacher { FirstName = "Eski", LastName = "Ad", Email = "h@test", TeacherNumber = "T1", Branch = "Genel", UserId = _user.Id };
             Db.Teachers.Add(_teacher);
@@ -45,7 +47,7 @@ namespace EdTechApi.Tests
         public async Task Admin_rename_updates_the_teachers_courses_only()
         {
             await new TeacherService(Db).UpdateTeacherAsync(_teacher.Id,
-                new Teacher { FirstName = "Yeni", LastName = "Ad", Email = "h@test", Branch = "Genel" });
+                new TeacherRequest { FirstName = "Yeni", LastName = "Ad", Email = "h@test", Branch = "Genel" });
 
             Assert.Equal(new[] { "Yeni Ad", "Yeni Ad", "Başka Biri" }, Instructors());
         }
