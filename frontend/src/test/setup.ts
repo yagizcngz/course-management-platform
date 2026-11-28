@@ -5,6 +5,19 @@ import i18n from "@/i18n";
 // the real locale files, in English, so tests read the same text a visitor does
 await i18n.changeLanguage("en");
 
+// jsdom has no matchMedia; the motion and theme code asks it for reduced motion and dark mode
+window.matchMedia ??= (query: string) =>
+  ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+    dispatchEvent: () => false,
+  }) as MediaQueryList;
+
 afterEach(() => {
   cleanup();
   localStorage.clear();

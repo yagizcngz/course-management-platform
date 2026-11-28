@@ -7,7 +7,7 @@ import { CheckCircle2, Edit2, UploadCloud } from "lucide-react";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
-import { fetchCategories, type Course, type Teacher, API_BASE } from "@/lib/api";
+import { fetchCategories, type Course, API_BASE } from "@/lib/api";
 import { toast } from "sonner";
 
 import {
@@ -165,32 +165,18 @@ function ProfilePage() {
 
     const fetchData = async () => {
       try {
-        const [enrRes, crsRes, tchRes] = await Promise.all([
+        const [enrRes, taughtRes] = await Promise.all([
           fetch(`${API_BASE}/api/enrollments/my-courses`, { headers: authHeaders() }),
-          fetch(`${API_BASE}/api/courses`, { headers: authHeaders() }),
-          fetch(`${API_BASE}/api/teachers`, { headers: authHeaders() }),
+          // the teacher's own courses, not the whole catalogue filtered here
+          isTeacherRoleName(getRoleFromToken(token))
+            ? fetch(`${API_BASE}/api/teachers/me/courses`, { headers: authHeaders() })
+            : null,
         ]);
 
         if (enrRes.ok) {
           setEnrollments(await enrRes.json());
         }
-
-        if (crsRes.ok && tchRes.ok) {
-          const allCourses = await crsRes.json();
-          const teachers = await tchRes.json();
-
-          const payload = parseJwt(token);
-          const email =
-            payload?.["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"] ||
-            payload?.email;
-          const me = teachers.find((t: Teacher) => email && t.email === email);
-          const myTeacherId = me ? me.id : null;
-
-          const myTaughtCourses = allCourses.filter((c: Course) => {
-            return myTeacherId && c.teacherId === myTeacherId;
-          });
-          setTaughtCourses(myTaughtCourses);
-        }
+        if (taughtRes?.ok) setTaughtCourses(await taughtRes.json());
       } catch {
         toast.error(i18next.t("common.loadFailed"));
       }
