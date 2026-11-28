@@ -89,11 +89,12 @@ const walk = (dir) => {
 if (existsSync(backend)) walk(backend);
 const RESULT =
   /\b(?:BadRequest|NotFound|Unauthorized|Conflict|Forbid|StatusCode\(\s*\d+\s*,)\s*\(?\s*\$?"((?:[^"\\]|\\.)*)"/g;
-const THROWN =
-  /throw new (?:ArgumentException|InvalidOperationException|KeyNotFoundException)\(\s*\$?"((?:[^"\\]|\\.)*)"/g;
+// domain exceptions (Core/Exceptions) and FluentValidation messages reach the user too
+const THROWN = /throw new \w*Exception\(\s*\$?"((?:[^"\\]|\\.)*)"/g;
+const VALIDATION = /\.WithMessage\(\s*\$?"((?:[^"\\]|\\.)*)"/g;
 for (const file of csFiles) {
   const src = readFileSync(file, "utf8").replace(/^\s*\/\/.*$/gm, ""); // whole-line comments
-  for (const re of [RESULT, THROWN])
+  for (const re of [RESULT, THROWN, VALIDATION])
     for (const [, raw] of src.matchAll(re)) {
       // interpolated parts become a sample value, as the API would send them
       const message = raw.replace(/\{[^}]*\}/g, "5").replace(/\\"/g, '"');
