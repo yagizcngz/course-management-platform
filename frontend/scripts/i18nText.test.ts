@@ -50,7 +50,10 @@ test("dialog and sheet close buttons have a translated screen-reader label", () 
 
 test("page titles come from the locale files and follow a language switch", () => {
   assert.deepEqual(
-    offenders(/\btitle:\s*["'`][^"'`]*["'`]/g, /[\\/](ui|stashed|components|lib|demo|test|-tests)[\\/]/),
+    offenders(
+      /\btitle:\s*["'`][^"'`]*["'`]/g,
+      /[\\/](ui|stashed|components|lib|demo|test|-tests)[\\/]/,
+    ),
     [],
   );
   const root = read("routes/__root.tsx");
