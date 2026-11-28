@@ -1177,6 +1177,7 @@
       "friendRequestExists": "Bu kişiyle zaten bir arkadaşlık isteği var.",
       "friendsOnlyMessages": "Yalnızca arkadaşlarınıza mesaj gönderebilirsiniz.",
       "topicTooLong": "Konu en fazla {{count}} karakter olabilir.",
+      "teacherBranchMismatch": "Bu öğretmenin branşı ({{branch}}) kursun kategorisiyle ({{category}}) eşleşmiyor.",
       "rateOwnCourseOnly": "Yalnızca kayıtlı olduğunuz veya bitirdiğiniz kursu puanlayabilirsiniz.",
       "ratingRange": "Puan 1 ile 5 yıldız arasında olmalı.",
       "branchUnchanged": "Seçtiğiniz branşlar zaten mevcut branşlarınız.",

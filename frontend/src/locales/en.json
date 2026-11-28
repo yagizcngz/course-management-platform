@@ -1250,6 +1250,7 @@
       "friendRequestExists": "There is already a friend request with this person.",
       "friendsOnlyMessages": "You can only message your friends.",
       "topicTooLong": "A topic can be at most {{count}} characters.",
+      "teacherBranchMismatch": "This teacher's branch ({{branch}}) does not match the course category ({{category}}).",
       "rateOwnCourseOnly": "You can only rate a course you are enrolled in or have finished.",
       "ratingRange": "A rating is between 1 and 5 stars.",
       "branchUnchanged": "Those are already your disciplines.",

@@ -52,6 +52,11 @@ const RULES: Rule[] = [
   [/^Eğitmen payı 0 ile 100 arasında/i, "teacherShareRange"],
   [/^Geçersiz branş/i, "invalidBranch"],
   [/^Konu en fazla (\d+) karakter/i, "topicTooLong", (m) => ({ count: m[1] })],
+  [
+    /^Bu öğretmenin branşı \('(.*)'\) kursun kategorisiyle \('(.*)'\) eşleşmiyor/i,
+    "teacherBranchMismatch",
+    (m) => ({ branch: m[1], category: m[2] }),
+  ],
 
   // ratings and branch change requests
   [/kursu puanlayabilirsiniz/i, "rateOwnCourseOnly"],
