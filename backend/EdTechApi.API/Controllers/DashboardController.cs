@@ -25,7 +25,12 @@ namespace EdTechApi.API.Controllers
         // GET: api/dashboard/report — totals, growth and the enrollment trend for the admin Reports page
         [HttpGet("report")]
         [Authorize(Roles = RoleNames.Admins)]
-        public async Task<IActionResult> GetReport() => Ok(await _reports.GetSummaryAsync(DateTime.UtcNow));
+        // tz: the viewer's IANA time zone (e.g. Europe/Istanbul) so months match the page's labels; UTC when missing or unknown
+        public async Task<IActionResult> GetReport([FromQuery] string? tz)
+        {
+            var zone = tz != null && TimeZoneInfo.TryFindSystemTimeZoneById(tz, out var found) ? found : TimeZoneInfo.Utc;
+            return Ok(await _reports.GetSummaryAsync(DateTime.UtcNow, zone));
+        }
 
         [HttpGet("GuestStats")]
         public async Task<IActionResult> GetGuestStats()

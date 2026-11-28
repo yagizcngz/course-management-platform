@@ -132,7 +132,9 @@ export function createDemoApi(load: (role: Role) => Promise<Snapshot>) {
       return ok(cards);
     }
     if (method === "GET") {
-      const hit = r[`GET ${path}`];
+      // the report was recorded once; the viewer's ?tz= cannot be replayed
+      const key = path.startsWith("/api/dashboard/report?") ? "/api/dashboard/report" : path;
+      const hit = r[`GET ${key}`];
       // a copy: callers must not hold the live state
       if (hit) return { status: hit[0], body: structuredClone(hit[1]) };
       // a signed-in endpoint asked without a token: the real API answers 401

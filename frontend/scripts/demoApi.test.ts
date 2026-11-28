@@ -149,6 +149,17 @@ test("a demo purchase cannot be refunded after the 7-day window", async (t) => {
   assert.equal((await api("POST", `/api/wallet/refund/${target.id}`, auth)).status, 400);
 });
 
+test("the reports page finds the recorded report whatever time zone it sends", async () => {
+  const api = createDemoApi(async (role) => {
+    const s = await load(role);
+    s.responses["GET /api/dashboard/report"] = [200, { students: 7 }];
+    return s;
+  });
+  const admin = await signIn(api, "demo_admin");
+  const res = await api("GET", "/api/dashboard/report?tz=America%2FNew_York", admin);
+  assert.deepEqual([res.status, res.body], [200, { students: 7 }]);
+});
+
 test("?demo= sign-in failures are caught", () => {
   const install = readFileSync(new URL("../src/demo/install.ts", import.meta.url), "utf8");
   const chain = install.slice(install.indexOf('.fetch("/api/auth/login"'));

@@ -44,7 +44,7 @@ namespace EdTechApi.Tests
                 new Enrollment { StudentId = students[3].Id, CourseId = course.Id, EnrollmentDate = Now, IsDeleted = true });
             Db.SaveChanges();
 
-            var r = await new ReportService(Db).GetSummaryAsync(Now);
+            var r = await new ReportService(Db).GetSummaryAsync(Now, TimeZoneInfo.Utc);
 
             Assert.Equal((6, 1, 1), (r.Students, r.Teachers, r.Courses));
             Assert.Equal((1, 1, 1, 1), (r.DeletedStudents, r.DeletedTeachers, r.DeletedCourses, r.DeletedEnrollments));
@@ -73,10 +73,33 @@ namespace EdTechApi.Tests
                 new Student { FirstName = "C", LastName = "L", Email = "c@test", StudentNumber = "N3", CreatedAt = new DateTime(2026, 11, 30, 9, 0, 0, DateTimeKind.Utc) });
             Db.SaveChanges();
 
-            var r = await new ReportService(Db).GetSummaryAsync(new DateTime(2027, 1, 15, 0, 0, 0, DateTimeKind.Utc));
+            var r = await new ReportService(Db).GetSummaryAsync(new DateTime(2027, 1, 15, 0, 0, 0, DateTimeKind.Utc), TimeZoneInfo.Utc);
 
             Assert.Equal((1, 1), (r.NewStudentsThisMonth, r.NewStudentsLastMonth));
             Assert.Equal((2026, 2), (r.MonthlyEnrollments[0].Year, r.MonthlyEnrollments[0].Month));
+        }
+
+        [Fact]
+        public async Task Months_follow_the_viewers_time_zone()
+        {
+            // 22:30 UTC on 28 February is 01:30 on 1 March in Istanbul (UTC+3)
+            var cat = Cat("Genel");
+            var course = new Course { Title = "C", Category = cat, MaxCapacity = 10 };
+            var student = new Student { FirstName = "A", LastName = "L", Email = "a@test", StudentNumber = "N1",
+                CreatedAt = new DateTime(2026, 2, 28, 22, 30, 0, DateTimeKind.Utc) };
+            Db.AddRange(course, student);
+            Db.SaveChanges();
+            Db.Enrollments.Add(new Enrollment { StudentId = student.Id, CourseId = course.Id, EnrollmentDate = student.CreatedAt });
+            Db.SaveChanges();
+            var istanbul = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+
+            var local = await new ReportService(Db).GetSummaryAsync(Now, istanbul);
+            var utc = await new ReportService(Db).GetSummaryAsync(Now, TimeZoneInfo.Utc);
+
+            Assert.Equal((1, 0), (local.NewStudentsThisMonth, local.NewStudentsLastMonth));
+            Assert.Equal((1, 0), (local.MonthlyEnrollments[^1].Count, local.MonthlyEnrollments[^2].Count));
+            Assert.Equal((0, 1), (utc.NewStudentsThisMonth, utc.NewStudentsLastMonth));
+            Assert.Equal((0, 1), (utc.MonthlyEnrollments[^1].Count, utc.MonthlyEnrollments[^2].Count));
         }
 
         [Fact]

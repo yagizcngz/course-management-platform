@@ -17,23 +17,28 @@ namespace EdTechApi.Business.Services
             _context = context;
         }
 
-        public async Task<ReportSummary> GetSummaryAsync(DateTime now)
+        // Months are calendar months in the viewer's time zone; each month start is turned into its UTC instant
+        // (so a daylight-saving change inside the window still lands on the right hour).
+        public async Task<ReportSummary> GetSummaryAsync(DateTime now, TimeZoneInfo zone)
         {
-            var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-            var lastMonthStart = monthStart.AddMonths(-1);
-            var trendStart = monthStart.AddMonths(1 - TrendMonths);
+            var localNow = TimeZoneInfo.ConvertTimeFromUtc(now, zone);
+            var thisMonth = new DateTime(localNow.Year, localNow.Month, 1);
+            DateTime StartUtc(DateTime localMonth) =>
+                DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeToUtc(localMonth, zone), DateTimeKind.Utc);
+            var monthStart = StartUtc(thisMonth);
+            var lastMonthStart = StartUtc(thisMonth.AddMonths(-1));
             var days30 = now.AddDays(-30);
             var days60 = now.AddDays(-60);
 
-            var byMonth = await _context.Enrollments
-                .Where(e => e.EnrollmentDate >= trendStart)
-                .GroupBy(e => new { e.EnrollmentDate.Year, e.EnrollmentDate.Month })
-                .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
-                .ToListAsync();
-            var monthly = Enumerable.Range(0, TrendMonths).Select(i => trendStart.AddMonths(i))
-                .Select(m => new MonthlyCount(m.Year, m.Month,
-                    byMonth.FirstOrDefault(x => x.Year == m.Year && x.Month == m.Month)?.Count ?? 0))
-                .ToList();
+            // one COUNT per month: grouping by Year/Month in SQL would group by UTC dates
+            var monthly = new List<MonthlyCount>();
+            for (var i = 1 - TrendMonths; i <= 0; i++)
+            {
+                var m = thisMonth.AddMonths(i);
+                var (from, to) = (StartUtc(m), StartUtc(m.AddMonths(1)));
+                monthly.Add(new MonthlyCount(m.Year, m.Month,
+                    await _context.Enrollments.CountAsync(e => e.EnrollmentDate >= from && e.EnrollmentDate < to)));
+            }
 
             var recent = await _context.Students.AsNoTracking()
                 .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)

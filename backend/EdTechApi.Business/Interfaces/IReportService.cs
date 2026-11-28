@@ -4,6 +4,6 @@ namespace EdTechApi.Business.Interfaces
 {
     public interface IReportService
     {
-        Task<ReportSummary> GetSummaryAsync(DateTime now);
+        Task<ReportSummary> GetSummaryAsync(DateTime now, TimeZoneInfo zone);
     }
 }

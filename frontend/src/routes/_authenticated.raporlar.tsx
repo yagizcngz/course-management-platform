@@ -104,7 +104,10 @@ function ReportsPage() {
 
       try {
         const [reportRes, salesRes] = await Promise.all([
-          get("/api/dashboard/report"),
+          // months are counted in the viewer's time zone, like the chart labels
+          get(
+            `/api/dashboard/report?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`,
+          ),
           get("/api/wallet/summary"),
         ]);
         const ok = await Promise.all([json(reportRes, setReport), json(salesRes, setSales)]);
