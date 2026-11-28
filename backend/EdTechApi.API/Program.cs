@@ -36,7 +36,7 @@ builder.Services.AddScoped<IWalletService, WalletService>();
 // Cleans up deleted records whose retention period has expired once a day
 builder.Services.AddHostedService<SoftDeleteCleanupService>();
 builder.Services.AddFluentValidationAutoValidation();
-builder.Services.AddValidatorsFromAssemblyContaining<StudentValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<UpdateStudentRequestValidator>();
 
 // Add standard API services
 // One error shape for every failure: ProblemDetails (RFC 7807), with the user-facing message in "detail"

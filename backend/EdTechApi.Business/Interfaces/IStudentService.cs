@@ -1,19 +1,18 @@
-using EdTechApi.Core.Entities;
+using EdTechApi.Core.DTOs;
 
 namespace EdTechApi.Business.Interfaces
 {
     public interface IStudentService
     {
-        Task<IEnumerable<Student>> GetAllStudentsAsync();
-        Task<Student?> GetStudentByIdAsync(int id);
-        Task AddStudentAsync(Student student);
+        Task<List<StudentDto>> GetAllStudentsAsync();
+        Task<StudentDto?> GetStudentByIdAsync(int id);
+        Task<StudentDto> AddStudentAsync(CreateStudentRequest request);
         Task DeleteStudentsAsync(params int[] ids);
 
-        // Returns list of soft-deleted students — for Reports page
-        Task<IEnumerable<Student>> GetDeletedStudentsAsync();
+        // Soft-deleted students, for the Reports page
+        Task<List<StudentDto>> GetDeletedStudentsAsync();
 
-        // Finds Student record matching logged-in user's name (same approach as first-last name
-        // logic in Enrollment matching, because there is no FK between User <-> Student yet)
-        Task<bool> UpdateStudentAsync(int id, Student updatedStudent);
+        // false when there is no such student
+        Task<bool> UpdateStudentAsync(int id, UpdateStudentRequest request);
     }
 }

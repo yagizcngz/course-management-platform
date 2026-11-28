@@ -284,16 +284,11 @@ function StudentsPage() {
         method: "PUT",
         headers: authHeaders(),
         body: JSON.stringify({
-          Id: studentId, // Eksik olan Id eklendi
-          FirstName: editFirstName,
-          LastName: editLastName,
-          Email: editEmail,
-          AboutMe: editAboutMe,
-          ProfilePictureUrl: editProfilePictureUrl,
-          // We also send current values in case they are required on the backend:
-          StudentNumber: selectedProfileStudent.studentNumber,
-          Status: selectedProfileStudent.status,
-          Date: selectedProfileStudent.date,
+          firstName: editFirstName,
+          lastName: editLastName,
+          email: editEmail,
+          aboutMe: editAboutMe,
+          profilePictureUrl: editProfilePictureUrl,
         }),
       });
 

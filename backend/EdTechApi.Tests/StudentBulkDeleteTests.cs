@@ -1,3 +1,4 @@
+using EdTechApi.Core.DTOs;
 using EdTechApi.Core.Exceptions;
 using EdTechApi.Core.Constants;
 using EdTechApi.API.Controllers;
@@ -47,7 +48,10 @@ namespace EdTechApi.Tests
             (_a, _b) = (a.Id, b.Id);
         }
 
-        private StudentsController Controller() => new(new StudentService(Db), Db);
+        private StudentsController Controller() => new(new StudentService(Db), Db)
+        {
+            ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() }
+        };
 
         private AppDbContext Fresh() => NewContext();
 
@@ -80,7 +84,7 @@ namespace EdTechApi.Tests
 
             // ExceptionMiddleware answers ConflictException with 409 (ErrorContractTests)
             await Assert.ThrowsAsync<ConflictException>(() =>
-                Controller().CreateStudent(new Student { FirstName = "C", LastName = "C", Email = "c@test", StudentNumber = "S1" }));
+                Controller().CreateStudent(new CreateStudentRequest { FirstName = "C", LastName = "C", Email = "c@test", StudentNumber = "S1" }));
         }
     }
 }

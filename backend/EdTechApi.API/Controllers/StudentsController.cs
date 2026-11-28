@@ -1,3 +1,4 @@
+using EdTechApi.Core.DTOs;
 using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using EdTechApi.Business.Interfaces;
@@ -6,10 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using EdTechApi.Core.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Threading.Tasks;
 
 namespace EdTechApi.API.Controllers
 {
@@ -34,9 +31,8 @@ namespace EdTechApi.API.Controllers
             if (User.IsAdmin()) return Ok(await _studentService.GetAllStudentsAsync());
             if (!User.IsInRole(UserRoles.Teacher)) return StatusCode(403, "Öğrenci listesini görme yetkiniz yok.");
             // instructor cannot see their students' emails (same rule as instructor analytics)
-            var mine = await StudentsOfMyCourses().AsNoTracking().ToListAsync();
-            foreach (var s in mine) s.Email = "";
-            return Ok(mine);
+            var mine = await StudentsOfMyCourses().AsNoTracking().Select(StudentDto.FromEntity).ToListAsync();
+            return Ok(mine.Select(s => s with { Email = "" }));
         }
 
         [HttpGet("{id}")]
@@ -50,12 +46,7 @@ namespace EdTechApi.API.Controllers
             var isSelf = student.UserId != null && student.UserId == User.GetUserId();
             var isMyStudent = User.IsInRole(UserRoles.Teacher) && await StudentsOfMyCourses().AnyAsync(s => s.Id == id);
             if (!User.IsAdmin() && !isSelf && !isMyStudent) return StatusCode(403, "Bu öğrenciyi görme yetkiniz yok.");
-            if (!User.IsAdmin() && !isSelf)
-            {
-                _context.Entry(student).State = EntityState.Detached;
-                student.Email = "";
-            }
-            return Ok(student);
+            return Ok(User.IsAdmin() || isSelf ? student : student with { Email = "" });
         }
 
         private IQueryable<Student> StudentsOfMyCourses()
@@ -68,20 +59,19 @@ namespace EdTechApi.API.Controllers
 
         [Authorize(Roles = RoleNames.Admins)]
         [HttpPost]
-        public async Task<IActionResult> CreateStudent([FromBody] Student newStudent)
+        public async Task<IActionResult> CreateStudent([FromBody] CreateStudentRequest request)
         {
-            // Ignore relationship/system fields from body (over-posting)
-            newStudent.Id = 0; newStudent.User = null; newStudent.UserId = null; newStudent.IsDeleted = false;
-            newStudent.Enrollments = new List<Enrollment>();
-            await _studentService.AddStudentAsync(newStudent);
-            return CreatedAtAction(nameof(GetById), new { id = newStudent.Id }, newStudent);
+            if (!PictureUrl.IsAllowed(Request, request.ProfilePictureUrl)) return BadRequest(SafeUrl.Error);
+            var student = await _studentService.AddStudentAsync(request);
+            return CreatedAtAction(nameof(GetById), new { id = student.Id }, student);
         }
         
         [Authorize(Roles = RoleNames.Admins)]
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateStudent(int id, [FromBody] Student updatedStudent)
+        public async Task<IActionResult> UpdateStudent(int id, [FromBody] UpdateStudentRequest request)
         {
-            var success = await _studentService.UpdateStudentAsync(id, updatedStudent);
+            if (!PictureUrl.IsAllowed(Request, request.ProfilePictureUrl)) return BadRequest(SafeUrl.Error);
+            var success = await _studentService.UpdateStudentAsync(id, request);
             if (!success)
             {
                 return NotFound("Öğrenci bulunamadı.");
