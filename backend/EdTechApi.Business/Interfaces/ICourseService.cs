@@ -1,14 +1,15 @@
-﻿using EdTechApi.Core.Entities;
+﻿using EdTechApi.Core.DTOs;
+using EdTechApi.Core.Entities;
 
 namespace EdTechApi.Business.Interfaces
 {
     public interface ICourseService
     {
-        Task<IEnumerable<Course>> GetAllCoursesAsync(string? search = null, string? category = null, bool? isFeatured = null);
-        Task<IEnumerable<Course>> GetPopularCoursesAsync(int count);
+        Task<IEnumerable<CourseDto>> GetAllCoursesAsync(string? search = null, string? category = null, bool? isFeatured = null);
+        Task<IEnumerable<CourseDto>> GetPopularCoursesAsync(int count);
         // Catalog showcase (most popular, trending, rising): active enrollment counts per course
         Task<List<EdTechApi.Business.Services.CourseStats>> GetCourseStatsAsync();
-        Task<Course?> GetCourseByIdAsync(int id);
+        Task<CourseDto?> GetCourseByIdAsync(int id);
 
         // Star rating (1-5): given by enrolled or completed student; summary average, count, and student's own rating
         Task<EdTechApi.Business.Services.CourseRatingSummary> GetRatingAsync(int courseId, int? studentId);
@@ -19,9 +20,9 @@ namespace EdTechApi.Business.Interfaces
         Task<bool> UpdateCourseAsync(int id, EdTechApi.Core.DTOs.CourseRequest request);
         Task DeleteCourseAsync(int id);
 
-        Task<IEnumerable<Course>> GetDeletedCoursesAsync();
+        Task<IEnumerable<CourseDto>> GetDeletedCoursesAsync();
 
         // Recommended courses student is not yet enrolled in
-        Task<IEnumerable<Course>> GetRecommendedCoursesAsync(int studentId, int count);
+        Task<IEnumerable<CourseDto>> GetRecommendedCoursesAsync(int studentId, int count);
     }
 }

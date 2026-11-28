@@ -17,7 +17,7 @@ namespace EdTechApi.Business.Services
             _context = context;
         }
 
-        public async Task<IEnumerable<Course>> GetAllCoursesAsync(string? search = null, string? category = null, bool? isFeatured = null)
+        public async Task<IEnumerable<CourseDto>> GetAllCoursesAsync(string? search = null, string? category = null, bool? isFeatured = null)
         {
             var query = _context.Courses.AsQueryable();
 
@@ -39,15 +39,17 @@ namespace EdTechApi.Business.Services
             return await query
                 .AsNoTracking()
                 .OrderByDescending(c => c.Enrollments.Count)
+                .Select(CourseDto.FromEntity)
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<Course>> GetPopularCoursesAsync(int count)
+        public async Task<IEnumerable<CourseDto>> GetPopularCoursesAsync(int count)
         {
             return await _context.Courses
                 .AsNoTracking()
                 .OrderByDescending(c => c.Enrollments.Count)
                 .Take(count)
+                .Select(CourseDto.FromEntity)
                 .ToListAsync();
         }
 
@@ -143,10 +145,8 @@ namespace EdTechApi.Business.Services
             await _context.Enrollments.AnyAsync(e => e.StudentId == studentId && e.CourseId == courseId)
             || await _context.CourseCompletions.AnyAsync(c => c.StudentId == studentId && c.CourseId == courseId);
 
-        public async Task<Course?> GetCourseByIdAsync(int id)
-        {
-            return await _context.Courses.FindAsync(id);
-        }
+        public async Task<CourseDto?> GetCourseByIdAsync(int id) =>
+            await _context.Courses.AsNoTracking().Where(c => c.Id == id).Select(CourseDto.FromEntity).FirstOrDefaultAsync();
 
         public async Task<Course> AddCourseAsync(CourseRequest request)
         {
@@ -217,15 +217,17 @@ namespace EdTechApi.Business.Services
             }
         }
 
-        public async Task<IEnumerable<Course>> GetDeletedCoursesAsync()
+        public async Task<IEnumerable<CourseDto>> GetDeletedCoursesAsync()
         {
             return await _context.Courses
                 .IgnoreQueryFilters()
+                .AsNoTracking()
                 .Where(c => c.IsDeleted)
+                .Select(CourseDto.FromEntity)
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<Course>> GetRecommendedCoursesAsync(int studentId, int count)
+        public async Task<IEnumerable<CourseDto>> GetRecommendedCoursesAsync(int studentId, int count)
         {
             var enrolledCourseIds = await _context.Enrollments
                 .Where(e => e.StudentId == studentId && !e.IsDeleted)
@@ -237,6 +239,7 @@ namespace EdTechApi.Business.Services
                 .Where(c => !enrolledCourseIds.Contains(c.Id))
                 .OrderByDescending(c => c.CreatedAt)
                 .Take(count)
+                .Select(CourseDto.FromEntity)
                 .ToListAsync();
         }
 

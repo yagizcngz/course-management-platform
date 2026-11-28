@@ -35,7 +35,7 @@ namespace EdTechApi.API.Controllers
             if (user == null || !UserRoles.IsParticipant(user.Role)) return StatusCode(403, "Sadece katılımcılar önerilen kursları görebilir.");
 
             var student = await _context.Students.FirstOrDefaultAsync(s => s.UserId == user.Id);
-            if (student == null) return Ok(new List<object>());
+            if (student == null) return Ok(Array.Empty<CourseDto>());
 
             var recommended = await _courseService.GetRecommendedCoursesAsync(student.Id, count);
             return Ok(recommended);
@@ -130,7 +130,7 @@ namespace EdTechApi.API.Controllers
             if (request.TeacherId is null or 0) request.TeacherId = ownTeacherId;
 
             var course = await _courseService.AddCourseAsync(request);
-            return CreatedAtAction(nameof(GetById), new { id = course.Id }, course);
+            return CreatedAtAction(nameof(GetById), new { id = course.Id }, CourseDto.From(course));
         }
 
         // NOTE: For the same reason, PUT was opened to "Eğitmen" and "superadmin" roles — so teacher

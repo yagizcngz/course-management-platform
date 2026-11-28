@@ -98,6 +98,23 @@ namespace EdTechApi.Tests
         }
 
         [Fact]
+        public async Task Reads_return_the_course_without_its_teacher_or_enrollment_graph()
+        {
+            var id = (await _courses.AddCourseAsync(Request())).Id;
+
+            var json = System.Text.Json.JsonSerializer.SerializeToElement(await _courses.GetCourseByIdAsync(id),
+                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+
+            var keys = json.EnumerateObject().Select(p => p.Name).ToArray();
+            Assert.Contains("teacherId", keys);
+            Assert.Equal("Ali Kaya", json.GetProperty("instructor").GetString());
+            Assert.DoesNotContain("teacher", keys);
+            Assert.DoesNotContain("enrollments", keys);
+            Assert.DoesNotContain("isDeleted", keys);
+            Assert.Null(await _courses.GetCourseByIdAsync(9999));
+        }
+
+        [Fact]
         public void The_validator_checks_the_form_fields()
         {
             var bad = new CourseValidator().Validate(new CourseRequest
