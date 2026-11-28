@@ -43,7 +43,8 @@ export interface CourseData {
   title?: string;
   category?: string;
   price?: string | number;
-  instructor?: string;
+  /** Read from the teacher row; null when the course has no teacher or the teacher was deleted. */
+  teacherName?: string | null;
   // Fields
   teacherId?: string | number | null;
   maxCapacity?: string | number;
@@ -168,11 +169,9 @@ export type CourseStatus = "completed" | "inProgress" | "notStarted";
 export const courseStatus = (percent: number | undefined): CourseStatus =>
   (percent ?? 0) >= 100 ? "completed" : (percent ?? 0) > 0 ? "inProgress" : "notStarted";
 
-/** Whether a course is the teacher's: by teacher id, or by instructor name only while there is no teacher row. */
-export const isTaughtBy = (c: CourseData, teacherId: unknown, instructorName: string) =>
-  teacherId != null && teacherId !== ""
-    ? String(c.teacherId) === String(teacherId)
-    : !!instructorName && c.instructor === instructorName;
+/** Whether a course is the teacher's (by teacher id). */
+export const isTaughtBy = (c: CourseData, teacherId: unknown) =>
+  teacherId != null && teacherId !== "" && String(c.teacherId) === String(teacherId);
 
 /**
  * Whether the course's teacher was deleted: it has a teacher id that the loaded teacher list

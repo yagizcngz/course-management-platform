@@ -240,7 +240,7 @@ function Book({
         total: courses.length,
         title: title(c),
         category,
-        instructor: c.instructor || "",
+        instructor: c.teacherName || "",
         subCategory: c.subCategory || undefined,
         level: c.level ? t(`catalog.levels.${c.level}`) : undefined,
         description: c.description,

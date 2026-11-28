@@ -45,7 +45,6 @@ namespace EdTechApi.Business.Services
             teacher.Branch = branch;
             Copy(request, teacher);
             await _context.SaveChangesAsync();
-            await SyncInstructorNameAsync(_context, teacher);
             return true;
         }
 
@@ -56,14 +55,6 @@ namespace EdTechApi.Business.Services
             teacher.Email = request.Email.Trim();
             teacher.AboutMe = request.AboutMe;
             teacher.ProfilePictureUrl = request.ProfilePictureUrl;
-        }
-
-        // Course.Instructor is a copy of instructor name: updated across all instructor's courses when name changes
-        public static Task SyncInstructorNameAsync(AppDbContext db, Teacher teacher)
-        {
-            var name = $"{teacher.FirstName} {teacher.LastName}".Trim();
-            return db.Courses.IgnoreQueryFilters().Where(c => c.TeacherId == teacher.Id && c.Instructor != name)
-                .ExecuteUpdateAsync(s => s.SetProperty(c => c.Instructor, name));
         }
 
         public async Task DeleteTeacherAsync(int id)

@@ -91,7 +91,11 @@ namespace EdTechApi.API.Controllers
                 isEnrolled = studentId != null,
                 completedLessonIds = completed,
                 progressPercent = progress?.Percent ?? 0,
-                course = new { course.Id, course.Title, course.Description, course.Instructor, course.ImageUrl, course.Price, course.Category },
+                course = new
+                {
+                    course.Id, course.Title, course.Description, course.ImageUrl, course.Price, course.Category,
+                    teacherName = course.Teacher == null ? null : $"{course.Teacher.FirstName} {course.Teacher.LastName}".Trim()
+                },
                 lessons
             });
         }

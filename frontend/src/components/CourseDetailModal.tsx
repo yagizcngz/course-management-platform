@@ -119,7 +119,7 @@ export function CourseDetailModal({
 
   const originalTitle = course.title || t("courseModal.unnamedCourse");
   const originalCategory = course.category || t("courseModal.general");
-  const originalInstructor = course.instructor || t("courseModal.unknownInstructor");
+  const instructor = course.teacherName || t("courseModal.unknownInstructor");
 
   const title = i18n.exists(`dynamic.courses.${originalTitle}`)
     ? t(`dynamic.courses.${originalTitle}`)
@@ -127,7 +127,6 @@ export function CourseDetailModal({
   const category = i18n.exists(`dynamic.categories.${originalCategory}`)
     ? t(`dynamic.categories.${originalCategory}`)
     : originalCategory;
-  const instructor = originalInstructor;
   const subCategory = course.subCategory;
   const level = course.level;
   // "Kategori · Alt kategori · Seviye" line over the cover
@@ -258,20 +257,11 @@ export function CourseDetailModal({
     // the teacher's other courses; only the public endpoint returns them
     courses: (m.courses ?? []).filter((c) => String(c.id) !== String(courseId)),
   });
-  const instructorProfile = (() => {
-    if (teacherId !== undefined && teacherId !== null && teacherId !== "") {
-      const match = teachers.find((t) => String(t.id) === String(teacherId));
-      if (match) {
-        return profileOf(match);
-      }
-    }
-
-    const target = instructor.trim().toLowerCase();
-    if (!target) return null;
-    const nameMatch = teachers.find((t) => getTeacherFullName(t).trim().toLowerCase() === target);
-    if (!nameMatch) return null;
-    return profileOf(nameMatch);
-  })();
+  const instructorMatch =
+    teacherId != null && teacherId !== ""
+      ? teachers.find((t) => String(t.id) === String(teacherId))
+      : undefined;
+  const instructorProfile = instructorMatch ? profileOf(instructorMatch) : null;
 
   const instructorInitials = initialsOf(instructor) || "E";
 
@@ -383,11 +373,8 @@ export function CourseDetailModal({
     setIsSaving(true);
     setStatusMessage(null);
     try {
-      // Instructor metnini backend zaten senkronize edecek
-      // (CourseService.SyncInstructorFromTeacherAsync), but we also send the correct value here
-      // so the UI looks consistent until the server responds.
+      // the API returns the name from the teacher row; shown here until the list reloads
       const selectedTeacher = teachers.find((t) => String(t.id) === editTeacherId);
-      const instructorToSend = getTeacherFullName(selectedTeacher || {});
       const teacherIdToSend = Number(editTeacherId);
 
       const response = await fetch(`${API_BASE}/api/courses/${courseId}`, {
@@ -399,7 +386,6 @@ export function CourseDetailModal({
           SubCategory: editSubCategory || null,
           Level: editLevel || null,
           ...extrasBody(editExtras),
-          Instructor: instructorToSend,
           TeacherId: teacherIdToSend,
           MaxCapacity: Number(editCapacity) || 0,
           Price: priceToSend,
@@ -418,7 +404,7 @@ export function CourseDetailModal({
           topic: extrasBody(editExtras).Topic,
           language: editExtras.language,
           subtitleLanguages: extrasBody(editExtras).SubtitleLanguages,
-          instructor: instructorToSend,
+          teacherName: getTeacherFullName(selectedTeacher || {}),
           teacherId: teacherIdToSend,
           maxCapacity: Number(editCapacity) || 0,
           price: priceToSend,

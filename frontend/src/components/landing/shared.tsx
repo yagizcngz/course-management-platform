@@ -8,7 +8,8 @@ export interface LandingCourse {
   id: number;
   title: string;
   category: string;
-  instructor: string;
+  /** Null when the course has no teacher or the teacher was deleted. */
+  teacherName: string | null;
   price: number;
   imageUrl: string;
   description?: string;

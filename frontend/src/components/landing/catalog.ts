@@ -21,7 +21,7 @@ export function courseRank(
       label("categories", course.category),
       course.subCategory ?? "",
       course.subCategory ? label("subCategories", course.subCategory) : "",
-      course.instructor,
+      course.teacherName ?? "",
       course.description ?? "",
       extra,
     ],

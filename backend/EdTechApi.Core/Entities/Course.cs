@@ -11,7 +11,6 @@ namespace EdTechApi.Core.Entities
 
         // --- Columns ---
         public decimal Price { get; set; } // The safest type for storing price is decimal
-        public string Instructor { get; set; } = string.Empty;
         public string Category { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty; // Course content / description
         
@@ -40,9 +39,7 @@ namespace EdTechApi.Core.Entities
 
         // --- Column: Teacher assignment ---
         // Nullable: a course does not necessarily need to be assigned to a teacher.
-        // The "Instructor" free-text field above remains for backward compatibility;
-        // when a TeacherId is selected, CourseService sets Instructor to that teacher's name
-        // otomatik senkronize eder.
+        // The teacher's name is read from this row, never copied onto the course.
         public int? TeacherId { get; set; }
         public Teacher? Teacher { get; set; }
 

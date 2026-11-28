@@ -110,7 +110,7 @@ function MyCoursesPage() {
         ? t(`dynamic.categories.${categoryRaw}`)
         : categoryRaw
       : t("courses.general");
-    const instructor = c.instructor || t("courses.unknown");
+    const instructor = c.teacherName || t("courses.unknown");
     const percent = enrollment.progressPercent ?? 0;
     const status = courseStatus(percent);
 

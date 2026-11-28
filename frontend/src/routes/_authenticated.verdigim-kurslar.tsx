@@ -78,10 +78,7 @@ function TaughtCoursesPage() {
         const allCourses = await cRes.json();
         if (tRes.ok) setDbTeachers(await tRes.json());
 
-        const instructorName = `${profile.firstName || ""} ${profile.lastName || ""}`.trim();
-        const myCourses = allCourses.filter((c: CourseData) =>
-          isTaughtBy(c, profile.teacherId, instructorName),
-        );
+        const myCourses = allCourses.filter((c: CourseData) => isTaughtBy(c, profile.teacherId));
         setCourses(myCourses);
       }
 
@@ -113,9 +110,6 @@ function TaughtCoursesPage() {
       return;
     }
     try {
-      const profileRes = await fetch(`${API_BASE}/api/profile/me`, { headers: authHeaders() });
-      const profile = await profileRes.json();
-
       // the API sets TeacherId to the signed-in teacher's own profile
       const response = await fetch(`${API_BASE}/api/courses`, {
         method: "POST",
@@ -126,7 +120,6 @@ function TaughtCoursesPage() {
           SubCategory: newSubCategory || null,
           Level: newLevel || null,
           ...extrasBody(newExtras),
-          Instructor: `${profile.firstName ?? ""} ${profile.lastName ?? ""}`.trim(),
           MaxCapacity: Number(newCapacity) || 0,
           Price: price,
           Description: newDescription,
@@ -203,7 +196,7 @@ function TaughtCoursesPage() {
                     : categoryRaw
                   : t("courses.general");
                 const price = c.price || "0";
-                const instructor = c.instructor || t("courses.unknown");
+                const instructor = c.teacherName || t("courses.unknown");
                 const imageUrl = getCourseImage(c, index);
 
                 return (

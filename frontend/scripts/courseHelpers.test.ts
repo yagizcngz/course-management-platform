@@ -2,15 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { courseRelation, isTaughtBy, teacherGone } from "../src/components/courseHelpers.ts";
 
-test("a known teacher id decides ownership, a same-named colleague's course is not mine", () => {
-  assert.equal(isTaughtBy({ teacherId: 3, instructor: "Ada Lovelace" }, 3, "Ada Lovelace"), true);
-  assert.equal(isTaughtBy({ teacherId: "3" }, 3, ""), true);
-  assert.equal(isTaughtBy({ teacherId: 9, instructor: "Ada Lovelace" }, 3, "Ada Lovelace"), false);
-});
-
-test("without a teacher row the instructor name is the fallback", () => {
-  assert.equal(isTaughtBy({ instructor: "Ada Lovelace" }, null, "Ada Lovelace"), true);
-  assert.equal(isTaughtBy({ instructor: "" }, null, ""), false);
+test("only the teacher id decides ownership, a same-named colleague's course is not mine", () => {
+  assert.equal(isTaughtBy({ teacherId: 3, teacherName: "Ada Lovelace" }, 3), true);
+  assert.equal(isTaughtBy({ teacherId: "3" }, 3), true);
+  assert.equal(isTaughtBy({ teacherId: 9, teacherName: "Ada Lovelace" }, 3), false);
+  assert.equal(isTaughtBy({ teacherName: "Ada Lovelace" }, null), false);
 });
 
 test("courseRelation: enrollment progress first, then owned, else none", () => {
@@ -25,14 +21,14 @@ test("courseRelation: enrollment progress first, then owned, else none", () => {
   assert.equal(courseRelation(undefined, mine, []), "none");
 });
 
-test("a teacher is active only through courses carrying their id, not through a name inside another name", () => {
-  const courses = [{ teacherId: 8, instructor: "Ali Can Demir" }, { instructor: "Ali Can" }];
+test("a teacher is active only through courses carrying their id", () => {
+  const courses = [{ teacherId: 8, teacherName: "Ali Can Demir" }, { teacherName: "Ali Can" }];
   assert.equal(
-    courses.some((c) => isTaughtBy(c, 3, "")),
+    courses.some((c) => isTaughtBy(c, 3)),
     false,
   ); // "Ali Can" (id 3) teaches nothing
   assert.equal(
-    courses.some((c) => isTaughtBy(c, 8, "")),
+    courses.some((c) => isTaughtBy(c, 8)),
     true,
   );
 });

@@ -314,7 +314,7 @@ function CoursesCatalog() {
                             {label("courses", course.title)}
                           </span>
                           <span className="mt-1 block truncate text-xs text-muted-foreground">
-                            {course.instructor || "—"}
+                            {course.teacherName || "—"}
                             <span className="sm:hidden">
                               {" "}
                               · {label("categories", course.category)}

@@ -138,7 +138,6 @@ namespace EdTechApi.API.Controllers
 
             request.Status = RequestStatus.Accepted;
             request.Course.TeacherId = request.TeacherId;
-            request.Course.Instructor = $"{request.Teacher.FirstName} {request.Teacher.LastName}".Trim();
             
             // Reject other pending requests for the same course
             var otherRequests = await _context.TeachingRequests

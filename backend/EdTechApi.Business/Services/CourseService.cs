@@ -23,7 +23,7 @@ namespace EdTechApi.Business.Services
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                query = query.Where(c => c.Title.Contains(search) || c.Description.Contains(search) || c.Category.Contains(search) || (c.SubCategory != null && c.SubCategory.Contains(search)) || c.Instructor.Contains(search));
+                query = query.Where(c => c.Title.Contains(search) || c.Description.Contains(search) || c.Category.Contains(search) || (c.SubCategory != null && c.SubCategory.Contains(search)) || (c.Teacher != null && (c.Teacher.FirstName + " " + c.Teacher.LastName).Contains(search)));
             }
 
             if (!string.IsNullOrWhiteSpace(category))
@@ -152,7 +152,6 @@ namespace EdTechApi.Business.Services
         {
             var course = new Course { IsFeatured = request.IsFeatured };
             await ApplyAsync(course, request);
-            await SyncInstructorFromTeacherAsync(course);
             _context.Courses.Add(course);
             await _context.SaveChangesAsync();
             return course;
@@ -163,7 +162,6 @@ namespace EdTechApi.Business.Services
             var course = await _context.Courses.FindAsync(id);
             if (course == null) return false;
             await ApplyAsync(course, request);
-            await SyncInstructorFromTeacherAsync(course);
             await _context.SaveChangesAsync();
             return true;
         }
@@ -241,24 +239,6 @@ namespace EdTechApi.Business.Services
                 .Take(count)
                 .Select(CourseDto.FromEntity)
                 .ToListAsync();
-        }
-
-        // If TeacherId is assigned to a course, automatically syncs Instructor free text field with that teacher's
-        // name. This way legacy code paths (reports, card
-        // view, etc.) can continue reading Instructor string, but this field
-        // becomes "tek doğru kaynak" (source of truth) derived from TeacherId.
-        private async Task SyncInstructorFromTeacherAsync(Course course)
-        {
-            if (!course.TeacherId.HasValue)
-            {
-                return;
-            }
-
-            var teacher = await _context.Teachers.FindAsync(course.TeacherId.Value);
-            if (teacher != null)
-            {
-                course.Instructor = $"{teacher.FirstName} {teacher.LastName}".Trim();
-            }
         }
     }
 

@@ -170,7 +170,7 @@ function HomePage() {
       : originalCategory;
 
     const price = c.price || "0";
-    const instructor = c.instructor || t("dashboard.unknown");
+    const instructor = c.teacherName || t("dashboard.unknown");
     const studentsCount = getCourseEnrollments(c, dbEnrollments).length;
 
     return (

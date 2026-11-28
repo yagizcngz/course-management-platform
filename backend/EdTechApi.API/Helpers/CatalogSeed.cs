@@ -119,7 +119,7 @@ namespace EdTechApi.API.Helpers
                     c = new Course
                     {
                         Title = s.Title, Category = s.Category, Price = s.Price, MaxCapacity = s.Capacity,
-                        Description = s.Description, TeacherId = teacher.Id, Instructor = FullName(teacher),
+                        Description = s.Description, TeacherId = teacher.Id,
                         CreatedAt = opened
                     };
                     db.Courses.Add(c);
@@ -136,10 +136,7 @@ namespace EdTechApi.API.Helpers
                     // teacher can only be assigned to course in their own branch (same as TeachersController rule)
                     var current = teachers.FirstOrDefault(x => x.Id == c.TeacherId);
                     if (current == null || current.IsDeleted || !Split(current.Branch).Contains(c.Category, StringComparer.OrdinalIgnoreCase))
-                    {
                         c.TeacherId = teacher.Id;
-                        c.Instructor = FullName(teacher);
-                    }
                 }
                 if (c.CreatedAt > opened) c.CreatedAt = opened;
                 if (string.IsNullOrWhiteSpace(c.Level) && Levels.TryGetValue(s.Title, out var level)) c.Level = level;
@@ -413,10 +410,7 @@ namespace EdTechApi.API.Helpers
                 var branches = Branches(teacher);
                 foreach (var c in db.Courses.Where(c => branches.Contains(c.Category) && c.TeacherId != teacher.Id)
                              .OrderBy(c => c.Id).Take(3 - teacher.Courses.Count).ToList())
-                {
                     c.TeacherId = teacher.Id;
-                    c.Instructor = FullName(teacher);
-                }
                 db.SaveChanges();
             }
 

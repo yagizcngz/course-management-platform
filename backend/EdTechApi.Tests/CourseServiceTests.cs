@@ -42,9 +42,9 @@ namespace EdTechApi.Tests
         {
             var course = await _courses.AddCourseAsync(Request());
 
-            var row = NewContext().Courses.Single(c => c.Id == course.Id);
+            var row = await new CourseService(NewContext()).GetCourseByIdAsync(course.Id);
             Assert.Equal(("Yazılım", "Mobil Uygulama Geliştirme", null, ".NET", "Ali Kaya"),
-                (row.Category, row.SubCategory, row.Level, row.Topic, row.Instructor));
+                (row!.Category, row.SubCategory, row.Level, row.Topic, row.TeacherName));
         }
 
         [Fact]
@@ -66,8 +66,8 @@ namespace EdTechApi.Tests
 
             Assert.True(await _courses.UpdateCourseAsync(course.Id, edit));
 
-            var row = NewContext().Courses.Single();
-            Assert.Equal(("Gitar", "Müzik", null, 0m, "Ece Er"), (row.Title, row.Category, row.SubCategory, row.Price, row.Instructor));
+            var row = (await new CourseService(NewContext()).GetAllCoursesAsync()).Single();
+            Assert.Equal(("Gitar", "Müzik", null, 0m, "Ece Er"), (row.Title, row.Category, row.SubCategory, row.Price, row.TeacherName));
             Assert.False(await _courses.UpdateCourseAsync(9999, edit));
         }
 
@@ -107,7 +107,8 @@ namespace EdTechApi.Tests
 
             var keys = json.EnumerateObject().Select(p => p.Name).ToArray();
             Assert.Contains("teacherId", keys);
-            Assert.Equal("Ali Kaya", json.GetProperty("instructor").GetString());
+            Assert.Equal("Ali Kaya", json.GetProperty("teacherName").GetString());
+            Assert.DoesNotContain("instructor", keys);
             Assert.DoesNotContain("teacher", keys);
             Assert.DoesNotContain("enrollments", keys);
             Assert.DoesNotContain("isDeleted", keys);

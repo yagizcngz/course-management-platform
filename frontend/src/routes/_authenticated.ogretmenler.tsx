@@ -237,7 +237,7 @@ function TeachersPage() {
   // Active: instructor of at least one course. Checks TeacherId on course; matching by name
   // confused instructors with the same name (or whose name was contained in another).
   const getTeacherStatus = (teacher: TeacherData) =>
-    dbCourses.some((c) => isTaughtBy(c, teacher.id, ""))
+    dbCourses.some((c) => isTaughtBy(c, teacher.id))
       ? t("teachers.active")
       : t("teachers.inactive");
 

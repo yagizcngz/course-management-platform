@@ -78,7 +78,7 @@ function AtelierHero(p: LandingProps) {
           subCategory: c.subCategory ? p.label("subCategories", c.subCategory) : undefined,
           level: c.level ? t(`catalog.levels.${c.level}`) : t("catalog.allLevels"),
           description: p.describe(c),
-          instructor: c.instructor,
+          instructor: c.teacherName ?? "",
           instructorNote: teacher
             ? getTeacherBranches(teacher)
                 .map((b) => p.label("categories", b))

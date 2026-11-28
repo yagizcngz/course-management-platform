@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import {
   getCourseImage,
   getTeacherBranches,
-  getTeacherFullName,
   type CourseData,
   type TeacherLiteDto,
 } from "../courseHelpers";
@@ -66,11 +65,9 @@ export function CourseCard({
 
 /** Finds a course's teacher by id, falling back to the instructor name for older courses. */
 function teacherOf(course: LandingCourse, teachers: TeacherLiteDto[]) {
-  const byId = teachers.find(
+  return teachers.find(
     (t) => course.teacherId != null && String(t.id) === String(course.teacherId),
   );
-  const name = course.instructor.trim().toLowerCase();
-  return byId ?? teachers.find((t) => getTeacherFullName(t).toLowerCase() === name);
 }
 
 function CardInstructor({
@@ -87,11 +84,11 @@ function CardInstructor({
     <div className="mt-auto flex items-center gap-3 pt-4">
       <Portrait
         teacher={teacher}
-        name={course.instructor}
+        name={course.teacherName ?? ""}
         className="h-9 w-9 shrink-0 rounded-full text-sm"
       />
       <span className="min-w-0 text-sm leading-tight">
-        <span className="block truncate text-foreground">{course.instructor || "—"}</span>
+        <span className="block truncate text-foreground">{course.teacherName || "—"}</span>
         <span className="block truncate text-xs text-muted-foreground">
           {branches.length
             ? t("guest.teacherOf", {

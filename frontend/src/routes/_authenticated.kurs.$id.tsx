@@ -54,7 +54,7 @@ interface CourseLessons {
     id: number;
     title: string;
     description: string;
-    instructor: string;
+    teacherName: string | null;
     imageUrl: string | null;
     price: number;
     category: string;
@@ -282,7 +282,7 @@ function CoursePage() {
 
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {course.category} · {course.instructor}
+              {course.category} · {course.teacherName || "—"}
             </p>
             <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
               <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight break-words [overflow-wrap:anywhere]">

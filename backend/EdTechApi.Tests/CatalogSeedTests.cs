@@ -208,7 +208,7 @@ namespace EdTechApi.Tests
             Db.Teachers.Add(new Teacher { FirstName = "Fen", LastName = "Hoca", Email = "fen@test", TeacherNumber = "9", Branch = "Fen Bilimleri" });
             Db.SaveChanges();
             var fen = Db.Teachers.Single(t => t.Email == "fen@test");
-            Db.Courses.Add(new Course { Title = "Matematik", Category = "Fen Bilimleri", Description = "merhaba", TeacherId = fen.Id, Instructor = "Fen Hoca", MaxCapacity = 20, IsDeleted = true, DeletedAt = DateTime.UtcNow });
+            Db.Courses.Add(new Course { Title = "Matematik", Category = "Fen Bilimleri", Description = "merhaba", TeacherId = fen.Id, MaxCapacity = 20, IsDeleted = true, DeletedAt = DateTime.UtcNow });
             Db.SaveChanges();
 
             CatalogSeed.SeedCatalog(Db);

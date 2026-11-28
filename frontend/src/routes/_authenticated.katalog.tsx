@@ -247,9 +247,6 @@ function CoursesPage() {
       return;
     }
 
-    const selectedTeacher = dbTeachers.find((t) => String(t.id) === newTeacherId);
-    const instructorName = getTeacherFullName(selectedTeacher || {});
-
     try {
       const response = await fetch(`${API_BASE}/api/courses`, {
         method: "POST",
@@ -260,7 +257,6 @@ function CoursesPage() {
           SubCategory: newSubCategory || null,
           Level: newLevel || null,
           ...extrasBody(newExtras),
-          Instructor: instructorName,
           TeacherId: Number(newTeacherId),
           MaxCapacity: Number(newCapacity) || 0,
           Price: price,
@@ -389,7 +385,7 @@ function CoursesPage() {
         searchTerm,
         [title, ...both("courses", title)],
         [
-          c.instructor || "",
+          c.teacherName || "",
           ...both("categories", c.category),
           ...both("subCategories", c.subCategory),
           c.topic ?? "",
@@ -566,7 +562,7 @@ function CoursesPage() {
                     : categoryRaw
                   : t("courses.general");
                 const price = c.price || "0";
-                const instructor = c.instructor || t("courses.unknown");
+                const instructor = c.teacherName || t("courses.unknown");
                 const isSelected = selectedCourseIds.includes(currentId as string | number);
 
                 const imageUrl = getCourseImage(c, index);
