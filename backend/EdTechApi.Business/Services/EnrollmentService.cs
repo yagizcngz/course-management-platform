@@ -111,38 +111,14 @@ namespace EdTechApi.Business.Services
             return await _context.Enrollments
                 .IgnoreQueryFilters()
                 .Where(e => e.IsDeleted)
-                .Include(e => e.Student)
-                .Include(e => e.Course)
-                .Select(e => new EnrollmentDto
-                {
-                    Id = e.Id,
-                    StudentId = e.StudentId,
-                    StudentFullName = e.Student.FirstName + " " + e.Student.LastName,
-                    StudentNumber = e.Student.StudentNumber,
-                    CourseTitle = e.Course.Title,
-                    CourseId = e.CourseId,
-                    Status = e.Status,
-                    EnrollmentDate = e.EnrollmentDate
-                })
+                .Select(EnrollmentDto.FromEntity)
                 .ToListAsync();
         }
 
         public async Task<IEnumerable<EnrollmentDto>> GetAllEnrollmentsAsync()
         {
             return await _context.Enrollments
-                .Include(e => e.Student)
-                .Include(e => e.Course)
-                .Select(e => new EnrollmentDto
-                {
-                    Id = e.Id,
-                    StudentId = e.StudentId,
-                    StudentFullName = e.Student.FirstName + " " + e.Student.LastName,
-                    StudentNumber = e.Student.StudentNumber,
-                    CourseTitle = e.Course.Title,
-                    CourseId = e.CourseId,
-                    Status = e.Status,
-                    EnrollmentDate = e.EnrollmentDate 
-                })
+                .Select(EnrollmentDto.FromEntity)
                 .ToListAsync();
         }
 
@@ -223,19 +199,8 @@ namespace EdTechApi.Business.Services
         public async Task<IEnumerable<EnrollmentDto>> GetStudentEnrollmentsAsync(int studentId)
         {
             var list = await _context.Enrollments
-                .Include(e => e.Course)
                 .Where(e => e.StudentId == studentId && !e.IsDeleted)
-                .Select(e => new EnrollmentDto
-                {
-                    Id = e.Id,
-                    StudentId = e.StudentId,
-                    StudentFullName = e.Student.FirstName + " " + e.Student.LastName,
-                    StudentNumber = e.Student.StudentNumber,
-                    CourseTitle = e.Course.Title,
-                    CourseId = e.CourseId,
-                    Status = e.Status,
-                    EnrollmentDate = e.EnrollmentDate
-                })
+                .Select(EnrollmentDto.FromEntity)
                 .ToListAsync();
             var progress = await GetProgressAsync(studentId, list.Select(e => e.CourseId).ToList());
             foreach (var e in list)

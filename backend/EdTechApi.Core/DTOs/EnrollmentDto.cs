@@ -1,3 +1,6 @@
+using System.Linq.Expressions;
+using EdTechApi.Core.Entities;
+
 namespace EdTechApi.Core.DTOs
 {
     public class EnrollmentDto
@@ -15,6 +18,19 @@ namespace EdTechApi.Core.DTOs
         public int TotalLessons { get; set; }
         public int ProgressPercent { get; set; }
         public DateTime? CompletedAt { get; set; }
+
+        // Student and course are read through the navigations, so EF joins them without Include
+        public static readonly Expression<Func<Enrollment, EnrollmentDto>> FromEntity = e => new EnrollmentDto
+        {
+            Id = e.Id,
+            StudentId = e.StudentId,
+            StudentFullName = e.Student.FirstName + " " + e.Student.LastName,
+            StudentNumber = e.Student.StudentNumber,
+            CourseTitle = e.Course.Title,
+            CourseId = e.CourseId,
+            Status = e.Status,
+            EnrollmentDate = e.EnrollmentDate
+        };
     }
 
     // How many non-deleted lessons of course completed; percentage becomes 100 only when all are finished
