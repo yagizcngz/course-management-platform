@@ -776,7 +776,6 @@
       },
       "studentNumber": "Student No",
       "enrollmentDate": "Enrollment Date",
-      "capacityOnly": "{{capacity}} seats",
       "otherCourses": "Other courses by this teacher",
       "syllabus": "Syllabus",
       "lessonCount_one": "{{count}} lesson",

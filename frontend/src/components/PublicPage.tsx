@@ -69,7 +69,6 @@ export function GuestCourseModal({
     <CourseDetailModal
       course={course}
       onClose={onClose}
-      enrollments={[]}
       teachers={teachers}
       categories={[]}
       onSaved={onClose}

@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
-import { fetchCategories, type Course, type Teacher, type Enrollment, API_BASE } from "@/lib/api";
+import { fetchCategories, type Course, type Teacher, API_BASE } from "@/lib/api";
 import { getCourseImage, emptyExtras, extrasBody, parsePrice } from "@/lib/courses";
 import { CourseDetailModal } from "@/components/CourseDetailModal";
 
@@ -43,17 +43,8 @@ function TaughtCoursesPage() {
 
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
-  const [dbEnrollments, setDbEnrollments] = useState<Enrollment[]>([]);
-
-  // the modal lists the course's students: load only that course's enrollments
-  const openCourse = async (c: Course) => {
-    const res = await fetch(`${API_BASE}/api/enrollments?courseId=${c.id}`, {
-      headers: authHeaders(),
-    }).catch(() => null);
-    if (res?.ok) setDbEnrollments(await res.json());
-    else toast.error(i18next.t("common.loadFailed"));
-    setSelectedCourse(c);
-  };
+  // the modal loads the course's own students
+  const openCourse = setSelectedCourse;
 
   const fetchData = useCallback(async () => {
     try {
@@ -387,7 +378,6 @@ function TaughtCoursesPage() {
           course={selectedCourse}
           onClose={() => setSelectedCourse(null)}
           teachers={dbTeachers}
-          enrollments={dbEnrollments}
           categories={categories}
           onSaved={() => {
             setSelectedCourse(null);

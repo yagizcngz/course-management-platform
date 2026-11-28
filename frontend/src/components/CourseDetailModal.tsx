@@ -29,6 +29,8 @@ import { Modal, ModalTitle } from "./Modal";
 import { CourseTaxonomyFields } from "./CourseTaxonomyFields";
 import { CourseRatingCard } from "./CourseRatingCard";
 import { useNavigate } from "@tanstack/react-router";
+import { useCourseStats } from "@/hooks/useCourseStats";
+import { useCourseEnrollments } from "@/hooks/queries";
 import { useTranslation } from "react-i18next";
 import { useLenis } from "lenis/react";
 import {
@@ -44,13 +46,7 @@ import {
 
 type SyllabusLesson = { id: number; title: string; description?: string | null; order: number };
 
-import {
-  API_BASE,
-  type Course,
-  type Enrollment,
-  type PublicTeacher,
-  type Teacher,
-} from "@/lib/api";
+import { API_BASE, type Course, type PublicTeacher, type Teacher } from "@/lib/api";
 import {
   resolveImageSrc,
   emptyExtras,
@@ -58,7 +54,6 @@ import {
   parsePrice,
   extrasOf,
   getCourseImage,
-  getCourseEnrollments,
   getTeacherFullName,
   getTeachersInBranch,
   getTeacherBranches,
@@ -70,7 +65,6 @@ import {
 interface CourseDetailModalProps {
   course: Course;
   onClose: () => void;
-  enrollments: Enrollment[];
   /** The admin list (/api/teachers) inside the app, the public one on guest pages. */
   teachers: (Teacher | PublicTeacher)[];
   categories: string[];
@@ -84,7 +78,6 @@ interface CourseDetailModalProps {
 export function CourseDetailModal({
   course,
   onClose,
-  enrollments,
   teachers,
   categories,
   onSaved,
@@ -222,7 +215,12 @@ export function CourseDetailModal({
     };
   }, [courseId]);
 
-  const courseEnrollments = getCourseEnrollments(course, enrollments);
+  // the count is public (/api/courses/stats); names only for the course's teacher and admins
+  const enrolled = useCourseStats().byId.get(courseId)?.students ?? 0;
+  const participants = useCourseEnrollments(courseId, canViewParticipants).data ?? [];
+  const capacityText = capacity
+    ? t("courseModal.capacityFull", { enrolled, capacity })
+    : t("courseModal.capacityRegistered", { enrolled });
 
   // Instructor profile (photo + bio): exact match with TeacherId is attempted first.
   // For legacy courses without TeacherId, matching by name is still attempted for backward
@@ -447,7 +445,7 @@ export function CourseDetailModal({
             {canViewParticipants ? (
               <button
                 type="button"
-                disabled={courseEnrollments.length === 0}
+                disabled={participants.length === 0}
                 onClick={() =>
                   document
                     .getElementById("participants-section")
@@ -456,25 +454,12 @@ export function CourseDetailModal({
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-background text-xs font-bold hover:bg-foreground/5 cursor-pointer disabled:cursor-default transition-colors"
               >
                 <Users className="size-3.5" />
-                {capacity
-                  ? t("courseModal.capacityFull", {
-                      enrolled: courseEnrollments.length,
-                      capacity,
-                    })
-                  : t("courseModal.capacityRegistered", { enrolled: courseEnrollments.length })}
+                {capacityText}
               </button>
             ) : (
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-background text-xs font-bold">
                 <Users className="size-3.5" />
-                {/* guests get no enrollment list, so a count would always read 0 */}
-                {!currentUserRole && capacity
-                  ? t("courseModal.capacityOnly", { capacity })
-                  : capacity
-                    ? t("courseModal.capacityFull", {
-                        enrolled: courseEnrollments.length,
-                        capacity,
-                      })
-                    : t("courseModal.capacityRegistered", { enrolled: courseEnrollments.length })}
+                {capacityText}
               </div>
             )}
           </div>
@@ -912,14 +897,14 @@ export function CourseDetailModal({
               </div>
             </div>
 
-            {canViewParticipants && courseEnrollments.length > 0 && (
+            {canViewParticipants && participants.length > 0 && (
               <div id="participants-section">
                 <h3 className="text-sm font-bold text-foreground/80 mb-2 flex items-center gap-2">
                   <Users className="size-4" />
                   {t("courseModal.enrolledStudents")}
                 </h3>
                 <ul className="text-sm text-foreground space-y-2 max-h-48 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
-                  {courseEnrollments.map((enr, idx) => (
+                  {participants.map((enr, idx) => (
                     <li key={idx} className="flex flex-col gap-1">
                       <button
                         type="button"

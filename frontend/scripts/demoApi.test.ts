@@ -160,6 +160,24 @@ test("the reports page finds the recorded report whatever time zone it sends", a
   assert.deepEqual([res.status, res.body], [200, { students: 7 }]);
 });
 
+test("any course's enrollments come from the recorded full list", async () => {
+  const api = createDemoApi(async (role) => {
+    const s = await load(role);
+    s.responses["GET /api/enrollments"] = [
+      200,
+      [
+        { id: 1, courseId: 3, studentFullName: "A" },
+        { id: 2, courseId: 4, studentFullName: "B" },
+      ],
+    ];
+    delete s.responses["GET /api/enrollments?courseid=3"];
+    return s;
+  });
+  const admin = await signIn(api, "demo_admin");
+  const res = await api("GET", "/api/enrollments?courseId=3", admin);
+  assert.deepEqual([res.status, res.body], [200, [{ id: 1, courseId: 3, studentFullName: "A" }]]);
+});
+
 test("?demo= sign-in failures are caught", () => {
   const install = readFileSync(new URL("../src/demo/install.ts", import.meta.url), "utf8");
   const chain = install.slice(install.indexOf('.fetch("/api/auth/login"'));

@@ -30,22 +30,18 @@ function MyCoursesPage() {
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [dbEnrollments, setDbEnrollments] = useState<Enrollment[]>([]);
 
   const fetchMyCourses = async () => {
     try {
       const token = getToken();
       if (!token) return;
 
-      const [enrollRes, coursesRes, teachersRes, categoriesRes, enrollmentsRes] = await Promise.all(
-        [
-          fetch(`${API_BASE}/api/enrollments/my-courses`, { headers: authHeaders() }),
-          fetch(`${API_BASE}/api/courses`, { headers: authHeaders() }),
-          fetch(`${API_BASE}/api/teachers`, { headers: authHeaders() }),
-          fetch(`${API_BASE}/api/categories`, { headers: authHeaders() }),
-          fetch(`${API_BASE}/api/enrollments`, { headers: authHeaders() }),
-        ],
-      );
+      const [enrollRes, coursesRes, teachersRes, categoriesRes] = await Promise.all([
+        fetch(`${API_BASE}/api/enrollments/my-courses`, { headers: authHeaders() }),
+        fetch(`${API_BASE}/api/courses`, { headers: authHeaders() }),
+        fetch(`${API_BASE}/api/teachers`, { headers: authHeaders() }),
+        fetch(`${API_BASE}/api/categories`, { headers: authHeaders() }),
+      ]);
 
       if (teachersRes.ok) {
         setDbTeachers(await teachersRes.json());
@@ -53,9 +49,6 @@ function MyCoursesPage() {
       if (categoriesRes.ok) {
         const cats = await categoriesRes.json();
         setCategories(cats.map((c: { name?: string; Name?: string }) => c.name || ""));
-      }
-      if (enrollmentsRes.ok) {
-        setDbEnrollments(await enrollmentsRes.json());
       }
 
       if (!enrollRes.ok || !coursesRes.ok) {
@@ -204,7 +197,6 @@ function MyCoursesPage() {
         <CourseDetailModal
           course={selectedCourse}
           onClose={() => setSelectedCourse(null)}
-          enrollments={dbEnrollments}
           teachers={dbTeachers}
           categories={categories}
           onSaved={handleCourseSaved}

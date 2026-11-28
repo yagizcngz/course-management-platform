@@ -5,8 +5,9 @@ import { PageHeader, SectionHeader } from "../components/PageHeader";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { CourseDetailModal } from "../components/CourseDetailModal";
-import { fetchCategories, type Course, type Enrollment, type Teacher, API_BASE } from "@/lib/api";
-import { getCourseImage, getCourseEnrollments } from "@/lib/courses";
+import { fetchCategories, type Course, type Teacher, API_BASE } from "@/lib/api";
+import { getCourseImage } from "@/lib/courses";
+import { useCourseStats } from "@/hooks/useCourseStats";
 import { CourseStatusPill } from "@/components/CourseProgressBar";
 import { toast } from "sonner";
 import { formatTry } from "@/lib/utils";
@@ -36,7 +37,8 @@ function HomePage() {
   const badges = useBadges();
   const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
   const [dbCourses, setDbCourses] = useState<Course[]>([]);
-  const [dbEnrollments, setDbEnrollments] = useState<Enrollment[]>([]);
+  const { byId: stats } = useCourseStats();
+  const studentsOf = (c: Course) => stats.get(c.id)?.students ?? 0;
 
   // Student Dashboard States
   const { relation } = useMyCourses();
@@ -62,14 +64,12 @@ function HomePage() {
 
       const r = getRoleFromToken();
       try {
-        const [cRes, eRes, tRes] = await Promise.all([
+        const [cRes, tRes] = await Promise.all([
           fetch(`${API_BASE}/api/courses`, { headers }),
-          fetch(`${API_BASE}/api/enrollments`, { headers }),
           fetch(`${API_BASE}/api/teachers`, { headers }),
         ]);
         if (cRes.ok) setDbCourses(await cRes.json());
         else toast.error(i18next.t("common.loadFailed"));
-        if (eRes.ok) setDbEnrollments(await eRes.json());
         if (tRes.ok) setDbTeachers(await tRes.json());
 
         const cats = await fetchCategories();
@@ -112,25 +112,17 @@ function HomePage() {
     setDbCourses((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
   };
 
-  // enrolment counts on the cards change too, so the full list is refetched
-  const refreshEnrollments = async () => {
-    const res = await fetch(`${API_BASE}/api/enrollments`, { headers: authHeaders() });
-    if (res.ok) setDbEnrollments(await res.json());
-  };
+  // the head counts on the cards follow through the course stats (see useMyCourses)
   const handleJoinCourse = async () => {
-    if (selectedCourse && (await joinCourse(selectedCourse.id, t))) await refreshEnrollments();
+    if (selectedCourse) await joinCourse(selectedCourse.id, t);
   };
   const handleLeaveCourse = async () => {
-    if (selectedCourse && (await leaveCourse(selectedCourse.id, t))) await refreshEnrollments();
+    if (selectedCourse) await leaveCourse(selectedCourse.id, t);
   };
 
   const filteredCourses = dbCourses;
 
-  const sortedPopularCourses = [...filteredCourses].sort((a, b) => {
-    const studentsA = getCourseEnrollments(a, dbEnrollments).length;
-    const studentsB = getCourseEnrollments(b, dbEnrollments).length;
-    return studentsB - studentsA;
-  });
+  const sortedPopularCourses = [...filteredCourses].sort((a, b) => studentsOf(b) - studentsOf(a));
 
   const displayedPopularCourses = sortedPopularCourses.slice(0, showAllPopular ? 10 : 3);
 
@@ -157,7 +149,7 @@ function HomePage() {
 
     const price = c.price || "0";
     const instructor = c.teacherName || t("dashboard.unknown");
-    const studentsCount = getCourseEnrollments(c, dbEnrollments).length;
+    const studentsCount = studentsOf(c);
 
     return (
       <button
@@ -286,7 +278,6 @@ function HomePage() {
         <CourseDetailModal
           course={selectedCourse}
           onClose={() => setSelectedCourse(null)}
-          enrollments={dbEnrollments}
           teachers={dbTeachers}
           categories={categories}
           onSaved={handleCourseSaved}

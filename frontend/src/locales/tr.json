@@ -703,7 +703,6 @@
       "studentNumber": "Öğrenci No",
       "enrollmentDate": "Kayıt Tarihi",
       "teachCourse": "Ders Ver",
-      "capacityOnly": "{{capacity}} kişilik kontenjan",
       "otherCourses": "Eğitmenin diğer kursları",
       "syllabus": "Müfredat",
       "lessonCount_one": "{{count}} ders",

@@ -137,6 +137,11 @@ export function createDemoApi(load: (role: Role) => Promise<Snapshot>) {
       const hit = r[`GET ${key}`];
       // a copy: callers must not hold the live state
       if (hit) return { status: hit[0], body: structuredClone(hit[1]) };
+      // a course's enrollments were recorded only for the teacher's own courses; the role's full
+      // list holds the same rows (already redacted for that viewer)
+      const forCourse = path.match(/^\/api\/enrollments\?courseid=(\d+)$/);
+      const all = forCourse && r["GET /api/enrollments"];
+      if (all) return ok((all[1] as Json[]).filter((e) => e.courseId === Number(forCourse[1])));
       // a signed-in endpoint asked without a token: the real API answers 401
       if (role === "guest") return bad("", 401);
       return bad("Not in the demo snapshot.", 404);

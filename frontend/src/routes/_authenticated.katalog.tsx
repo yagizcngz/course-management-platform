@@ -27,7 +27,7 @@ import {
   type FacetCourse,
 } from "@/lib/courseFilters";
 import { useNavigate } from "@tanstack/react-router";
-import { fetchCategories, type Course, type Enrollment, type Teacher, API_BASE } from "@/lib/api";
+import { fetchCategories, type Course, type Teacher, API_BASE } from "@/lib/api";
 import {
   emptyExtras,
   extrasBody,
@@ -105,7 +105,6 @@ function CoursesPage() {
 
   // Course detail modal states (edit form is now inside CourseDetailModal)
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
-  const [dbEnrollments, setDbEnrollments] = useState<Enrollment[]>([]);
   const { relation } = useMyCourses();
   // Teacher selection dropdown in course edit form and "Eğitmen Profili" (photo+bio)
   // mapping list fetched from /api/teachers.
@@ -148,20 +147,9 @@ function CoursesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch once on mount
   }, []);
 
-  // Lists required to display the enrolled student count in the course detail modal and teacher selection
-  // dropdown / populate the instructor profile.
+  // the teachers fill the course form's picker and the modal's instructor profile
   useEffect(() => {
     const headers = authHeaders();
-
-    const fetchEnrollments = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/api/enrollments`, { headers });
-        if (res.ok) setDbEnrollments(await res.json());
-        else toast.error(t("common.loadFailed"));
-      } catch {
-        toast.error(t("common.loadFailed"));
-      }
-    };
 
     const fetchTeachers = async () => {
       try {
@@ -185,7 +173,6 @@ function CoursesPage() {
       setCategories(cats);
     };
 
-    fetchEnrollments();
     fetchTeachers();
     fetchCats();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch once on mount
@@ -291,18 +278,6 @@ function CoursesPage() {
     } catch {
       showToast(t("courses.errors.serverError"), "error");
     }
-  };
-
-  // the enrolment counts in the open modal change too, so the full list is refetched
-  const refreshEnrollments = async () => {
-    const res = await fetch(`${API_BASE}/api/enrollments`, { headers: authHeaders() });
-    if (res.ok) setDbEnrollments(await res.json());
-  };
-  const handleJoinCourse = async (courseId: number | string) => {
-    if (await joinCourse(courseId, t)) await refreshEnrollments();
-  };
-  const handleLeaveCourse = async (courseId: number | string) => {
-    if (await leaveCourse(courseId, t)) await refreshEnrollments();
   };
 
   // Edit mode and selection functions
@@ -648,13 +623,12 @@ function CoursesPage() {
         <CourseDetailModal
           course={selectedCourse}
           onClose={handleCloseDetailModal}
-          enrollments={dbEnrollments}
           teachers={dbTeachers}
           categories={categories}
           onSaved={handleCourseSaved}
           relation={relation(selectedCourse.id)}
-          onJoin={() => handleJoinCourse(selectedCourse.id || "")}
-          onLeave={() => handleLeaveCourse(selectedCourse.id || "")}
+          onJoin={() => joinCourse(selectedCourse.id, t)}
+          onLeave={() => leaveCourse(selectedCourse.id, t)}
         />
       )}
 
