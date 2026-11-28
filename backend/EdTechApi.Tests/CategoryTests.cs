@@ -1,3 +1,6 @@
+using EdTechApi.Business.Services;
+using EdTechApi.Core.Exceptions;
+using EdTechApi.Core.DTOs;
 using EdTechApi.API.Controllers;
 using EdTechApi.API.Helpers;
 using EdTechApi.Core.Constants;
@@ -32,12 +35,12 @@ namespace EdTechApi.Tests
             Db.SaveChanges();
         }
 
-        private CategoriesController Categories() => new(Db);
+        private CategoriesController Categories() => new(new CategoryService(Db), Db);
 
         [Fact]
         public async Task Renaming_moves_courses_branches_and_applications()
         {
-            Assert.IsType<OkObjectResult>(await Categories().UpdateCategory(_math.Id, new Category { Id = _math.Id, Name = "Sayısal" }));
+            Assert.IsType<OkObjectResult>(await Categories().UpdateCategory(_math.Id, new CategoryRequest { Name = "Sayısal" }));
 
             var db = NewContext();
             Assert.All(db.Courses.IgnoreQueryFilters().ToList(), c => Assert.Equal("Sayısal", c.Category));
@@ -48,8 +51,8 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task A_category_in_use_cannot_be_deleted()
         {
-            var refused = Assert.IsType<BadRequestObjectResult>(await Categories().DeleteCategory(_math.Id));
-            Assert.Contains("1 kurs, 1 eğitmen", (string)refused.Value!);
+            var refused = await Assert.ThrowsAsync<DomainException>(() => Categories().DeleteCategory(_math.Id));
+            Assert.Contains("1 kurs, 1 eğitmen", refused.Message);
             Assert.True(Db.Categories.Any(c => c.Id == _math.Id));
 
             Assert.IsType<OkObjectResult>(await Categories().DeleteCategory(_empty.Id));
@@ -59,7 +62,7 @@ namespace EdTechApi.Tests
         public async Task A_restart_does_not_bring_back_a_renamed_default()
         {
             var config = new ConfigurationBuilder().Build();
-            Assert.IsType<OkObjectResult>(await Categories().UpdateCategory(_math.Id, new Category { Id = _math.Id, Name = "Sayısal" }));
+            Assert.IsType<OkObjectResult>(await Categories().UpdateCategory(_math.Id, new CategoryRequest { Name = "Sayısal" }));
 
             DataSeeder.Run(Db, config, isDevelopment: false);
 
@@ -98,11 +101,11 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task Names_are_trimmed_and_compared_trimmed()
         {
-            Assert.IsType<BadRequestObjectResult>(await Categories().CreateCategory(new Category { Name = " fizik " }));
-            Assert.IsType<BadRequestObjectResult>(await Categories().UpdateCategory(_empty.Id, new Category { Id = _empty.Id, Name = " Fizik " }));
+            await Assert.ThrowsAsync<DomainException>(() => Categories().CreateCategory(new CategoryRequest { Name = " fizik " }));
+            await Assert.ThrowsAsync<DomainException>(() => Categories().UpdateCategory(_empty.Id, new CategoryRequest { Name = " Fizik " }));
 
-            var created = Assert.IsType<CreatedAtActionResult>(await Categories().CreateCategory(new Category { Name = "  Kimya  " }));
-            Assert.Equal("Kimya", ((Category)created.Value!).Name);
+            var created = Assert.IsType<CreatedAtActionResult>(await Categories().CreateCategory(new CategoryRequest { Name = "  Kimya  " }));
+            Assert.Equal("Kimya", ((CategoryDto)created.Value!).Name);
         }
     }
 }
