@@ -2,7 +2,7 @@
 
 Sample requests for trying the API by hand. Addresses are for a local `dotnet run` (`http://localhost:5157`). Every error body is ProblemDetails (`application/problem+json`): the message is in `detail` (domain exceptions mapped by `ExceptionMiddleware`, controller `BadRequest("...")` results through `ProblemDetailsResultFilter`), validation errors in `errors` (`{ "Field": ["..."] }`). The API's messages are in Turkish; the frontend translates them (`frontend/src/lib/errorTranslator.ts`).
 
-The list endpoints (`/api/courses`, `/api/students`, `/api/teachers`, `/api/enrollments`, `/api/teacherapplications`, `/api/supportrequests`) take optional `page` (from 1) and `pageSize` (default 20, at most 100) query parameters. The body is still a plain array; the `X-Total-Count` header holds the number of rows before paging. Without either parameter the whole list comes back.
+The admin lists `/api/students`, `/api/enrollments`, `/api/teacherapplications` and `/api/supportrequests` always page: `page` (from 1, default 1) and `pageSize` (default 20, at most 100), plus a `q` search (students: name, number, e-mail; enrollments: course title, and student name or number where the caller may see them; applications: name, username, e-mail; support: name, e-mail, message) and their own filters (`courseId` on enrollments, `resolved` on support requests). `/api/courses` and `/api/teachers` page only when asked; without the parameters the whole list comes back (the catalogue searches it in the browser). The body is a plain array; the `X-Total-Count` header holds the number of rows before paging.
 
 ## 1. Authentication
 
