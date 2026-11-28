@@ -1016,7 +1016,8 @@
         "serverError": "Cannot connect to server.",
         "deleteSuccess": "{{count}} enrollments deleted successfully.",
         "partialDelete": "{{failed}} of {{total}} enrollments could not be deleted."
-      }
+      },
+      "searchStudent": "Search by name or number"
     },
     "reports": {
       "breadcrumb": "/ reports",

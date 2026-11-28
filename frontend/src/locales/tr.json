@@ -943,7 +943,8 @@
         "serverError": "Sunucuya ulaşılamıyor.",
         "deleteSuccess": "{{count}} kayıt başarıyla silindi.",
         "partialDelete": "{{total}} kayıttan {{failed}} tanesi silinemedi."
-      }
+      },
+      "searchStudent": "Ad veya numarayla ara"
     },
     "reports": {
       "breadcrumb": "/ raporlar",

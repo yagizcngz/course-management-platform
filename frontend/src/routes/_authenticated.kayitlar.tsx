@@ -8,12 +8,14 @@ import { Plus, X, AlertCircle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "../components/PageHeader";
 import type { FormEvent } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { adminOnly } from "../hooks/useAdminGuard";
 
-import { API_BASE } from "@/lib/api";
-import { matchesSearch } from "@/lib/search";
+import { API_BASE, type Course, type Enrollment, type Student } from "@/lib/api";
+import { PAGE_SIZE, usePagedList } from "@/hooks/queries";
+import { useDebounced } from "@/hooks/useDebounced";
+import { Pager } from "@/components/Pager";
 export const Route = createFileRoute("/_authenticated/kayitlar")({
   head: () => ({
     meta: [
@@ -26,33 +28,17 @@ export const Route = createFileRoute("/_authenticated/kayitlar")({
 
 const API = `${API_BASE}/api`;
 
-interface Enrollment {
-  id?: number;
-  studentFullName?: string;
-  studentNumber?: string;
-  courseTitle?: string;
-  enrollmentDate?: string;
-}
-
-interface StudentLite {
-  id?: number;
-  firstName?: string;
-  lastName?: string;
-  studentNumber?: string;
-}
-
-interface CourseLite {
-  id?: number;
-  title?: string;
-}
-
 function EnrollmentsPage() {
   const { t, i18n } = useTranslation();
-  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
-  const [students, setStudents] = useState<StudentLite[]>([]);
-  const [courses, setCourses] = useState<CourseLite[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  // one page at a time, searched on the server (student name or number, course title)
+  const [page, setPage] = useState(1);
+  const query = useDebounced(searchTerm.trim());
+  const list = usePagedList<Enrollment>("/api/enrollments", page, { q: query });
+  const filteredEnrollments = list.data?.items ?? [];
+  const isLoading = list.isPending;
+  const fetchEnrollments = () => void list.refetch();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState("");
@@ -68,48 +54,17 @@ function EnrollmentsPage() {
   const showToast = (message: string, type: "success" | "error" = "success") =>
     type === "error" ? toast.error(message) : toast.success(message);
 
-  const fetchEnrollments = useCallback(async () => {
-    try {
-      const res = await fetch(`${API}/enrollments`, {
-        headers: authHeaders(),
-      });
-
-      if (res.ok) {
-        setEnrollments(await res.json());
-      }
-    } catch {
-      showToast(i18next.t("common.loadFailed"), "error");
-    }
-  }, []);
-
-  const fetchStudentsAndCourses = useCallback(async () => {
-    try {
-      const [sRes, cRes] = await Promise.all([
-        fetch(`${API}/students`, { headers: authHeaders() }),
-        fetch(`${API}/courses`, { headers: authHeaders() }),
-      ]);
-
-      if (sRes.ok) {
-        setStudents(await sRes.json());
-      }
-
-      if (cRes.ok) {
-        setCourses(await cRes.json());
-      }
-    } catch {
-      showToast(i18next.t("common.loadFailed"), "error");
-    }
-  }, []);
-
   useEffect(() => {
-    const loadData = async () => {
-      setIsLoading(true);
-      await Promise.all([fetchEnrollments(), fetchStudentsAndCourses()]);
-      setIsLoading(false);
-    };
+    if (list.isError) toast.error(i18next.t("common.loadFailed"));
+  }, [list.isError]);
 
-    loadData();
-  }, [fetchEnrollments, fetchStudentsAndCourses]);
+  // the course picker lists the whole catalogue (courses stay unpaged); students are searched in the form
+  useEffect(() => {
+    fetch(`${API}/courses`, { headers: authHeaders() })
+      .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+      .then(setCourses)
+      .catch(() => toast.error(i18next.t("common.loadFailed")));
+  }, []);
 
   const handleOpenModal = () => {
     setSelectedStudent("");
@@ -136,10 +91,7 @@ function EnrollmentsPage() {
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
-      const allFilteredIds = filteredEnrollments
-        .map((enr) => enr.id as number)
-        .filter((id) => id !== undefined);
-      setSelectedEnrollmentIds(allFilteredIds);
+      setSelectedEnrollmentIds(filteredEnrollments.map((enr) => enr.id));
     } else {
       setSelectedEnrollmentIds([]);
     }
@@ -212,23 +164,17 @@ function EnrollmentsPage() {
     setIsConfirmOpen(false);
   };
 
-  const filteredEnrollments = useMemo(() => {
-    return enrollments.filter((enrollment) =>
-      matchesSearch(
-        searchTerm,
-        enrollment.studentFullName || "",
-        String(enrollment.studentNumber || ""),
-        enrollment.courseTitle || "",
-      ),
-    );
-  }, [enrollments, searchTerm]);
-
   return (
     <>
       <PageHeader
         crumb={t("enrollments.breadcrumb")}
         searchValue={searchTerm}
-        onSearchChange={setSearchTerm}
+        onSearchChange={(v) => {
+          // a hidden row must never stay selected for bulk delete
+          setSearchTerm(v);
+          setPage(1);
+          setSelectedEnrollmentIds([]);
+        }}
         action={
           <div className="flex items-center gap-2">
             {/* Delete button visible only when a selection is made */}
@@ -343,6 +289,17 @@ function EnrollmentsPage() {
               </tbody>
             </table>
           </div>
+          <div className="mt-4">
+            <Pager
+              page={page}
+              pageSize={PAGE_SIZE}
+              total={list.data?.total ?? 0}
+              onPage={(p) => {
+                setPage(p);
+                setSelectedEnrollmentIds([]);
+              }}
+            />
+          </div>
         </div>
       </div>
 
@@ -365,29 +322,7 @@ function EnrollmentsPage() {
 
           <form onSubmit={handleEnroll} className="space-y-4">
             <div>
-              <label className="mb-1 block text-sm font-medium">{t("enrollments.student")}</label>
-
-              <select
-                value={selectedStudent}
-                onChange={(ev) => setSelectedStudent(ev.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                <option value="">{t("enrollments.selectStudent")}</option>
-
-                {students.map((s) => {
-                  const id = s.id;
-                  const firstName = s.firstName || "";
-                  const lastName = s.lastName || "";
-                  const studentNumber = s.studentNumber || "";
-
-                  return (
-                    <option key={id} value={id}>
-                      {firstName} {lastName}
-                      {studentNumber ? ` (${studentNumber})` : ""}
-                    </option>
-                  );
-                })}
-              </select>
+              <StudentPicker value={selectedStudent} onChange={setSelectedStudent} />
             </div>
 
             <div>
@@ -475,5 +410,44 @@ function EnrollmentsPage() {
         </Modal>
       )}
     </>
+  );
+}
+
+/** Student field of the enrollment form: type a name or number, then pick from the first matches. */
+function StudentPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const { t } = useTranslation();
+  const [text, setText] = useState("");
+  const query = useDebounced(text.trim());
+  const found = usePagedList<Student>("/api/students", 1, { q: query }).data?.items ?? [];
+  return (
+    <div className="space-y-2">
+      <label htmlFor="enroll-student-search" className="mb-1 block text-sm font-medium">
+        {t("enrollments.student")}
+      </label>
+      <input
+        id="enroll-student-search"
+        type="search"
+        value={text}
+        onChange={(ev) => {
+          setText(ev.target.value);
+          onChange(""); // the chosen student may not be among the new matches
+        }}
+        placeholder={t("enrollments.searchStudent")}
+        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+      />
+      <select
+        aria-label={t("enrollments.student")}
+        value={value}
+        onChange={(ev) => onChange(ev.target.value)}
+        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        <option value="">{t("enrollments.selectStudent")}</option>
+        {found.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.firstName} {s.lastName} ({s.studentNumber})
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
