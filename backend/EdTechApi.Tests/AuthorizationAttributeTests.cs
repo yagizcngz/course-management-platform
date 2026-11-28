@@ -61,5 +61,12 @@ namespace EdTechApi.Tests
             var roles = typeof(TeachingRequestsController).GetMethod(action)!.GetCustomAttribute<AuthorizeAttribute>()?.Roles;
             Assert.Equal(EdTechApi.API.Helpers.RoleNames.Admins, roles);
         }
+
+        [Fact]
+        public void Teacher_applications_are_admin_only()
+        {
+            var roles = typeof(TeacherApplicationsController).GetCustomAttribute<AuthorizeAttribute>()?.Roles;
+            Assert.Equal(EdTechApi.API.Helpers.RoleNames.Admins, roles);
+        }
     }
 }

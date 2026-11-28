@@ -1228,6 +1228,7 @@
       "pendingRequestExists": "You already have a pending request for this course.",
       "noBranches": "Your profile has no disciplines. Add one to your profile first.",
       "requestNotPending": "This request has already been resolved.",
+      "applicationNotFound": "Application not found.",
       "onlyPendingDeletable": "Only pending requests can be deleted.",
       "requestNotFound": "Request not found.",
       "guestFieldsRequired": "Name and email are required.",

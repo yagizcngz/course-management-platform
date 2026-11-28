@@ -164,6 +164,7 @@ const RULES: Rule[] = [
   [/already have a pending request/i, "pendingRequestExists"],
   [/Profilinize kayıtlı hiçbir branş yok/i, "noBranches"],
   [/Başvuru zaten sonuçlandırılmış|Request is not pending/i, "requestNotPending"],
+  [/^Başvuru bulunamadı/i, "applicationNotFound"],
   [/Only pending requests can be deleted/i, "onlyPendingDeletable"],
   [/(Support request|Request) not found/i, "requestNotFound"],
   [/Name and Email are required/i, "guestFieldsRequired"],

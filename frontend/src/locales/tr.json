@@ -1155,6 +1155,7 @@
       "pendingRequestExists": "Bu kurs için bekleyen bir isteğiniz zaten var.",
       "noBranches": "Profilinize kayıtlı hiçbir branş yok. Önce profilinize branş ekleyin.",
       "requestNotPending": "Bu istek zaten sonuçlandırılmış.",
+      "applicationNotFound": "Başvuru bulunamadı.",
       "onlyPendingDeletable": "Yalnızca bekleyen istekler silinebilir.",
       "requestNotFound": "İstek bulunamadı.",
       "guestFieldsRequired": "Ad ve e-posta zorunludur.",

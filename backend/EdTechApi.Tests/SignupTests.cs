@@ -101,13 +101,10 @@ namespace EdTechApi.Tests
             Assert.Equal("User", user.Role); // no invite code: a learner until approved
             var app = Db.TeacherApplications.Single();
 
-            var admin = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Role, "Admin") }, "test"));
-            var applications = new TeacherApplicationsController(Db)
-            {
-                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = admin } }
-            };
+            var applications = new TeacherApplicationsController(new TeacherApplicationService(Db));
             Assert.IsType<OkObjectResult>(await applications.Approve(app.Id));
-            Assert.IsType<BadRequestObjectResult>(await applications.Approve(app.Id));
+            Assert.IsType<BadRequestObjectResult>(await Mapped.Run(applications.Approve(app.Id)));
+            await Assert.ThrowsAsync<EdTechApi.Core.Exceptions.NotFoundException>(() => applications.Approve(9999));
 
             Assert.Equal("Teacher", Db.Users.Single(u => u.Id == user.Id).Role);
             var teacher = Db.Teachers.Single(t => t.UserId == user.Id);
