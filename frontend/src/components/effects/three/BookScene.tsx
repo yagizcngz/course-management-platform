@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type * as THREE_NS from "three";
 import { useThreeScene } from "./useThreeScene";
+import { RIB_GAP, RIB_UP, RIB_W, SEG, SHEET, W } from "./bookGeometry";
 
 /** One spread of the book: the course dossier on the left page, its syllabus on the right. */
 export interface BookPage {
@@ -57,8 +58,6 @@ export function useBookStrings(): BookStrings {
 
 type Pick = "prev" | "next" | "open" | null;
 
-const SEG = 28;
-const W = 1.6; // page width, spine to edge
 const H = 2.2;
 const CW = 1024; // canvas size keeps the page's 1.6 : 2.2 ratio
 const CH = 1408;
@@ -68,14 +67,6 @@ const FACE_CAP = 8; // page textures kept on the GPU; hidden ones beyond this ar
 // Heights: static pages < every sheet. Sheets rest SHEET apart, so the right stack thins and
 // the left one thickens as the reader moves through the book. Every sheet hinges at x = 0.
 const PAGE_Y = 0.018;
-const SHEET = 0.004;
-// The one bookmark ribbon lies on the recto of its spread b (the front of sheet b, or the last
-// page), beside the hinge, RIB_UP off the paper: half way to the next sheet, so the sheets that
-// close over spread b cover it and only the end hanging past the tail edge (z > H / 2) shows.
-// It sits inside the sheet's first segment, so it follows that segment through a turn exactly.
-const RIB_W = 0.044;
-const RIB_GAP = 0.008; // from the hinge to the ribbon's near edge
-const RIB_UP = SHEET / 2;
 const RIB_DROP = 0.7; // seconds it takes to settle into a newly marked spread
 const RIB = 24; // ribbon rows: head of the page, tail edge of the page, then the hanging end
 const TAIL = 0.5; // how far the ribbon hangs past the tail edge
@@ -85,10 +76,6 @@ const TABLE_Y = -0.116; // just above the contact shadow: the end comes to rest 
 const SPRING = 26; // tail swing stiffness, ~0.8 Hz
 const DAMP = 5.6; // damping ratio ~0.55: one soft overshoot, then still
 const DRAG = 3; // how hard turning sheets pull the tail along
-console.assert(
-  RIB_GAP + RIB_W < W / SEG && RIB_UP < SHEET,
-  "BookScene: the ribbon must lie on the first segment of its sheet, under the next sheet",
-);
 
 const INK = "#262a33";
 const MUTED = "#6f6a5f";
