@@ -72,7 +72,7 @@ namespace EdTechApi.Business.Services
             };
             _context.Students.Add(student);
             await _context.SaveChangesAsync();
-            student.StudentNumber = DateTime.UtcNow.ToString("yy") + student.Id.ToString().PadLeft(7, '0');
+            student.StudentNumber = MemberNumber.For(student.Id);
             await _context.SaveChangesAsync();
             return student;
         }

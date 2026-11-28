@@ -276,13 +276,12 @@ namespace EdTechApi.API.Controllers
             _context.Users.Add(newUser);
             await _context.SaveChangesAsync();
 
-            var yearPrefix = DateTime.UtcNow.ToString("yy");
             if (role == UserRoles.Student)
             {
                 var student = new Student { FirstName = firstName, LastName = lastName, Email = email, UserId = newUser.Id };
                 _context.Students.Add(student);
                 await _context.SaveChangesAsync();
-                student.StudentNumber = yearPrefix + student.Id.ToString().PadLeft(7, '0');
+                student.StudentNumber = MemberNumber.For(student.Id);
                 if (application != null)
                 {
                     application.UserId = newUser.Id;
@@ -295,7 +294,7 @@ namespace EdTechApi.API.Controllers
                 var teacher = new Teacher { FirstName = firstName, LastName = lastName, Email = email, UserId = newUser.Id, Branch = branch };
                 _context.Teachers.Add(teacher);
                 await _context.SaveChangesAsync();
-                teacher.TeacherNumber = yearPrefix + teacher.Id.ToString().PadLeft(7, '0');
+                teacher.TeacherNumber = MemberNumber.For(teacher.Id);
                 await _context.SaveChangesAsync();
             }
 

@@ -88,7 +88,7 @@ namespace EdTechApi.API.Helpers
                     };
                     db.Teachers.Add(t);
                     db.SaveChanges();
-                    t.TeacherNumber = DateTime.UtcNow.ToString("yy") + t.Id.ToString().PadLeft(7, '0');
+                    t.TeacherNumber = MemberNumber.For(t.Id);
                     teachers.Add(t);
                 }
                 if (t.CreatedAt > joined) t.CreatedAt = joined;
@@ -230,7 +230,7 @@ namespace EdTechApi.API.Helpers
                     st = new Student { FirstName = s.First, LastName = s.Last, Email = s.Email, StudentNumber = "tmp-" + s.Email, CreatedAt = joined };
                     db.Students.Add(st);
                     db.SaveChanges();
-                    st.StudentNumber = DateTime.UtcNow.ToString("yy") + st.Id.ToString().PadLeft(7, '0');
+                    st.StudentNumber = MemberNumber.For(st.Id);
                 }
                 st.IsDeleted = false;
                 st.DeletedAt = null;

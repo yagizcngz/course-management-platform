@@ -69,7 +69,7 @@ namespace EdTechApi.API.Controllers
                 };
                 _context.Teachers.Add(teacher);
                 await _context.SaveChangesAsync();
-                teacher.TeacherNumber = DateTime.UtcNow.ToString("yy") + teacher.Id.ToString().PadLeft(7, '0');
+                teacher.TeacherNumber = MemberNumber.For(teacher.Id);
             }
             else
             {

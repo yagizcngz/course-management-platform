@@ -70,7 +70,7 @@ namespace EdTechApi.API.Helpers
                 };
                 db.Teachers.Add(teacher);
                 db.SaveChanges();
-                teacher.TeacherNumber = DateTime.UtcNow.ToString("yy") + teacher.Id.ToString().PadLeft(7, '0');
+                teacher.TeacherNumber = MemberNumber.For(teacher.Id);
                 db.SaveChanges();
             }
 
@@ -87,7 +87,7 @@ namespace EdTechApi.API.Helpers
                 };
                 db.Students.Add(student);
                 db.SaveChanges();
-                student.StudentNumber = DateTime.UtcNow.ToString("yy") + student.Id.ToString().PadLeft(7, '0');
+                student.StudentNumber = MemberNumber.For(student.Id);
                 db.WalletTransactions.Add(new WalletTransaction { UserId = user.Id, Amount = 1000m, Type = WalletTransactionTypes.TopUp, Description = "Demo bakiye" });
                 db.SaveChanges();
             }

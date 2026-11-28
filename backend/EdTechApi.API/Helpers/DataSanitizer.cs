@@ -12,15 +12,14 @@ namespace EdTechApi.API.Helpers
         public static int Run(AppDbContext db)
         {
             var changed = 0;
-            var year = DateTime.UtcNow.ToString("yy");
 
             // legacy profiles with empty numbers are numbered like registration flow (number is unique: written one by one)
             void Number()
             {
                 foreach (var s in db.Students.IgnoreQueryFilters().Where(s => s.StudentNumber == "").ToList())
-                { s.StudentNumber = year + s.Id.ToString().PadLeft(7, '0'); db.SaveChanges(); changed++; }
+                { s.StudentNumber = MemberNumber.For(s.Id); db.SaveChanges(); changed++; }
                 foreach (var t in db.Teachers.IgnoreQueryFilters().Where(t => t.TeacherNumber == "").ToList())
-                { t.TeacherNumber = year + t.Id.ToString().PadLeft(7, '0'); db.SaveChanges(); changed++; }
+                { t.TeacherNumber = MemberNumber.For(t.Id); db.SaveChanges(); changed++; }
             }
             Number();
 

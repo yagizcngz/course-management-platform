@@ -176,7 +176,7 @@ namespace EdTechApi.API.Controllers
 
             await _teacherService.AddTeacherAsync(newTeacher);
             // same number format as registration and application approval: year + 7-digit ID
-            newTeacher.TeacherNumber = DateTime.UtcNow.ToString("yy") + newTeacher.Id.ToString().PadLeft(7, '0');
+            newTeacher.TeacherNumber = MemberNumber.For(newTeacher.Id);
             await _context.SaveChangesAsync();
             return CreatedAtAction(nameof(GetById), new { id = newTeacher.Id }, newTeacher);
         }
