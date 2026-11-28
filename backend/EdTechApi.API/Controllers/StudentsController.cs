@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using EdTechApi.Business.Interfaces;
 using EdTechApi.DataAccess.Context;
@@ -31,7 +32,7 @@ namespace EdTechApi.API.Controllers
         public async Task<IActionResult> GetAll()
         {
             if (User.IsAdmin()) return Ok(await _studentService.GetAllStudentsAsync());
-            if (!User.IsInRole("Teacher")) return StatusCode(403, "Öğrenci listesini görme yetkiniz yok.");
+            if (!User.IsInRole(UserRoles.Teacher)) return StatusCode(403, "Öğrenci listesini görme yetkiniz yok.");
             // instructor cannot see their students' emails (same rule as instructor analytics)
             var mine = await StudentsOfMyCourses().AsNoTracking().ToListAsync();
             foreach (var s in mine) s.Email = "";
@@ -47,7 +48,7 @@ namespace EdTechApi.API.Controllers
                 return NotFound("Öğrenci bulunamadı.");
             }
             var isSelf = student.UserId != null && student.UserId == User.GetUserId();
-            var isMyStudent = User.IsInRole("Teacher") && await StudentsOfMyCourses().AnyAsync(s => s.Id == id);
+            var isMyStudent = User.IsInRole(UserRoles.Teacher) && await StudentsOfMyCourses().AnyAsync(s => s.Id == id);
             if (!User.IsAdmin() && !isSelf && !isMyStudent) return StatusCode(403, "Bu öğrenciyi görme yetkiniz yok.");
             if (!User.IsAdmin() && !isSelf)
             {

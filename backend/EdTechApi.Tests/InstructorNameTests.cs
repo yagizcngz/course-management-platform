@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -21,7 +22,7 @@ namespace EdTechApi.Tests
 
         public InstructorNameTests()
         {
-            _user = new User { Username = "hoca", Role = "Teacher", FirstName = "Eski", LastName = "Ad", Email = "h@test" };
+            _user = new User { Username = "hoca", Role = UserRoles.Teacher, FirstName = "Eski", LastName = "Ad", Email = "h@test" };
             Db.Users.Add(_user);
             Db.SaveChanges();
             _teacher = new Teacher { FirstName = "Eski", LastName = "Ad", Email = "h@test", TeacherNumber = "T1", Branch = "Genel", UserId = _user.Id };

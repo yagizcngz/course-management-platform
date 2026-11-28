@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using System.Reflection;
 using EdTechApi.API.Controllers;
 using EdTechApi.Core.Entities;
@@ -14,7 +15,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task Counts_only_what_still_waits_for_an_admin()
         {
-            var user = new User { Username = "t", Role = "Teacher", FirstName = "T", Email = "t@test" };
+            var user = new User { Username = "t", Role = UserRoles.Teacher, FirstName = "T", Email = "t@test" };
             Db.Users.Add(user);
             Db.SaveChanges();
             var teacher = new Teacher { FirstName = "T", LastName = "T", Email = "t@test", TeacherNumber = "T1", Branch = "Genel", UserId = user.Id };

@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -53,7 +54,7 @@ namespace EdTechApi.API.Controllers
             // two records required for new profile number; if error occurs in between, no partial approval remains
             await using var tx = await _context.Database.BeginTransactionAsync();
             var user = app.User;
-            if (user.Role == "User") user.Role = "Teacher";
+            if (user.Role == UserRoles.Student) user.Role = UserRoles.Teacher;
             if (string.IsNullOrWhiteSpace(user.AboutMe)) user.AboutMe = app.AboutMe;
 
             // if there is a previously deleted teacher profile it is restored, otherwise created with application info

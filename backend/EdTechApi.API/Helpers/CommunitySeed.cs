@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,7 @@ namespace EdTechApi.API.Helpers
 
         public static void Run(AppDbContext db)
         {
-            var users = db.Users.Where(u => u.Role != "Deleted").ToDictionary(u => u.Username, StringComparer.OrdinalIgnoreCase);
+            var users = db.Users.Where(u => u.Role != UserRoles.Deleted).ToDictionary(u => u.Username, StringComparer.OrdinalIgnoreCase);
             SeedForum(db, users);
             SeedSocial(db, users);
             SeedSampleVideos(db);

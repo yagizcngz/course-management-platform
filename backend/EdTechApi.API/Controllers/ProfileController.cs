@@ -82,7 +82,7 @@ namespace EdTechApi.API.Controllers
             }
 
             var user = userId == null ? null : await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
-            if (user?.Role == AccountRetirement.DeletedRole || (kind == "user" && user == null))
+            if (user?.Role == UserRoles.Deleted || (kind == "user" && user == null))
                 return NotFound();
             if (user != null)
             {
@@ -103,7 +103,7 @@ namespace EdTechApi.API.Controllers
                 username = user?.Username,
                 firstName = user?.FirstName ?? teacher?.FirstName ?? studentRow?.FirstName,
                 lastName = user?.LastName ?? teacher?.LastName ?? studentRow?.LastName,
-                role = user?.Role ?? (teacher != null ? "Teacher" : "User"),
+                role = user?.Role ?? (teacher != null ? UserRoles.Teacher : UserRoles.Student),
                 aboutMe = user?.AboutMe ?? teacher?.AboutMe ?? studentRow?.AboutMe,
                 profilePictureUrl = user?.ProfilePictureUrl ?? teacher?.ProfilePictureUrl ?? studentRow?.ProfilePictureUrl,
                 branch = teacher?.Branch,
@@ -233,7 +233,7 @@ namespace EdTechApi.API.Controllers
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
             if (user == null) return NotFound();
-            if (user.Role.ToLowerInvariant() is "admin" or "superadmin")
+            if (UserRoles.IsAdmin(user.Role))
                 return BadRequest("Yönetici hesapları buradan silinemez.");
             if (!BCrypt.Net.BCrypt.Verify(request?.CurrentPassword ?? "", user.Password))
                 return BadRequest("Mevcut şifre hatalı.");
@@ -268,7 +268,7 @@ namespace EdTechApi.API.Controllers
 
             string? branch = null;
             int? teacherId = null; // the same row the course endpoints treat as "my teacher profile"
-            if (user.Role == "Teacher" || user.Role == "Eğitmen")
+            if (user.Role == UserRoles.Teacher || user.Role == "Eğitmen")
             {
                 var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.UserId == user.Id);
                 if (teacher != null)

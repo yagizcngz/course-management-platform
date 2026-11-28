@@ -1,4 +1,5 @@
 ﻿using EdTechApi.Business.Interfaces;
+using EdTechApi.Core.Constants;
 using EdTechApi.Business.Services;
 using EdTechApi.API.Helpers;
 using EdTechApi.Core.Entities;
@@ -168,7 +169,7 @@ namespace EdTechApi.API.Controllers
             var owner = request.UserId == null ? null
                 : await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == request.UserId);
             var to = owner?.Email ?? request.Email;
-            if (!string.IsNullOrWhiteSpace(to) && (owner == null || (owner.ReceiveEmailNotifications && owner.Role != AccountRetirement.DeletedRole)))
+            if (!string.IsNullOrWhiteSpace(to) && (owner == null || (owner.ReceiveEmailNotifications && owner.Role != UserRoles.Deleted)))
             {
                 try
                 {

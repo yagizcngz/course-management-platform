@@ -1,4 +1,5 @@
 ﻿using EdTechApi.Business.Interfaces;
+using EdTechApi.Core.Constants;
 using EdTechApi.Core.DTOs;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -58,7 +59,7 @@ namespace EdTechApi.Business.Services
         public async Task<Student?> GetOrCreateStudentForUserAsync(User user)
         {
             var student = await _context.Students.FirstOrDefaultAsync(s => s.UserId == user.Id);
-            if (student != null || user.Role.ToLower() != "teacher") return student;
+            if (student != null || !UserRoles.IsTeacher(user.Role)) return student;
 
             student = new Student
             {

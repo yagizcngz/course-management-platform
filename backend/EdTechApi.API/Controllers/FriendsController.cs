@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
@@ -63,7 +64,7 @@ namespace EdTechApi.API.Controllers
             var term = q?.Trim() ?? "";
             if (term.Length < 2) return Ok(Array.Empty<object>());
             var users = await _context.Users.AsNoTracking()
-                .Where(u => u.Id != me && u.Role != AccountRetirement.DeletedRole
+                .Where(u => u.Id != me && u.Role != UserRoles.Deleted
                             && (u.Username.Contains(term) || (u.FirstName + " " + u.LastName).Contains(term)))
                 .OrderBy(u => u.Username).Take(20)
                 .Select(CommunityHelpers.ToCard)
@@ -79,7 +80,7 @@ namespace EdTechApi.API.Controllers
             var me = await _context.CurrentUserIdAsync(User);
             if (me == null) return Unauthorized();
             if (me == userId) return BadRequest("Kendinize arkadaşlık isteği gönderemezsiniz.");
-            if (!await _context.Users.AnyAsync(u => u.Id == userId && u.Role != AccountRetirement.DeletedRole))
+            if (!await _context.Users.AnyAsync(u => u.Id == userId && u.Role != UserRoles.Deleted))
                 return NotFound("Kullanıcı bulunamadı.");
 
             var existing = await Between(me.Value, userId);

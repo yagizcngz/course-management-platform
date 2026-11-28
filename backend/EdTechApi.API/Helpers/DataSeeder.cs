@@ -1,4 +1,5 @@
 ﻿using EdTechApi.Core.Entities;
+using EdTechApi.Core.Constants;
 using EdTechApi.DataAccess.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,9 +15,9 @@ namespace EdTechApi.API.Helpers
             // placeholder password in sample config would create a publicly known admin account
             if (adminPass?.StartsWith("CHANGE_ME") == true) adminPass = null;
             if (!string.IsNullOrWhiteSpace(adminUser) && !string.IsNullOrWhiteSpace(adminPass)
-                && !db.Users.Any(u => u.Role == "Admin" || u.Role == "SuperAdmin") && !db.Users.Any(u => u.Username == adminUser))
+                && !db.Users.Any(u => u.Role == UserRoles.Admin || u.Role == UserRoles.SuperAdmin) && !db.Users.Any(u => u.Username == adminUser))
             {
-                db.Users.Add(NewUser(adminUser, adminPass, "Admin", "Admin", "", config["Seed:AdminEmail"] ?? ""));
+                db.Users.Add(NewUser(adminUser, adminPass, UserRoles.Admin, "Admin", "", config["Seed:AdminEmail"] ?? ""));
                 db.SaveChanges();
             }
 
@@ -52,13 +53,13 @@ namespace EdTechApi.API.Helpers
 
             if (!db.Users.Any(u => u.Username == "demo_admin"))
             {
-                db.Users.Add(NewUser("demo_admin", demoPass, "Admin", "Demo", "Admin", "demo_admin@example.test"));
+                db.Users.Add(NewUser("demo_admin", demoPass, UserRoles.Admin, "Demo", "Admin", "demo_admin@example.test"));
                 db.SaveChanges();
             }
 
             if (!db.Users.Any(u => u.Username == "demo_teacher"))
             {
-                var user = NewUser("demo_teacher", demoPass, "Teacher", "Demo", "Teacher", "demo_teacher@example.test");
+                var user = NewUser("demo_teacher", demoPass, UserRoles.Teacher, "Demo", "Teacher", "demo_teacher@example.test");
                 db.Users.Add(user);
                 db.SaveChanges();
                 var branch = db.Categories.Select(c => c.Name).FirstOrDefault() ?? "Genel";
@@ -75,7 +76,7 @@ namespace EdTechApi.API.Helpers
 
             if (!db.Users.Any(u => u.Username == "demo_student"))
             {
-                var user = NewUser("demo_student", demoPass, "User", "Demo", "Student", "demo_student@example.test");
+                var user = NewUser("demo_student", demoPass, UserRoles.Student, "Demo", "Student", "demo_student@example.test");
                 user.Balance = 1000m; // to test the purchase flow immediately
                 db.Users.Add(user);
                 db.SaveChanges();

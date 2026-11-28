@@ -92,7 +92,7 @@ namespace EdTechApi.API.Helpers
                     teachers.Add(t);
                 }
                 if (t.CreatedAt > joined) t.CreatedAt = joined;
-                t.User = EnsureAccount(db, users, t.UserId, s.Email, s.First, s.Last, "Teacher");
+                t.User = EnsureAccount(db, users, t.UserId, s.Email, s.First, s.Last, UserRoles.Teacher);
                 t.IsDeleted = false;
                 t.DeletedAt = null;
                 // seed branches are preserved, branches added later by teacher are not deleted
@@ -235,7 +235,7 @@ namespace EdTechApi.API.Helpers
                 st.IsDeleted = false;
                 st.DeletedAt = null;
                 if (st.CreatedAt > joined) st.CreatedAt = joined;
-                st.User = EnsureAccount(db, users, st.UserId, s.Email, s.First, s.Last, "User");
+                st.User = EnsureAccount(db, users, st.UserId, s.Email, s.First, s.Last, UserRoles.Student);
                 students.Add(st);
             }
             db.SaveChanges();
@@ -644,7 +644,7 @@ namespace EdTechApi.API.Helpers
         {
             var name = $"{u.FirstName} {u.LastName}".Trim();
             if (name.Length == 0) name = u.Username;
-            return u.Role is "Admin" or "SuperAdmin" or "superadmin"
+            return UserRoles.IsAdmin(u.Role)
                 ? $"{name}, E-Kurs platform yöneticisi. Kurs kataloğunu ve kategorileri düzenliyor, eğitmen başvurularını değerlendiriyor, duyuruları yayımlıyor ve destek taleplerini yanıtlıyor."
                 : $"{name}, E-Kurs kullanıcısı. Platformdaki kursları ve eğitmenleri inceleyerek kendine uygun bir öğrenme yolu seçiyor.";
         }

@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using Microsoft.AspNetCore.RateLimiting;
 using EdTechApi.DataAccess.Context;
@@ -147,7 +148,7 @@ namespace EdTechApi.API.Controllers
             }
 
             var newUser = await CreateAccountAsync(request.FirstName, request.LastName, request.Username, request.Email,
-                request.Password, "User", null, request.ApplyAsTeacher ? aboutMe : null,
+                request.Password, UserRoles.Student, null, request.ApplyAsTeacher ? aboutMe : null,
                 request.ApplyAsTeacher ? new TeacherApplication { Branch = branch!, AboutMe = aboutMe! } : null);
 
             // If registration was successful, we delete the code from cache (single use)
@@ -178,7 +179,7 @@ namespace EdTechApi.API.Controllers
             _memoryCache.Set($"{ResetPurpose}-sent:{key}", true, TimeSpan.FromMinutes(1));
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == key);
-            if (user != null && user.Role != EdTechApi.Business.Services.AccountRetirement.DeletedRole)
+            if (user != null && user.Role != UserRoles.Deleted)
             {
                 var code = IssueCode(ResetPurpose, email, ResetCodeLifetime);
                 await _emailService.SendEmailAsync(user.Email!, "E-Kurs Şifre Sıfırlama Kodu", $@"
@@ -206,7 +207,7 @@ namespace EdTechApi.API.Controllers
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == key);
             _memoryCache.Remove(CodeKey(ResetPurpose, email));
-            if (user == null || user.Role == EdTechApi.Business.Services.AccountRetirement.DeletedRole)
+            if (user == null || user.Role == UserRoles.Deleted)
                 return BadRequest("Geçersiz veya süresi dolmuş doğrulama kodu.");
 
             user.Password = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
@@ -219,7 +220,7 @@ namespace EdTechApi.API.Controllers
         [HttpPost("admin-create")]
         public async Task<IActionResult> AdminCreate([FromBody] AdminCreateUserRequest request)
         {
-            if (request.Role is not ("User" or "Teacher" or "Admin"))
+            if (request.Role is not (UserRoles.Student or UserRoles.Teacher or UserRoles.Admin))
                 return BadRequest("Geçersiz rol.");
             if (string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.LastName))
                 return BadRequest("Ad ve soyad zorunludur.");
@@ -276,7 +277,7 @@ namespace EdTechApi.API.Controllers
             await _context.SaveChangesAsync();
 
             var yearPrefix = DateTime.UtcNow.ToString("yy");
-            if (role == "User")
+            if (role == UserRoles.Student)
             {
                 var student = new Student { FirstName = firstName, LastName = lastName, Email = email, UserId = newUser.Id };
                 _context.Students.Add(student);
@@ -289,7 +290,7 @@ namespace EdTechApi.API.Controllers
                 }
                 await _context.SaveChangesAsync();
             }
-            else if (role == "Teacher")
+            else if (role == UserRoles.Teacher)
             {
                 var teacher = new Teacher { FirstName = firstName, LastName = lastName, Email = email, UserId = newUser.Id, Branch = branch };
                 _context.Teachers.Add(teacher);
@@ -315,7 +316,7 @@ namespace EdTechApi.API.Controllers
 
             // a closed account has no password; never enters verification
             var passwordOk = BCrypt.Net.BCrypt.Verify(request.Password ?? "", user?.Password is { Length: > 0 } hash ? hash : DummyHash);
-            if (user == null || user.Role == EdTechApi.Business.Services.AccountRetirement.DeletedRole || !passwordOk)
+            if (user == null || user.Role == UserRoles.Deleted || !passwordOk)
             {
                 _memoryCache.Set(lockKey, failures + 1, LoginLockout);
                 return Unauthorized("Geçersiz kullanıcı adı veya şifre.");
@@ -407,7 +408,7 @@ namespace EdTechApi.API.Controllers
         public string Username { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
-        public string Role { get; set; } = "User"; // User | Teacher | Admin
+        public string Role { get; set; } = UserRoles.Student; // User | Teacher | Admin
         public string? Branch { get; set; }
     }
 

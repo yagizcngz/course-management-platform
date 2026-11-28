@@ -51,7 +51,7 @@ namespace EdTechApi.API.Controllers
                     t.Id, t.Title, t.CreatedAt, t.LastActivityAt,
                     replies = t.Posts.Count - 1,
                     excerpt = t.Posts.OrderBy(p => p.Id).Select(p => p.Body.Substring(0, Math.Min(p.Body.Length, 180))).FirstOrDefault(),
-                    author = t.Author == null || t.Author.Role == AccountRetirement.DeletedRole ? null
+                    author = t.Author == null || t.Author.Role == UserRoles.Deleted ? null
                         : new UserCard(t.Author.Id, t.Author.Username, t.Author.FirstName, t.Author.LastName, t.Author.Role, t.Author.ProfilePictureUrl)
                 })
                 .ToListAsync();
@@ -74,7 +74,7 @@ namespace EdTechApi.API.Controllers
                     p.Id, p.Body, p.CreatedAt,
                     likes = p.Likes.Count,
                     likedByMe = me != null && p.Likes.Any(l => l.UserId == me),
-                    author = p.Author == null || p.Author.Role == AccountRetirement.DeletedRole ? null
+                    author = p.Author == null || p.Author.Role == UserRoles.Deleted ? null
                         : new UserCard(p.Author.Id, p.Author.Username, p.Author.FirstName, p.Author.LastName, p.Author.Role, p.Author.ProfilePictureUrl)
                 })
                 .ToListAsync();

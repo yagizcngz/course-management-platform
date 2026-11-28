@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -14,7 +15,7 @@ namespace EdTechApi.Tests
         public BranchChangeRequestTests()
         {
             Db.Categories.AddRange(new Category { Name = "Genel" }, new Category { Name = "Yazılım" }, new Category { Name = "Müzik" });
-            var user = new User { Username = "t", Role = "Teacher", FirstName = "T", Email = "t@test" };
+            var user = new User { Username = "t", Role = UserRoles.Teacher, FirstName = "T", Email = "t@test" };
             Db.Users.Add(user);
             Db.SaveChanges();
             _teacher = new Teacher { FirstName = "T", LastName = "T", Email = "t@test", TeacherNumber = "T1", Branch = "Genel", UserId = user.Id };

@@ -33,7 +33,7 @@ namespace EdTechApi.API.Controllers
             if (string.IsNullOrEmpty(username)) return Unauthorized();
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || (user.Role.ToLower() != "student" && user.Role.ToLower() != "user" && user.Role.ToLower() != "teacher")) return StatusCode(403, "Sadece katılımcılar önerilen kursları görebilir.");
+            if (user == null || !UserRoles.IsParticipant(user.Role)) return StatusCode(403, "Sadece katılımcılar önerilen kursları görebilir.");
 
             var student = await _context.Students.FirstOrDefaultAsync(s => s.UserId == user.Id);
             if (student == null) return Ok(new List<object>());
@@ -133,7 +133,7 @@ namespace EdTechApi.API.Controllers
 
             // Teacher can only create courses in their own name
             var ownTeacherId = await GetOwnTeacherIdAsync();
-            if (User.IsInRole("Teacher"))
+            if (User.IsInRole(UserRoles.Teacher))
             {
                 if (ownTeacherId == null) return StatusCode(403, "Öğretmen profili bulunamadı.");
                 newCourse.TeacherId = ownTeacherId;
@@ -173,7 +173,7 @@ namespace EdTechApi.API.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateCourse(int id, [FromBody] Course updatedCourse)
         {
-            if (User.IsInRole("Teacher"))
+            if (User.IsInRole(UserRoles.Teacher))
             {
                 var ownTeacherId = await GetOwnTeacherIdAsync();
                 var ownerId = await _context.Courses.Where(c => c.Id == id).Select(c => c.TeacherId).FirstOrDefaultAsync();
@@ -201,7 +201,7 @@ namespace EdTechApi.API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteCourse(int id)
         {
-            if (User.IsInRole("Teacher"))
+            if (User.IsInRole(UserRoles.Teacher))
             {
                 var ownTeacherId = await GetOwnTeacherIdAsync();
                 var ownerId = await _context.Courses.Where(c => c.Id == id).Select(c => c.TeacherId).FirstOrDefaultAsync();

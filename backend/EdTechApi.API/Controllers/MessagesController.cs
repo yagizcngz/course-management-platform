@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
@@ -36,7 +37,7 @@ namespace EdTechApi.API.Controllers
                 .Select(m => m.SenderId == me ? m.RecipientId : m.SenderId).Distinct().ToListAsync();
             var ids = friendIds.Union(partnerIds).ToList();
 
-            var users = await _context.Users.AsNoTracking().Where(u => ids.Contains(u.Id) && u.Role != AccountRetirement.DeletedRole)
+            var users = await _context.Users.AsNoTracking().Where(u => ids.Contains(u.Id) && u.Role != UserRoles.Deleted)
                 .Select(CommunityHelpers.ToCard).ToListAsync();
             var last = await _context.DirectMessages.AsNoTracking()
                 .Where(m => (m.SenderId == me && ids.Contains(m.RecipientId)) || (m.RecipientId == me && ids.Contains(m.SenderId)))
@@ -72,7 +73,7 @@ namespace EdTechApi.API.Controllers
             {
                 // the conversation list hides closed accounts, so their messages are not counted either
                 count = await _context.DirectMessages.CountAsync(m => m.RecipientId == me && m.ReadAt == null
-                    && _context.Users.Any(u => u.Id == m.SenderId && u.Role != AccountRetirement.DeletedRole)),
+                    && _context.Users.Any(u => u.Id == m.SenderId && u.Role != UserRoles.Deleted)),
                 friendRequests = await _context.Friendships.CountAsync(f => f.AddresseeId == me && f.Status == FriendsController.Pending)
             });
         }

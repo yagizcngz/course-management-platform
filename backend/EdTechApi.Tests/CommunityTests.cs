@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using Microsoft.Extensions.Logging.Abstractions;
 using EdTechApi.API.Helpers;
 using System.IdentityModel.Tokens.Jwt;
@@ -29,7 +30,7 @@ namespace EdTechApi.Tests
         public CommunityTests()
         {
             _ali = new User { Username = "ali", Email = "ali@test", FirstName = "Ali", Role = "User" };
-            _ayse = new User { Username = "ayse", Email = "ayse@test", FirstName = "Ayşe", Role = "Teacher" };
+            _ayse = new User { Username = "ayse", Email = "ayse@test", FirstName = "Ayşe", Role = UserRoles.Teacher };
             Db.Users.AddRange(_ali, _ayse);
             Db.SaveChanges();
             _aliStudent = new Student { FirstName = "Ali", Email = "ali@test", StudentNumber = "S1", UserId = _ali.Id };
@@ -182,7 +183,7 @@ namespace EdTechApi.Tests
             }));
             Assert.IsType<OkObjectResult>(await auth.AdminCreate(new AdminCreateUserRequest
             {
-                FirstName = "N", LastName = "T", Username = "newteacher", Email = "nt@test", Password = "Pass-2026", Role = "Teacher", Branch = "Matematik"
+                FirstName = "N", LastName = "T", Username = "newteacher", Email = "nt@test", Password = "Pass-2026", Role = UserRoles.Teacher, Branch = "Matematik"
             }));
             Assert.Equal("Admin", Db.Users.Single(u => u.Username == "newadmin").Role);
             Assert.Equal("Matematik", Db.Teachers.Single(t => t.User!.Username == "newteacher").Branch);
@@ -205,7 +206,7 @@ namespace EdTechApi.Tests
             await new StudentService(Db).DeleteStudentsAsync(_aliStudent.Id);
 
             var retired = Db.Users.Single(u => u.Id == _ali.Id);
-            Assert.Equal(AccountRetirement.DeletedRole, retired.Role);
+            Assert.Equal(UserRoles.Deleted, retired.Role);
             Assert.NotNull(retired.DeletedAt);
             Assert.Empty(Db.LessonCompletions);
             Assert.Empty(Db.Friendships);
@@ -213,7 +214,7 @@ namespace EdTechApi.Tests
 
             // within retention nothing is purged; after it, the account without wallet history goes
             Assert.Equal(0, await SoftDeleteCleanupService.PurgeAsync(Db, DateTime.UtcNow.AddDays(-30)));
-            Db.Users.Add(new User { Username = "paid", Email = "p@test", Role = AccountRetirement.DeletedRole, DeletedAt = DateTime.UtcNow.AddDays(-60) });
+            Db.Users.Add(new User { Username = "paid", Email = "p@test", Role = UserRoles.Deleted, DeletedAt = DateTime.UtcNow.AddDays(-60) });
             Db.SaveChanges();
             var paid = Db.Users.Single(u => u.Username == "paid");
             Db.WalletTransactions.Add(new WalletTransaction { UserId = paid.Id, Amount = 10, Type = "TopUp" });
@@ -309,7 +310,7 @@ namespace EdTechApi.Tests
             }
 
             Assert.Equal(1, await Unread());
-            _ali.Role = AccountRetirement.DeletedRole;
+            _ali.Role = UserRoles.Deleted;
             Db.SaveChanges();
             Assert.Equal(0, await Unread());
         }

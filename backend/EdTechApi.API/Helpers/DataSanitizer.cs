@@ -1,4 +1,5 @@
 ﻿using EdTechApi.Core.Entities;
+using EdTechApi.Core.Constants;
 using EdTechApi.DataAccess.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,7 +25,7 @@ namespace EdTechApi.API.Helpers
             Number();
 
             // student account (User) cannot buy or join courses without an enrollment profile; created for those missing one
-            foreach (var u in db.Users.Where(u => u.Role == "User"
+            foreach (var u in db.Users.Where(u => u.Role == UserRoles.Student
                          && !db.Students.IgnoreQueryFilters().Any(s => s.UserId == u.Id)).ToList())
             {
                 db.Students.Add(new Student { FirstName = u.FirstName, LastName = u.LastName, Email = u.Email, UserId = u.Id });
@@ -34,7 +35,7 @@ namespace EdTechApi.API.Helpers
             }
             // teacher account cannot create courses without a teacher profile
             var branch = db.Categories.Select(c => c.Name).FirstOrDefault() ?? "Genel";
-            foreach (var u in db.Users.Where(u => u.Role == "Teacher"
+            foreach (var u in db.Users.Where(u => u.Role == UserRoles.Teacher
                          && !db.Teachers.IgnoreQueryFilters().Any(t => t.UserId == u.Id)).ToList())
             {
                 db.Teachers.Add(new Teacher { FirstName = u.FirstName, LastName = u.LastName, Email = u.Email, Branch = branch, UserId = u.Id });

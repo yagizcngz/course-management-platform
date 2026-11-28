@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using System.Net;
 using System.Text.RegularExpressions;
 using EdTechApi.API.Controllers;
@@ -22,7 +23,7 @@ namespace EdTechApi.Tests
         public PasswordResetTests()
         {
             Db.Users.Add(new User { Username = "ayse", Email = "ayse@test.example", Password = BCrypt.Net.BCrypt.HashPassword("Old-Pass-1") });
-            Db.Users.Add(new User { Username = "gone", Email = "gone@test.example", Password = "", Role = AccountRetirement.DeletedRole });
+            Db.Users.Add(new User { Username = "gone", Email = "gone@test.example", Password = "", Role = UserRoles.Deleted });
             Db.SaveChanges();
         }
 

@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.Business.Services;
 using EdTechApi.DataAccess.Context;
 using Microsoft.EntityFrameworkCore;
@@ -65,7 +66,7 @@ namespace EdTechApi.Business.BackgroundJobs
 
             // closed account: if no wallet activity, linked community rows are cleaned up and account is deleted
             var userIds = await db.Users
-                .Where(u => u.Role == AccountRetirement.DeletedRole && u.DeletedAt != null && u.DeletedAt < threshold
+                .Where(u => u.Role == UserRoles.Deleted && u.DeletedAt != null && u.DeletedAt < threshold
                             && !db.WalletTransactions.Any(w => w.UserId == u.Id))
                 .Select(u => u.Id).ToListAsync(ct);
             if (userIds.Count > 0)

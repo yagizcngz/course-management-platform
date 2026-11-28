@@ -1,4 +1,5 @@
 ﻿using EdTechApi.Business.Services;
+using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using EdTechApi.Business.Interfaces;
 using EdTechApi.DataAccess.Context;
@@ -59,8 +60,7 @@ namespace EdTechApi.API.Controllers
             if (idempotencyKey?.Length > 100) return BadRequest();
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == User.GetUserId());
             if (user == null) return Unauthorized();
-            var role = user.Role.ToLower();
-            if (role != "user" && role != "student" && role != "teacher")
+            if (!UserRoles.IsParticipant(user.Role))
                 return StatusCode(403, "Sadece katılımcılar cüzdan kullanabilir.");
             var balance = await _walletService.TopUpAsync(user.Id, request.Amount, idempotencyKey);
             return Ok(new { balance });
@@ -71,8 +71,7 @@ namespace EdTechApi.API.Controllers
         {
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == User.GetUserId());
             if (user == null) return Unauthorized();
-            var role = user.Role.ToLower();
-            if (role != "user" && role != "student" && role != "teacher")
+            if (!UserRoles.IsParticipant(user.Role))
                 return StatusCode(403, "Sadece katılımcılar kurs satın alabilir.");
             var balance = await _walletService.PurchaseCourseAsync(user, courseId);
             return Ok(new { balance, message = "Kurs satın alındı." });

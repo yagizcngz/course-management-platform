@@ -1,4 +1,5 @@
-﻿using EdTechApi.Core.Entities;
+﻿using EdTechApi.Core.Constants;
+using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,6 @@ namespace EdTechApi.Business.Services
     // Persistence belongs to caller's SaveChanges: changes are written in the same transaction.
     public static class AccountRetirement
     {
-        public const string DeletedRole = "Deleted";
 
         public static async Task RetireAsync(AppDbContext db, User user)
         {
@@ -31,7 +31,7 @@ namespace EdTechApi.Business.Services
             user.Username = $"deleted-{user.Id}-{Guid.NewGuid():N}";
             user.Email = $"{user.Username}@deleted.invalid";
             user.Password = string.Empty;
-            user.Role = DeletedRole;
+            user.Role = UserRoles.Deleted;
             user.AboutMe = null;
             user.ProfilePictureUrl = null;
             user.IsProfilePublic = false;

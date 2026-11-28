@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using EdTechApi.Business.Interfaces;
 using EdTechApi.DataAccess.Context;
@@ -34,7 +35,7 @@ namespace EdTechApi.API.Controllers
             if (string.IsNullOrEmpty(username)) return Unauthorized();
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || (user.Role.ToLower() != "student" && user.Role.ToLower() != "user" && user.Role.ToLower() != "teacher")) return StatusCode(403, "Only participants can join courses.");
+            if (user == null || !UserRoles.IsParticipant(user.Role)) return StatusCode(403, "Only participants can join courses.");
 
             var course = await _context.Courses.Include(c => c.Teacher).FirstOrDefaultAsync(c => c.Id == courseId);
             if (course == null) return NotFound("Kurs bulunamadı.");
@@ -60,7 +61,7 @@ namespace EdTechApi.API.Controllers
             if (string.IsNullOrEmpty(username)) return Unauthorized();
 
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || (user.Role.ToLower() != "student" && user.Role.ToLower() != "user" && user.Role.ToLower() != "teacher")) return StatusCode(403, "Only participants can leave courses.");
+            if (user == null || !UserRoles.IsParticipant(user.Role)) return StatusCode(403, "Only participants can leave courses.");
 
             var student = await _context.Students.FirstOrDefaultAsync(s => s.UserId == user.Id);
             if (student == null) return NotFound("Katılımcı profili bulunamadı.");
@@ -87,8 +88,7 @@ namespace EdTechApi.API.Controllers
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
             if (user == null) return Unauthorized();
             // Admins do not enroll in courses; since shared pages call this endpoint for every role, returns empty list instead of 403.
-            var role = user.Role.ToLower();
-            if (role != "student" && role != "user" && role != "teacher") return Ok(new List<object>());
+            if (!UserRoles.IsParticipant(user.Role)) return Ok(new List<object>());
 
             var student = await _context.Students.FirstOrDefaultAsync(s => s.UserId == user.Id);
             if (student == null) return Ok(new List<object>());

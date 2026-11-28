@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -15,7 +16,7 @@ namespace EdTechApi.Tests
         public CourseRatingTests()
         {
             var studentUser = new User { Username = "s", Role = "User", FirstName = "S", Email = "s@test" };
-            var teacherUser = new User { Username = "t", Role = "Teacher", FirstName = "T", Email = "t@test" };
+            var teacherUser = new User { Username = "t", Role = UserRoles.Teacher, FirstName = "T", Email = "t@test" };
             Db.Users.AddRange(studentUser, teacherUser);
             Db.SaveChanges();
 

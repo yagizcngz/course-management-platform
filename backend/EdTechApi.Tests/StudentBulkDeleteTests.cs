@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.API.Controllers;
 using EdTechApi.Business.Services;
 using EdTechApi.Core.Entities;
@@ -58,7 +59,7 @@ namespace EdTechApi.Tests
 
             using var db = Fresh();
             Assert.Equal(0, db.Students.IgnoreQueryFilters().Count(s => s.IsDeleted));
-            Assert.Equal(0, db.Users.Count(u => u.Role == AccountRetirement.DeletedRole));
+            Assert.Equal(0, db.Users.Count(u => u.Role == UserRoles.Deleted));
         }
 
         [Fact]
@@ -68,7 +69,7 @@ namespace EdTechApi.Tests
 
             using var db = Fresh();
             Assert.Equal(2, db.Students.IgnoreQueryFilters().Count(s => s.IsDeleted));
-            Assert.Equal(2, db.Users.Count(u => u.Role == AccountRetirement.DeletedRole));
+            Assert.Equal(2, db.Users.Count(u => u.Role == UserRoles.Deleted));
         }
 
         [Fact]

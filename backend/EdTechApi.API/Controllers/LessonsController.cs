@@ -1,4 +1,5 @@
 ﻿using EdTechApi.API.Helpers;
+using EdTechApi.Core.Constants;
 using EdTechApi.Business.Interfaces;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -194,7 +195,7 @@ namespace EdTechApi.API.Controllers
         {
             if (User.IsAdmin()) return true;
             var teacherUserId = course.Teacher?.UserId;
-            if (!User.IsInRole("Teacher") || teacherUserId == null) return false;
+            if (!User.IsInRole(UserRoles.Teacher) || teacherUserId == null) return false;
             var username = User.GetUsername();
             return await _context.Users.AnyAsync(u => u.Id == teacherUserId && u.Username == username);
         }

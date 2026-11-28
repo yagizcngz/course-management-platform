@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using EdTechApi.API.Controllers;
@@ -24,7 +25,7 @@ namespace EdTechApi.Tests
             {
                 new User { Username = "ayse", Role = "User", Email = "a@test" },
                 new User { Username = "mehmet", Role = "User", Email = "m@test" },
-                new User { Username = "hoca", Role = "Teacher", Email = "h@test" },
+                new User { Username = "hoca", Role = UserRoles.Teacher, Email = "h@test" },
                 new User { Username = "admin", Role = "Admin", Email = "ad@test" }
             };
             Db.Users.AddRange(users);

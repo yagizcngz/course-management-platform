@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using EdTechApi.API.Helpers;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
@@ -30,7 +31,7 @@ namespace EdTechApi.API.Controllers
             if (string.IsNullOrEmpty(username)) return Unauthorized();
             
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || user.Role.ToLower() != "teacher") return StatusCode(403, "Only teachers can request to teach.");
+            if (user == null || !UserRoles.IsTeacher(user.Role)) return StatusCode(403, "Only teachers can request to teach.");
             
             var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.UserId == user.Id);
             if (teacher == null) return NotFound("Teacher profile not found.");
@@ -74,7 +75,7 @@ namespace EdTechApi.API.Controllers
             if (string.IsNullOrEmpty(username)) return Unauthorized();
             
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || user.Role.ToLower() != "teacher") return StatusCode(403, "Only teachers can view their requests.");
+            if (user == null || !UserRoles.IsTeacher(user.Role)) return StatusCode(403, "Only teachers can view their requests.");
             
             var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.UserId == user.Id);
             if (teacher == null) return NotFound("Teacher profile not found.");
@@ -104,7 +105,7 @@ namespace EdTechApi.API.Controllers
             if (string.IsNullOrEmpty(username)) return Unauthorized();
             
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || (user.Role.ToLower() != "admin" && user.Role.ToLower() != "superadmin")) return StatusCode(403, "Admin access required.");
+            if (user == null || !UserRoles.IsAdmin(user.Role)) return StatusCode(403, "Admin access required.");
 
             var requests = await _context.TeachingRequests
                 .Include(r => r.Course)
@@ -134,7 +135,7 @@ namespace EdTechApi.API.Controllers
             if (string.IsNullOrEmpty(username)) return Unauthorized();
             
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || (user.Role.ToLower() != "admin" && user.Role.ToLower() != "superadmin")) return StatusCode(403, "Admin access required.");
+            if (user == null || !UserRoles.IsAdmin(user.Role)) return StatusCode(403, "Admin access required.");
 
             var request = await _context.TeachingRequests
                 .Include(r => r.Course)
@@ -173,7 +174,7 @@ namespace EdTechApi.API.Controllers
             if (string.IsNullOrEmpty(username)) return Unauthorized();
             
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || (user.Role.ToLower() != "admin" && user.Role.ToLower() != "superadmin")) return StatusCode(403, "Admin access required.");
+            if (user == null || !UserRoles.IsAdmin(user.Role)) return StatusCode(403, "Admin access required.");
 
             var request = await _context.TeachingRequests.FindAsync(id);
             if (request == null) return NotFound();
@@ -194,7 +195,7 @@ namespace EdTechApi.API.Controllers
             if (string.IsNullOrEmpty(username)) return Unauthorized();
             
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null || (user.Role.ToLower() != "admin" && user.Role.ToLower() != "superadmin")) return StatusCode(403, "Admin access required.");
+            if (user == null || !UserRoles.IsAdmin(user.Role)) return StatusCode(403, "Admin access required.");
 
             var resolvedRequests = await _context.TeachingRequests
                 .Where(r => r.Status != "Pending" && !r.IsDeletedByAdmin)
@@ -226,14 +227,14 @@ namespace EdTechApi.API.Controllers
             var request = await _context.TeachingRequests.FindAsync(id);
             if (request == null) return NotFound("Request not found.");
 
-            if (user.Role.ToLower() == "admin" || user.Role.ToLower() == "superadmin")
+            if (UserRoles.IsAdmin(user.Role))
             {
                 // Admin soft deletes the request for themselves
                 request.IsDeletedByAdmin = true;
                 await _context.SaveChangesAsync();
                 return Ok();
             }
-            else if (user.Role.ToLower() == "teacher")
+            else if (UserRoles.IsTeacher(user.Role))
             {
                 // Teacher can only delete their own pending requests
                 var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.UserId == user.Id);

@@ -1,4 +1,5 @@
 ﻿using EdTechApi.Business.Services;
+using EdTechApi.Core.Constants;
 using EdTechApi.Core.Entities;
 using EdTechApi.DataAccess.Context;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,7 @@ namespace EdTechApi.Tests
         public WalletServiceTests()
         {
             _studentUser = new User { Username = "s", Role = "User", FirstName = "S", Email = "s@test" };
-            _teacherUser = new User { Username = "t", Role = "Teacher", FirstName = "T", Email = "t@test" };
+            _teacherUser = new User { Username = "t", Role = UserRoles.Teacher, FirstName = "T", Email = "t@test" };
             Db.Users.AddRange(_studentUser, _teacherUser);
             Db.SaveChanges();
 
@@ -62,7 +63,7 @@ namespace EdTechApi.Tests
 
             Assert.Equal(3, Db.WalletTransactions.Count()); // top-up, purchase, teacher earning
             Assert.False(Db.Users.Any(u => u.Username == "s" || u.Email == "s@test"));
-            Assert.Equal(AccountRetirement.DeletedRole, Db.Users.Single(u => u.Id == _studentUser.Id).Role);
+            Assert.Equal(UserRoles.Deleted, Db.Users.Single(u => u.Id == _studentUser.Id).Role);
         }
 
         [Theory]

@@ -41,7 +41,7 @@ namespace EdTechApi.API.Controllers
 
         // --- Branch change requests: teacher cannot change branch directly, admin approves ---
 
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = UserRoles.Teacher)]
         [HttpGet("me/branch-request")]
         public async Task<IActionResult> GetMyBranchRequest()
         {
@@ -53,7 +53,7 @@ namespace EdTechApi.API.Controllers
 
         public record BranchChangeBody(string? Branch);
 
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = UserRoles.Teacher)]
         [HttpPost("me/branch-request")]
         public async Task<IActionResult> RequestBranchChange([FromBody] BranchChangeBody body)
         {
@@ -62,7 +62,7 @@ namespace EdTechApi.API.Controllers
             return await Run(async () => Ok(await _teacherService.RequestBranchChangeAsync(teacherId.Value, body.Branch)));
         }
 
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = UserRoles.Teacher)]
         [HttpDelete("me/branch-request")]
         public async Task<IActionResult> CancelBranchRequest()
         {
@@ -104,7 +104,7 @@ namespace EdTechApi.API.Controllers
         }
 
         // Dashboard data per course for logged-in instructor (Instructor Dashboard page)
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = UserRoles.Teacher)]
         [HttpGet("me/analytics")]
         public async Task<IActionResult> GetMyAnalytics()
         {
@@ -115,7 +115,7 @@ namespace EdTechApi.API.Controllers
         }
 
         // Student list and progress of a course on instructor dashboard (only their own course)
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = UserRoles.Teacher)]
         [HttpGet("me/analytics/{courseId}/students")]
         public async Task<IActionResult> GetMyCourseStudents(int courseId)
         {

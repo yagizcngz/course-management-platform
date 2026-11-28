@@ -133,7 +133,7 @@ namespace EdTechApi.Tests
         public void Sanitizer_gives_profile_less_accounts_a_numbered_profile_once()
         {
             Db.Users.AddRange(new User { Username = "legacy_s", Role = "User", FirstName = "L", Email = "ls@test" },
-                new User { Username = "legacy_t", Role = "Teacher", FirstName = "T", Email = "lt@test" });
+                new User { Username = "legacy_t", Role = UserRoles.Teacher, FirstName = "T", Email = "lt@test" });
             Db.SaveChanges();
 
             Assert.Equal(4, DataSanitizer.Run(Db)); // two profiles, two numbers
@@ -225,7 +225,7 @@ namespace EdTechApi.Tests
             CatalogSeed.SeedCategories(Db);
             CatalogSeed.SeedCatalog(Db);
             var admin = new User { Username = "Admin", Role = "Admin", FirstName = "Admin", AboutMe = "admin" };
-            var teacherUser = new User { Username = "t1", Role = "Teacher", FirstName = "Yeni", LastName = "Hoca", Email = "yeni@test", AboutMe = "Kendi yazdığım biyografi." };
+            var teacherUser = new User { Username = "t1", Role = UserRoles.Teacher, FirstName = "Yeni", LastName = "Hoca", Email = "yeni@test", AboutMe = "Kendi yazdığım biyografi." };
             Db.Users.AddRange(admin, teacherUser);
             Db.SaveChanges();
             Db.Teachers.Add(new Teacher { FirstName = "Yeni", LastName = "Hoca", Email = "yeni@test", TeacherNumber = "t1", UserId = teacherUser.Id });

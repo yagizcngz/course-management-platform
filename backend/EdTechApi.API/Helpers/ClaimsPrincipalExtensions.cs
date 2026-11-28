@@ -1,3 +1,4 @@
+using EdTechApi.Core.Constants;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using EdTechApi.Business.Services;
@@ -9,8 +10,8 @@ namespace EdTechApi.API.Helpers
     // For [Authorize(Roles = ...)]: any spelling of admin is treated the same as IsAdmin()
     public static class RoleNames
     {
-        public const string Admins = "Admin,SuperAdmin,superadmin";
-        public const string AdminsAndTeachers = Admins + ",Teacher";
+        public const string Admins = UserRoles.Admin + "," + UserRoles.SuperAdmin + ",superadmin";
+        public const string AdminsAndTeachers = Admins + "," + UserRoles.Teacher;
     }
 
     public static class ClaimsPrincipalExtensions
@@ -43,7 +44,7 @@ namespace EdTechApi.API.Helpers
             var stamp = principal.FindFirst(SecurityStampClaim)?.Value;
             if (userId == null || role == null || stamp == null || principal.FindFirst(DisplayUsernameClaim) == null) return false;
             var user = await db.Users
-                .Where(u => u.Id == userId && u.Role == role && u.Role != AccountRetirement.DeletedRole)
+                .Where(u => u.Id == userId && u.Role == role && u.Role != UserRoles.Deleted)
                 .Select(u => new { u.Username, u.Password }).FirstOrDefaultAsync();
             if (user == null || SecurityStamp(user.Password) != stamp || principal.Identity is not ClaimsIdentity identity) return false;
             identity.AddClaim(new Claim(UsernameClaim, user.Username));
@@ -51,6 +52,6 @@ namespace EdTechApi.API.Helpers
         }
 
         public static bool IsAdmin(this ClaimsPrincipal user) =>
-            user.IsInRole("Admin") || user.IsInRole("SuperAdmin") || user.IsInRole("superadmin");
+            user.FindAll(ClaimTypes.Role).Any(c => UserRoles.IsAdmin(c.Value));
     }
 }
