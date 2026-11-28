@@ -18,7 +18,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 
 # parents before children, so foreign keys hold while inserting
-$tables = 'Categories', 'SystemSettings', 'Announcements', 'Users', 'Teachers', 'Students', 'Courses', 'Lessons',
+$tables = 'Categories', 'SystemSettings', 'Announcements', 'Users', 'Teachers', 'TeacherCategories', 'Students', 'Courses', 'Lessons',
     'Enrollments', 'LessonCompletions', 'CourseCompletions', 'CourseRatings', 'WalletTransactions',
     'TeacherApplications', 'TeachingRequests', 'BranchChangeRequests',
     'SupportRequests', 'ForumThreads', 'ForumPosts', 'ForumPostLikes', 'Friendships', 'DirectMessages'
