@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
 import { motion } from "motion/react";
@@ -107,6 +108,7 @@ function LoginPage() {
   const [focus, setFocus] = useState<"name" | "secret" | null>(null);
   const [capsLock, setCapsLock] = useState(false);
 
+  const queryClient = useQueryClient();
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy || isHappy) return;
@@ -123,6 +125,8 @@ function LoginPage() {
       if (response.ok) {
         const data = await response.json();
         localStorage.setItem("jwt_token", data.token);
+        // answers cached for the previous account (profile, wallet, counts) must not show for this one
+        queryClient.clear();
         localStorage.setItem("username", username);
 
         const role = getRoleFromToken(data.token);
