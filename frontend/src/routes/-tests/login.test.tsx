@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "@/i18n";
 import { Route } from "../login";
+import { getToken } from "@/lib/auth";
 import { fakeToken } from "@/test/fixtures";
 
 vi.mock("@tanstack/react-router", async (actual) => ({
@@ -34,6 +35,6 @@ test("signing in drops the answers cached for the previous account", async () =>
   await user.type(screen.getByLabelText(i18n.t("login.password")), "secret");
   await user.keyboard("{Enter}");
 
-  await waitFor(() => expect(localStorage.getItem("jwt_token")).not.toBeNull());
+  await waitFor(() => expect(getToken()).not.toBeNull());
   expect(client.getQueryData(["/api/profile/me"])).toBeUndefined();
 });
