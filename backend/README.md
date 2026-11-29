@@ -31,7 +31,7 @@ Public sign-up opens only student accounts and first asks for the 8-character co
 }
 ```
 
-To apply as a teacher, add `"applyAsTeacher": true`, `"branch"` and `"aboutMe"` to the same body; the account opens as a student and the application waits for an admin. Only an admin can open a teacher or admin account: `POST /api/auth/admin-create` (`role`: `User`, `Teacher` or `Admin`).
+To apply as a teacher, add `"applyAsTeacher": true`, `"categoryIds"` (the branches, from `GET /api/categories`) and `"aboutMe"` to the same body; the account opens as a student and the application waits for an admin. Only an admin can open a teacher or admin account: `POST /api/auth/admin-create` (`role`: `User`, `Teacher` or `Admin`).
 
 ### Login and token
 
@@ -52,7 +52,7 @@ Adding a course needs an admin or a teacher.
 ```json
 {
   "title": "C# ile Backend Geliştirme",
-  "category": "Yazılım",
+  "categoryId": 1,
   "maxCapacity": 30,
   "price": 499
 }
@@ -61,7 +61,7 @@ Adding a course needs an admin or a teacher.
 Validation error (`400`): empty title, no category, `maxCapacity` of 0 or less, negative `price`.
 
 ```json
-{ "title": "", "category": "", "maxCapacity": 0, "price": -1 }
+{ "title": "", "categoryId": 0, "maxCapacity": 0, "price": -1 }
 ```
 
 ## 3. Students

@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { API_BASE, fetchCategories } from "@/lib/api";
+import { API_BASE, categoryIds } from "@/lib/api";
+import { useCategories } from "@/hooks/queries";
+
 import { readError } from "@/lib/auth";
 import { AuthShell, authButtonClass, authInputClass, authLabelClass } from "@/components/AuthShell";
 import { CelestialScene } from "@/components/effects/three/CelestialScene";
@@ -26,11 +28,7 @@ function RegisterPage() {
   const { t } = useTranslation();
   const navigate = useNavigate({ from: "/register" });
   const later = useLater();
-  const [categories, setCategories] = useState<string[]>([]);
-
-  useEffect(() => {
-    fetchCategories().then(setCategories);
-  }, []);
+  const { list: categoryList, names: categories } = useCategories();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -96,7 +94,7 @@ function RegisterPage() {
           password,
           verificationCode: verificationCode.trim(),
           applyAsTeacher: asTeacher,
-          branch: asTeacher ? branch : null,
+          categoryIds: asTeacher ? categoryIds(categoryList, [branch]) : null,
           aboutMe: asTeacher ? aboutMe.trim() : null,
         }),
       });

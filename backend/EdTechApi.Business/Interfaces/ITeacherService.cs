@@ -18,7 +18,7 @@ namespace EdTechApi.Business.Interfaces
         // Errors: NotFoundException, ConflictException (already reviewed), DomainException (invalid branch or rule).
         Task<EdTechApi.Business.Services.BranchRequestView?> GetLatestBranchRequestAsync(int teacherId);
         Task<List<EdTechApi.Business.Services.BranchRequestView>> GetBranchRequestsAsync(bool pendingOnly);
-        Task<EdTechApi.Business.Services.BranchRequestView> RequestBranchChangeAsync(int teacherId, string? requested);
+        Task<EdTechApi.Business.Services.BranchRequestView> RequestBranchChangeAsync(int teacherId, IReadOnlyList<int>? requested);
         Task<bool> CancelBranchRequestAsync(int teacherId);
         Task ReviewBranchRequestAsync(int requestId, bool approve);
 

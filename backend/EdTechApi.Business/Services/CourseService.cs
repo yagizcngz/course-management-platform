@@ -170,7 +170,7 @@ namespace EdTechApi.Business.Services
         // subcategory and languages are normalised, and the category must be one of the teacher's branches.
         private async Task ApplyAsync(Course course, CourseRequest request)
         {
-            var category = await CategoryLookup.ByNameAsync(_context, request.Category);
+            var category = await CategoryLookup.ByIdAsync(_context, request.CategoryId);
             if (request.TeacherId == null) throw new DomainException("Lütfen bir eğitmen seçin.");
             var teacher = await _context.Teachers.AsNoTracking().Include(t => t.Categories).FirstOrDefaultAsync(t => t.Id == request.TeacherId)
                 ?? throw new DomainException("Seçilen öğretmen bulunamadı.");

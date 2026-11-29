@@ -9,6 +9,6 @@ namespace EdTechApi.Business.Interfaces
         // Admin panel: a student, teacher or admin account; names are required
         Task<User> CreateAsync(NewAccount account);
         // Public sign-up: always a student. A teacher applicant also files an application for admin approval.
-        Task<User> RegisterAsync(NewAccount account, bool applyAsTeacher, string? branch, string? aboutMe);
+        Task<User> RegisterAsync(NewAccount account, bool applyAsTeacher, IReadOnlyList<int>? categoryIds, string? aboutMe);
     }
 }

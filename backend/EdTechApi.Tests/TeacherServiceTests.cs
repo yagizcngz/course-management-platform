@@ -27,16 +27,17 @@ namespace EdTechApi.Tests
             _teachers = new TeacherService(Db);
         }
 
-        private static TeacherRequest Request(string branch, string? picture = null) =>
-            new() { FirstName = " Ece ", LastName = " Er ", Email = "ece@test", Branch = branch, ProfilePictureUrl = picture };
+        // branches by name; a name not in the list stands for an id that does not exist
+        private TeacherRequest Request(string branch, string? picture = null) =>
+            new() { FirstName = " Ece ", LastName = " Er ", Email = "ece@test", CategoryIds = [Db.Categories.SingleOrDefault(c => c.Name == branch)?.Id ?? 9999], ProfilePictureUrl = picture };
 
         private TeachersController Controller() =>
             new(_teachers, Db) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
 
         [Fact]
-        public async Task Adding_canonicalises_branches_and_numbers_the_teacher()
+        public async Task Adding_links_the_branches_by_id_and_numbers_the_teacher()
         {
-            var added = await _teachers.AddTeacherAsync(Request("yazılım"));
+            var added = await _teachers.AddTeacherAsync(Request("Yazılım"));
 
             var row = NewContext().Teachers.Single(t => t.Id == added.Id);
             Assert.Equal(("Ece", "Er", "Yazılım", MemberNumber.For(row.Id)), (row.FirstName, row.LastName, BranchOf(row.Id), row.TeacherNumber));
@@ -48,7 +49,7 @@ namespace EdTechApi.Tests
         {
             await Assert.ThrowsAsync<DomainException>(() => _teachers.UpdateTeacherAsync(_hoca.Id, Request("Yazılım")));
 
-            Assert.True(await _teachers.UpdateTeacherAsync(_hoca.Id, Request("müzik")));
+            Assert.True(await _teachers.UpdateTeacherAsync(_hoca.Id, Request("Müzik")));
             Assert.Equal(("Ece", "Müzik"), (NewContext().Teachers.Single(t => t.Id == _hoca.Id).FirstName, BranchOf(_hoca.Id)));
             Assert.False(await _teachers.UpdateTeacherAsync(9999, Request("Müzik")));
         }
@@ -67,8 +68,8 @@ namespace EdTechApi.Tests
         [Fact]
         public void The_validator_checks_names_email_and_branch()
         {
-            var bad = new TeacherRequestValidator().Validate(new TeacherRequest { FirstName = "A", LastName = "", Email = "x", Branch = "" });
-            Assert.Equal(["LastName", "Email", "Branch"], bad.Errors.Select(e => e.PropertyName).ToArray());
+            var bad = new TeacherRequestValidator().Validate(new TeacherRequest { FirstName = "A", LastName = "", Email = "x", CategoryIds = [] });
+            Assert.Equal(["LastName", "Email", "CategoryIds"], bad.Errors.Select(e => e.PropertyName).ToArray());
         }
     }
 }

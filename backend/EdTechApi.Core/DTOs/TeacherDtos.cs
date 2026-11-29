@@ -18,13 +18,13 @@ namespace EdTechApi.Core.DTOs
         public static TeacherDto From(Teacher t) => Map(t);
     }
 
-    // Admin create/edit of a teacher. Branch: one or more category names, comma-separated; the number is generated.
+    // Admin create/edit of a teacher. CategoryIds: the branches, one or more category ids; the number is generated.
     public class TeacherRequest
     {
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
-        public string? Branch { get; set; }
+        public List<int>? CategoryIds { get; set; }
         public string? AboutMe { get; set; }
         public string? ProfilePictureUrl { get; set; }
     }

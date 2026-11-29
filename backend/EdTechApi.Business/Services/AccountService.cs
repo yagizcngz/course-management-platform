@@ -39,21 +39,21 @@ namespace EdTechApi.Business.Services
                 FirstName = account.FirstName.Trim(), LastName = account.LastName.Trim(), Username = (account.Username ?? "").Trim(),
                 Email = (account.Email ?? "").Trim()
             };
-            // a teacher's branches are optional here, but each one named must be a category
-            var branches = account.Role == UserRoles.Teacher && !string.IsNullOrWhiteSpace(account.Branch)
-                ? await CategoryLookup.BranchesAsync(_context, account.Branch)
+            // a teacher's branches are optional here, but each one picked must be a category
+            var branches = account.Role == UserRoles.Teacher && account.CategoryIds is { Count: > 0 }
+                ? await CategoryLookup.ByIdsAsync(_context, account.CategoryIds)
                 : new List<Category>();
             return await SaveAsync(account, null, null, branches);
         }
 
-        public async Task<User> RegisterAsync(NewAccount account, bool applyAsTeacher, string? branch, string? aboutMe)
+        public async Task<User> RegisterAsync(NewAccount account, bool applyAsTeacher, IReadOnlyList<int>? categoryIds, string? aboutMe)
         {
-            account = account with { Role = UserRoles.Student, Branch = null };
+            account = account with { Role = UserRoles.Student, CategoryIds = null };
             await ValidateAsync(account);
             if (!applyAsTeacher) return await SaveAsync(account, null, null, null);
 
             // the branches must be existing categories, the bio as long as a short resume
-            var branches = await CategoryLookup.BranchesAsync(_context, branch);
+            var branches = await CategoryLookup.ByIdsAsync(_context, categoryIds);
             aboutMe = aboutMe?.Trim();
             if (string.IsNullOrEmpty(aboutMe) || aboutMe.Length < MinTeacherBio)
                 throw new DomainException($"Eğitmen başvurusu için en az {MinTeacherBio} karakterlik bir özgeçmiş yazın.");

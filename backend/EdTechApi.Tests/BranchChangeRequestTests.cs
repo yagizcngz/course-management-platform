@@ -31,12 +31,12 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task A_branch_change_waits_for_an_admin()
         {
-            var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, "genel, yazılım");
+            var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, Ids("Genel, Yazılım"));
             Assert.Equal(("Genel, Yazılım", "Pending"), (request.RequestedBranch, request.Status));
             Assert.Equal("Genel", BranchOf(_teacher.Id));
 
             // a second request replaces the pending one
-            var second = await _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Müzik");
+            var second = await _teachers.RequestBranchChangeAsync(_teacher.Id, Ids("Genel, Müzik"));
             Assert.Equal(["Cancelled", "Pending"], Db.BranchChangeRequests.OrderBy(r => r.Id).Select(r => r.Status).ToArray());
 
             await _teachers.ReviewBranchRequestAsync(second.Id, approve: true);
@@ -47,12 +47,12 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task A_branch_with_courses_cannot_be_dropped_and_unknown_branches_are_refused()
         {
-            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, "Yazılım"));
-            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Astroloji"));
-            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, " "));
-            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, "genel"));
+            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, Ids("Yazılım")));
+            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, [.. Ids("Genel"), 9999]));
+            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, []));
+            await Assert.ThrowsAsync<DomainException>(() => _teachers.RequestBranchChangeAsync(_teacher.Id, Ids("Genel")));
 
-            var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Müzik");
+            var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, Ids("Genel, Müzik"));
             await _teachers.ReviewBranchRequestAsync(request.Id, approve: false);
             Assert.Equal("Genel", BranchOf(_teacher.Id));
             Assert.Equal("Rejected", (await _teachers.GetLatestBranchRequestAsync(_teacher.Id))!.Status);
@@ -61,7 +61,7 @@ namespace EdTechApi.Tests
         [Fact]
         public async Task A_request_holds_category_ids_so_renames_show_and_deleted_categories_are_refused()
         {
-            var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, "Genel, Müzik");
+            var request = await _teachers.RequestBranchChangeAsync(_teacher.Id, Ids("Genel, Müzik"));
             var music = Db.Categories.Single(c => c.Name == "Müzik");
             await new CategoryService(Db).UpdateAsync(music.Id, new EdTechApi.Core.DTOs.CategoryRequest { Name = "Sanat" });
             var view = (await _teachers.GetLatestBranchRequestAsync(_teacher.Id))!;

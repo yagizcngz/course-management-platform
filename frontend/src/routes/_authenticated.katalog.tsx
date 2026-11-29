@@ -27,7 +27,9 @@ import {
   type FacetCourse,
 } from "@/lib/courseFilters";
 import { useNavigate } from "@tanstack/react-router";
-import { fetchCategories, type Course, type Teacher, API_BASE } from "@/lib/api";
+import { categoryIds, type Course, type Teacher, API_BASE } from "@/lib/api";
+import { useCategories } from "@/hooks/queries";
+
 import {
   emptyExtras,
   extrasBody,
@@ -109,7 +111,7 @@ function CoursesPage() {
   // Teacher selection dropdown in course edit form and "Eğitmen Profili" (photo+bio)
   // mapping list fetched from /api/teachers.
   const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
+  const { list: categoryList, names: categories } = useCategories();
 
   // Multi-select and edit mode states
   const [isEditMode, setIsEditMode] = useState(false);
@@ -168,13 +170,7 @@ function CoursesPage() {
       }
     };
 
-    const fetchCats = async () => {
-      const cats = await fetchCategories();
-      setCategories(cats);
-    };
-
     fetchTeachers();
-    fetchCats();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch once on mount
   }, []);
 
@@ -238,7 +234,7 @@ function CoursesPage() {
         headers: authHeaders(),
         body: JSON.stringify({
           title: newTitle,
-          category: newCategory,
+          categoryId: categoryIds(categoryList, [newCategory])[0] ?? 0,
           subCategory: newSubCategory || null,
           level: newLevel || null,
           ...extrasBody(newExtras),

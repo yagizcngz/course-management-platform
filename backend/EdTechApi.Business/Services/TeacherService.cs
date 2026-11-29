@@ -25,7 +25,7 @@ namespace EdTechApi.Business.Services
 
         public async Task<TeacherDto> AddTeacherAsync(TeacherRequest request)
         {
-            var teacher = new Teacher { Categories = await CategoryLookup.BranchesAsync(_context, request.Branch) };
+            var teacher = new Teacher { Categories = await CategoryLookup.ByIdsAsync(_context, request.CategoryIds) };
             Copy(request, teacher);
             _context.Teachers.Add(teacher);
             await _context.SaveChangesAsync();
@@ -40,7 +40,7 @@ namespace EdTechApi.Business.Services
             var teacher = await _context.Teachers.Include(t => t.Categories).FirstOrDefaultAsync(t => t.Id == id);
             if (teacher == null) return false;
 
-            var branches = await CategoryLookup.BranchesAsync(_context, request.Branch);
+            var branches = await CategoryLookup.ByIdsAsync(_context, request.CategoryIds);
             await EnsureNoOrphanedCoursesAsync(teacher, branches);
             teacher.Categories = branches;
             Copy(request, teacher);
@@ -88,11 +88,11 @@ namespace EdTechApi.Business.Services
                 .OrderBy(r => r.Status == RequestStatus.Pending ? 0 : 1).ThenByDescending(r => r.CreatedAt)
                 .Take(200));
 
-        public async Task<BranchRequestView> RequestBranchChangeAsync(int teacherId, string? requested)
+        public async Task<BranchRequestView> RequestBranchChangeAsync(int teacherId, IReadOnlyList<int>? requested)
         {
             var teacher = await _context.Teachers.Include(t => t.Categories).FirstOrDefaultAsync(t => t.Id == teacherId)
                 ?? throw new NotFoundException("Öğretmen bulunamadı.");
-            var branches = await CategoryLookup.BranchesAsync(_context, requested);
+            var branches = await CategoryLookup.ByIdsAsync(_context, requested);
             if (branches.Select(c => c.Id).ToHashSet().SetEquals(teacher.Categories.Select(c => c.Id)))
                 throw new DomainException("Seçtiğiniz branşlar zaten mevcut branşlarınız.");
             await EnsureNoOrphanedCoursesAsync(teacher, branches);

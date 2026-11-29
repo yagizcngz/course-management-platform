@@ -47,7 +47,7 @@ namespace EdTechApi.API.Controllers
             return request == null ? NoContent() : Ok(request);
         }
 
-        public record BranchChangeBody(string? Branch);
+        public record BranchChangeBody(List<int>? CategoryIds);
 
         [Authorize(Roles = UserRoles.Teacher)]
         [HttpPost("me/branch-request")]
@@ -55,7 +55,7 @@ namespace EdTechApi.API.Controllers
         {
             var teacherId = await OwnTeacherIdAsync();
             if (teacherId == null) return NotFound("Öğretmen profili bulunamadı.");
-            return Ok(await _teacherService.RequestBranchChangeAsync(teacherId.Value, body.Branch));
+            return Ok(await _teacherService.RequestBranchChangeAsync(teacherId.Value, body.CategoryIds));
         }
 
         [Authorize(Roles = UserRoles.Teacher)]

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Clock } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, categoryIds } from "@/lib/api";
+import { useCategories } from "@/hooks/queries";
 import { authHeaders, readError } from "@/lib/auth";
 import { formatDate, pillButton } from "@/lib/utils";
 
@@ -37,6 +38,7 @@ export function BranchRequestPanel({
   const [request, setRequest] = useState<BranchRequest | null>(null);
   const [picked, setPicked] = useState<string[]>(current);
   const [busy, setBusy] = useState(false);
+  const { list: categoryList } = useCategories();
   const field = (b: string) => dynamicLabel("categories", b);
 
   const load = useCallback(async () => {
@@ -69,7 +71,7 @@ export function BranchRequestPanel({
       const res = await fetch(`${API_BASE}/api/teachers/me/branch-request`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ branch: picked.join(", ") }),
+        body: JSON.stringify({ categoryIds: categoryIds(categoryList, picked) }),
       });
       if (!res.ok) throw new Error(await readError(res, t("profile.branchRequest.failed")));
       setRequest(await res.json());

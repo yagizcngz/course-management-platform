@@ -6,7 +6,7 @@ namespace EdTechApi.Core.DTOs
     {
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
-        public string Category { get; set; } = string.Empty;
+        public int CategoryId { get; set; }
         public string? SubCategory { get; set; }
         public string? Topic { get; set; }
         public string? Level { get; set; }

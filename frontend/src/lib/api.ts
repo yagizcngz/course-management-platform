@@ -115,6 +115,10 @@ const loadCategories = async (): Promise<Category[]> => {
   }
 };
 
+/** The ids of the named categories, in the given order; a name not in the list is left out. */
+export const categoryIds = (list: Category[], names: string[]) =>
+  names.flatMap((n) => list.find((c) => c.name === n)?.id ?? []);
+
 /** Category names; [] on failure. */
 export const fetchCategories = async () => (await loadCategories()).map((c) => c.name);
 

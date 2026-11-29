@@ -24,11 +24,11 @@ namespace EdTechApi.Tests
             _courses = new CourseService(Db);
         }
 
-        private CourseRequest Request(string category = "yazılım", int? teacherId = null) => new()
+        private CourseRequest Request(string category = "Yazılım", int? teacherId = null) => new()
         {
             Title = "C# Temelleri",
             Description = "Sıfırdan",
-            Category = category,
+            CategoryId = Db.Categories.SingleOrDefault(c => c.Name == category)?.Id ?? 9999,
             SubCategory = "Mobil Uygulama Geliştirme",
             Level = "",
             Topic = "  .NET  ",
@@ -120,10 +120,10 @@ namespace EdTechApi.Tests
         {
             var bad = new CourseValidator().Validate(new CourseRequest
             {
-                Title = "", Category = "", Level = "Expert", Topic = new string('x', 61), MaxCapacity = 0, Price = -1,
+                Title = "", CategoryId = 0, Level = "Expert", Topic = new string('x', 61), MaxCapacity = 0, Price = -1,
                 ImageUrl = "javascript:alert(1)"
             });
-            Assert.Equal(["Title", "ImageUrl", "MaxCapacity", "Price", "Category", "Level", "Topic"],
+            Assert.Equal(["Title", "ImageUrl", "MaxCapacity", "Price", "CategoryId", "Level", "Topic"],
                 bad.Errors.Select(e => e.PropertyName).ToArray());
         }
     }

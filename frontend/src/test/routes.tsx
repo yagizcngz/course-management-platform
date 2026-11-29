@@ -8,7 +8,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
  * also answers X-Total-Count, as the paged lists do. Returns the mock.
  */
 export const stubApi = (answers: Record<string, unknown>, totals: Record<string, number> = {}) => {
-  const mock = vi.fn(async (url: string) => {
+  // init is unused but typed, so tests can read the method and body of each call
+  const mock = vi.fn(async (url: string, _init?: RequestInit) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     const headers: Record<string, string> =
       path in totals ? { "X-Total-Count": String(totals[path]) } : {};

@@ -59,7 +59,7 @@ namespace EdTechApi.Tests
         {
             FirstName = "Yeni", LastName = "Kişi", Username = username, Password = "Pass-2026",
             Email = "new@test.example", VerificationCode = _code,
-            ApplyAsTeacher = teacher, Branch = teacher ? "Matematik" : null,
+            ApplyAsTeacher = teacher, CategoryIds = teacher ? Ids("Matematik") : null,
             AboutMe = teacher ? "On yıldır lise matematiği öğretiyorum, olimpiyat takımı çalıştırıyorum." : null
         };
 

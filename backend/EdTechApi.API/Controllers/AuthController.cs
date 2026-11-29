@@ -90,7 +90,7 @@ namespace EdTechApi.API.Controllers
 
             var newUser = await _accounts.RegisterAsync(
                 new NewAccount(request.FirstName, request.LastName, request.Username, request.Email, request.Password, UserRoles.Student),
-                request.ApplyAsTeacher, request.Branch, request.AboutMe);
+                request.ApplyAsTeacher, request.CategoryIds, request.AboutMe);
 
             // If registration was successful, we delete the code from cache (single use)
             _codes.Remove(SignupPurpose, request.Email);
@@ -160,7 +160,7 @@ namespace EdTechApi.API.Controllers
         public async Task<IActionResult> AdminCreate([FromBody] AdminCreateUserRequest request)
         {
             var user = await _accounts.CreateAsync(new NewAccount(request.FirstName, request.LastName, request.Username,
-                request.Email, request.Password, request.Role, request.Branch));
+                request.Email, request.Password, request.Role, request.CategoryIds));
             return Ok(new { message = "Kullanıcı oluşturuldu.", user.Id, role = user.Role });
         }
 
@@ -233,7 +233,7 @@ namespace EdTechApi.API.Controllers
 
         // Instructor application: account is opened as student, application goes to admin approval
         public bool ApplyAsTeacher { get; set; }
-        public string? Branch { get; set; }
+        public List<int>? CategoryIds { get; set; }
         public string? AboutMe { get; set; }
     }
 
@@ -245,7 +245,7 @@ namespace EdTechApi.API.Controllers
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
         public string Role { get; set; } = UserRoles.Student; // User | Teacher | Admin
-        public string? Branch { get; set; }
+        public List<int>? CategoryIds { get; set; } // a teacher's branches
     }
 
     public class ResetPasswordRequest

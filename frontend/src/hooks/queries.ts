@@ -1,8 +1,9 @@
 // TanStack Query hooks for the lists several pages share. Each query key starts with the API path, so
 // `queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] })` refreshes every view of it.
 import i18next from "i18next";
+import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { API_BASE, type Enrollment } from "@/lib/api";
+import { API_BASE, type Category, type Enrollment } from "@/lib/api";
 import { authHeaders, readError } from "@/lib/auth";
 
 /** GET with the session token; a non-2xx answer throws the API's message (translated). */
@@ -61,3 +62,14 @@ export const useCourseEnrollments = (courseId: number, enabled: boolean) =>
       (await getPage<Enrollment>("/api/enrollments", 1, 100, { courseId })).items,
     enabled,
   });
+
+const noCategories: Category[] = [];
+
+/** The category rows (forms send their ids) and their names; empty while loading or after a failure. */
+export const useCategories = () => {
+  const { data = noCategories } = useQuery({
+    queryKey: ["/api/categories"],
+    queryFn: () => getJson<Category[]>("/api/categories"),
+  });
+  return useMemo(() => ({ list: data, names: data.map((c) => c.name) }), [data]);
+};

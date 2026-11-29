@@ -207,13 +207,11 @@ namespace EdTechApi.Tests
             // a teacher's branch must be a category
             Assert.IsType<BadRequestObjectResult>(await Mapped.Run(auth.AdminCreate(new AdminCreateUserRequest
             {
-                FirstName = "N", LastName = "T", Username = "newteacher", Email = "nt@test", Password = "Pass-2026", Role = UserRoles.Teacher, Branch = "Matematik"
+                FirstName = "N", LastName = "T", Username = "newteacher", Email = "nt@test", Password = "Pass-2026", Role = UserRoles.Teacher, CategoryIds = [9999]
             })));
-            Cat("Matematik");
-            Db.SaveChanges();
             Assert.IsType<OkObjectResult>(await Mapped.Run(auth.AdminCreate(new AdminCreateUserRequest
             {
-                FirstName = "N", LastName = "T", Username = "newteacher", Email = "nt@test", Password = "Pass-2026", Role = UserRoles.Teacher, Branch = "Matematik"
+                FirstName = "N", LastName = "T", Username = "newteacher", Email = "nt@test", Password = "Pass-2026", Role = UserRoles.Teacher, CategoryIds = Ids("Matematik")
             })));
             Assert.Equal("Admin", Db.Users.Single(u => u.Username == "newadmin").Role);
             Assert.Equal("Matematik", BranchOf(Db.Teachers.Single(t => t.User!.Username == "newteacher").Id));

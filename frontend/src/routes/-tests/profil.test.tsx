@@ -1,7 +1,8 @@
 import { expect, test, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { Route } from "../_authenticated.profil";
 import { course, fakeToken, teacherRole } from "@/test/fixtures";
+import { renderPage } from "@/test/routes";
 
 vi.mock("@tanstack/react-router", async (actual) => ({
   ...(await actual<typeof import("@tanstack/react-router")>()),
@@ -21,8 +22,7 @@ test("a teacher's profile lists the courses from /api/teachers/me/courses", asyn
   vi.stubGlobal("fetch", fetchMock);
   localStorage.setItem("jwt_token", fakeToken({ sub: "70", [teacherRole]: "Teacher" }));
 
-  const Page = Route.options.component!;
-  render(<Page />);
+  renderPage(Route.options.component!);
 
   expect(await screen.findByText("Sayısal Yöntemler Atölyesi")).not.toBeNull();
   // the whole catalogue is not downloaded to find them

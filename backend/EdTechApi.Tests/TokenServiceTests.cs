@@ -17,7 +17,7 @@ namespace EdTechApi.Tests
             Cat("Müzik");
             Db.SaveChanges();
             var user = await new AccountService(Db).CreateAsync(
-                new NewAccount(" Ece ", "Er", "ece", "ece@test.example", "Pass-2026", "Teacher", "Müzik"));
+                new NewAccount(" Ece ", "Er", "ece", "ece@test.example", "Pass-2026", "Teacher", Ids("Müzik")));
             var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Jwt:Key"] = new string('k', 32), ["Jwt:Issuer"] = "edtech", ["Jwt:Audience"] = "edtech-web"

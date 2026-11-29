@@ -30,7 +30,7 @@ import { CourseTaxonomyFields } from "./CourseTaxonomyFields";
 import { CourseRatingCard } from "./CourseRatingCard";
 import { useNavigate } from "@tanstack/react-router";
 import { useCourseStats } from "@/hooks/useCourseStats";
-import { useCourseEnrollments } from "@/hooks/queries";
+import { useCategories, useCourseEnrollments } from "@/hooks/queries";
 import { useTranslation } from "react-i18next";
 import { useLenis } from "lenis/react";
 import {
@@ -46,7 +46,7 @@ import {
 
 type SyllabusLesson = { id: number; title: string; description?: string | null; order: number };
 
-import { API_BASE, type Course, type PublicTeacher, type Teacher } from "@/lib/api";
+import { API_BASE, categoryIds, type Course, type PublicTeacher, type Teacher } from "@/lib/api";
 import {
   resolveImageSrc,
   emptyExtras,
@@ -90,6 +90,7 @@ export function CourseDetailModal({
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editCategory, setEditCategory] = useState("");
+  const { list: categoryList } = useCategories();
   const [editSubCategory, setEditSubCategory] = useState("");
   const [editLevel, setEditLevel] = useState("");
   const [editExtras, setEditExtras] = useState(emptyExtras);
@@ -347,13 +348,14 @@ export function CourseDetailModal({
       // the API returns the name from the teacher row; shown here until the list reloads
       const selectedTeacher = teachers.find((t) => String(t.id) === editTeacherId);
       const teacherIdToSend = Number(editTeacherId);
+      const editCategoryId = categoryIds(categoryList, [editCategory])[0] ?? 0;
 
       const response = await fetch(`${API_BASE}/api/courses/${courseId}`, {
         method: "PUT",
         headers: authHeaders(),
         body: JSON.stringify({
           title: editTitle,
-          category: editCategory,
+          categoryId: editCategoryId,
           subCategory: editSubCategory || null,
           level: editLevel || null,
           ...extrasBody(editExtras),
@@ -369,6 +371,7 @@ export function CourseDetailModal({
         const updated: Course = {
           ...course,
           title: editTitle,
+          categoryId: editCategoryId,
           category: editCategory,
           subCategory: editSubCategory || null,
           level: editLevel || null,

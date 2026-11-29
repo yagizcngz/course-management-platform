@@ -8,7 +8,8 @@ import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { adminOnly } from "../hooks/useAdminGuard";
-import { fetchCategories, type Teacher, API_BASE } from "@/lib/api";
+import { categoryIds, type Teacher, API_BASE } from "@/lib/api";
+import { useCategories } from "@/hooks/queries";
 
 import { ProfileRecord } from "@/components/ProfileModal";
 import { Modal, ModalTitle } from "@/components/Modal";
@@ -22,7 +23,7 @@ function TeachersPage() {
   const { t, i18n } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
   const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
+  const { list: categoryList, names: categories } = useCategories();
   const [isLoading, setIsLoading] = useState(true);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -77,11 +78,6 @@ function TeachersPage() {
 
   useEffect(() => {
     fetchTeachers();
-
-    // fetchCategories never throws: a failure gives an empty list
-    const fetchCats = async () => setCategories(await fetchCategories());
-
-    fetchCats();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only load; showToast/t change every render
   }, []);
 
@@ -165,7 +161,7 @@ function TeachersPage() {
           email,
           password: newPassword,
           role: "Teacher",
-          branch: newBranch.length > 0 ? newBranch.join(", ") : null,
+          categoryIds: categoryIds(categoryList, newBranch),
         }),
       });
 
@@ -279,7 +275,7 @@ function TeachersPage() {
           firstName: editFirstName,
           lastName: editLastName,
           email: editEmail,
-          branch: editBranch.join(", "),
+          categoryIds: categoryIds(categoryList, editBranch),
           aboutMe: editAboutMe,
           profilePictureUrl: editProfilePictureUrl,
         }),
@@ -292,6 +288,7 @@ function TeachersPage() {
           lastName: editLastName,
           email: editEmail,
           branch: editBranch.join(", "),
+          categoryIds: categoryIds(categoryList, editBranch),
           aboutMe: editAboutMe,
           profilePictureUrl: editProfilePictureUrl,
         };

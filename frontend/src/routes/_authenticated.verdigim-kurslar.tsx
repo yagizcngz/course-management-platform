@@ -12,7 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
-import { fetchCategories, type Course, type Teacher, API_BASE } from "@/lib/api";
+import { categoryIds, type Course, type Teacher, API_BASE } from "@/lib/api";
+import { useCategories } from "@/hooks/queries";
+
 import { getCourseImage, emptyExtras, extrasBody, parsePrice } from "@/lib/courses";
 import { CourseDetailModal } from "@/components/CourseDetailModal";
 
@@ -28,7 +30,7 @@ function TaughtCoursesPage() {
   const [courses, setCourses] = useState<Course[]>([]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [requests, setRequests] = useState<any[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
+  const { list: categoryList, names: categories } = useCategories();
   const [loading, setLoading] = useState(true);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -70,9 +72,6 @@ function TaughtCoursesPage() {
       if (rRes.ok) {
         setRequests(await rRes.json());
       }
-
-      const cats = await fetchCategories();
-      setCategories(cats);
     } catch {
       toast.error(i18next.t("common.loadFailed"));
     } finally {
@@ -98,7 +97,7 @@ function TaughtCoursesPage() {
         headers: authHeaders(),
         body: JSON.stringify({
           title: newTitle,
-          category: newCategory,
+          categoryId: categoryIds(categoryList, [newCategory])[0] ?? 0,
           subCategory: newSubCategory || null,
           level: newLevel || null,
           ...extrasBody(newExtras),

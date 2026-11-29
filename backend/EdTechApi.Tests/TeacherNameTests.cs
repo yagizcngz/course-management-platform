@@ -46,7 +46,7 @@ namespace EdTechApi.Tests
         public async Task Admin_rename_shows_on_the_teachers_courses()
         {
             await new TeacherService(Db).UpdateTeacherAsync(_teacher.Id,
-                new TeacherRequest { FirstName = "Yeni", LastName = "Ad", Email = "h@test", Branch = "Genel" });
+                new TeacherRequest { FirstName = "Yeni", LastName = "Ad", Email = "h@test", CategoryIds = Ids("Genel") });
 
             Assert.Equal(new[] { "Yeni Ad", null }, await Names());
         }
