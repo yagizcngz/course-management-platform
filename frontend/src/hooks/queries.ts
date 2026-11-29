@@ -128,6 +128,14 @@ export const useMyWallet = (enabled = true) =>
     enabled,
   });
 
+/** The signed-in participant's enrollments with their progress; off until `enabled`. */
+export const useMyEnrollments = (enabled = true) =>
+  useQuery({
+    queryKey: ["/api/enrollments/my-courses"],
+    queryFn: () => getJson<Enrollment[]>("/api/enrollments/my-courses"),
+    enabled,
+  });
+
 /** Admin system settings (key, value, description). */
 export const useSystemSettings = () =>
   useQuery({

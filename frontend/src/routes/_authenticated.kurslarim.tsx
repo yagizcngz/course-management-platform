@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BadgeStrip, useBadges } from "@/components/Badges";
 import { CourseDetailModal } from "@/components/CourseDetailModal";
@@ -8,7 +8,7 @@ import { CourseGrid } from "@/components/CourseGrid";
 import { CourseProgressBar, CourseStatusPill } from "@/components/CourseProgressBar";
 import { LoadFailed } from "@/components/LoadFailed";
 import { PageHeader } from "@/components/PageHeader";
-import { getJson, useCategories, useCourses, useTeachers } from "@/hooks/queries";
+import { useCategories, useCourses, useMyEnrollments, useTeachers } from "@/hooks/queries";
 import { leaveCourse } from "@/hooks/useMyCourses";
 import type { Course, Enrollment } from "@/lib/api";
 import { courseRelation, courseStatus } from "@/lib/courses";
@@ -23,10 +23,7 @@ function MyCoursesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const badges = useBadges();
-  const enrollments = useQuery({
-    queryKey: ["/api/enrollments/my-courses"],
-    queryFn: () => getJson<Enrollment[]>("/api/enrollments/my-courses"),
-  });
+  const enrollments = useMyEnrollments();
   const courses = useCourses();
   const teachers = useTeachers().data ?? [];
   const { names: categories } = useCategories();
