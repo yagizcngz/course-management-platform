@@ -6,7 +6,11 @@ import { Portrait } from "./Portrait";
 import { price } from "./catalog";
 import type { LandingCourse, LandingProps } from "./shared";
 
-/** A course as a catalogue card: cover, category, price, title, summary and teacher. */
+/**
+ * A course as a catalogue card: cover, category, price, title, summary and teacher. The title is the
+ * card's button (its hit area covers the card), so the heading is not inside a button and `footer`
+ * controls are not nested in one.
+ */
 export function CourseCard({
   course,
   teachers,
@@ -14,6 +18,10 @@ export function CourseCard({
   description,
   onOpen,
   meta,
+  overlay,
+  footer,
+  showPrice = true,
+  selected = false,
 }: {
   course: LandingCourse;
   teachers: TeacherSummary[];
@@ -22,12 +30,17 @@ export function CourseCard({
   onOpen: (course: LandingCourse) => void;
   /** Extra line under the category, such as the level. */
   meta?: ReactNode;
+  /** Shown over the cover, such as the viewer's progress pill. */
+  overlay?: ReactNode;
+  /** Controls under the card (kept above the card's hit area). */
+  footer?: ReactNode;
+  showPrice?: boolean;
+  /** Marks the card as picked in a multi-select. */
+  selected?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(course)}
-      className="group flex h-full w-full flex-col text-left"
+    <article
+      className={`group relative flex h-full w-full flex-col ${selected ? "rounded-md ring-2 ring-gold ring-offset-4 ring-offset-background" : ""}`}
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
         <img
@@ -36,16 +49,25 @@ export function CourseCard({
           loading="lazy"
           className="h-full w-full object-cover grayscale-[35%] transition-[filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:grayscale-0"
         />
+        {overlay}
       </div>
       <div className="mt-4 flex items-baseline justify-between gap-4 text-2xs font-medium uppercase tracking-[0.14em]">
         <span className="truncate text-gold">{label("categories", course.category)}</span>
-        <span className="shrink-0 text-sm normal-case tracking-normal tabular-nums">
-          {price(course.price)}
-        </span>
+        {showPrice && (
+          <span className="shrink-0 text-sm normal-case tracking-normal tabular-nums">
+            {price(course.price)}
+          </span>
+        )}
       </div>
       {meta}
-      <h3 className="mt-2 line-clamp-2 font-serif text-2xl leading-tight decoration-gold decoration-1 underline-offset-4 group-hover:underline">
-        {label("courses", course.title)}
+      <h3 className="mt-2 line-clamp-2 font-serif text-2xl leading-tight">
+        <button
+          type="button"
+          onClick={() => onOpen(course)}
+          className="text-left decoration-gold decoration-1 underline-offset-4 group-hover:underline focus-visible:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-gold"
+        >
+          {label("courses", course.title)}
+        </button>
       </h3>
       {description && (
         <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
@@ -53,7 +75,8 @@ export function CourseCard({
         </p>
       )}
       <CardInstructor course={course} teachers={teachers} />
-    </button>
+      {footer && <div className="relative z-10 mt-4">{footer}</div>}
+    </article>
   );
 }
 

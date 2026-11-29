@@ -1,12 +1,13 @@
 import { dynamicLabel, type DynamicKind } from "@/lib/dynamicText";
-import i18next from "i18next";
-import { Modal, ModalTitle } from "@/components/Modal";
-import { pillButton, chip, formatTry } from "@/lib/utils";
+import { BulkDeleteDialog } from "@/components/catalog/BulkDeleteDialog";
+import { CatalogToolbar } from "@/components/catalog/CatalogToolbar";
+import { pillButton, deleteEach } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "../components/PageHeader";
-import { Plus, X, Trash2, SlidersHorizontal } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CourseDetailModal } from "../components/CourseDetailModal";
 import { CourseShowcase } from "../components/CourseShowcase";
@@ -16,7 +17,6 @@ import { useCatalogHeading } from "@/hooks/useCatalogHeading";
 import { RatingSummary } from "../components/StarRating";
 import { useCourseStats } from "@/hooks/useCourseStats";
 import {
-  SORTS,
   activeFilterCount,
   clearedFilters,
   filterCourses,
@@ -27,20 +27,14 @@ import {
   type FacetCourse,
 } from "@/lib/courseFilters";
 import { useNavigate } from "@tanstack/react-router";
-import { type Course, type Teacher, API_BASE } from "@/lib/api";
-import { useCategories } from "@/hooks/queries";
+import { type Course, API_BASE } from "@/lib/api";
+import { useCategories, useCourses, useProfile, useTeachers } from "@/hooks/queries";
+import { CourseGrid } from "@/components/CourseGrid";
+import { LoadFailed } from "@/components/LoadFailed";
 
 import { getCourseImage } from "@/lib/courses";
 
-import {
-  authHeaders,
-  getRoleFromToken,
-  isAdminRole,
-  isStudentRole,
-  isTeacherRole,
-  readError,
-  getToken,
-} from "@/lib/auth";
+import { authHeaders, getRoleFromToken, isAdminRole, isStudentRole } from "@/lib/auth";
 import { CreateCourseModal } from "@/components/CreateCourseModal";
 import { CourseStatusPill } from "@/components/CourseProgressBar";
 import { rankBy, searchRank } from "@/lib/search";
@@ -67,6 +61,7 @@ const toRow = (c: Course): Row => ({
   createdAt: c.createdAt,
 });
 const self = (c: Row) => c;
+const noCourses: Course[] = [];
 
 function CoursesPage() {
   const { t, i18n } = useTranslation();
@@ -75,115 +70,35 @@ function CoursesPage() {
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false }),
   );
   const [searchTerm, setSearchTerm] = useState("");
-  const [dbCourses, setDbCourses] = useState<Course[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const courses = useCourses();
+  const dbCourses = courses.data ?? noCourses;
+  const isLoading = courses.isPending;
   const { byId: stats } = useCourseStats();
   const [filtersOpen, setFiltersOpen] = useState(false);
-
-  const [currentUser, setCurrentUser] = useState({
-    role: t("courses.student"),
-  });
-
+  const role = getRoleFromToken();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [myTeacherId, setMyTeacherId] = useState<number | null>(null);
-
-  // Course detail modal states (edit form is now inside CourseDetailModal)
+  // the signed-in teacher's own row (the create form preselects it)
+  const myTeacherId = useProfile().data?.teacherId ?? null;
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const { relation } = useMyCourses();
-  // Teacher selection dropdown in course edit form and "Eğitmen Profili" (photo+bio)
-  // mapping list fetched from /api/teachers.
-  const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
+  // the course form's instructor picker and the modal's instructor profile
+  const dbTeachers = useTeachers().data ?? [];
   const { names: categories } = useCategories();
 
-  // Multi-select and edit mode states
+  // multi-select (admins)
   const [isEditMode, setIsEditMode] = useState(false);
-  const [selectedCourseIds, setSelectedCourseIds] = useState<(string | number)[]>([]);
+  const [selectedCourseIds, setSelectedCourseIds] = useState<number[]>([]);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const reloadCourses = () => queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
 
-  const showToast = (message: string, type: "success" | "error" = "success") =>
-    type === "error" ? toast.error(message) : toast.success(message);
-
-  const fetchCourses = async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch(`${API_BASE}/api/courses`, { headers: authHeaders() });
-
-      if (response.ok) {
-        const data = await response.json();
-        setDbCourses(data);
-      } else {
-        showToast(t("courses.errors.serverError"), "error");
-      }
-    } catch {
-      toast.error(t("common.loadFailed"));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchCourses();
-
-    if (getToken()) {
-      setCurrentUser({ role: getRoleFromToken() || i18next.t("courses.student") });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch once on mount
-  }, []);
-
-  // the teachers fill the course form's picker and the modal's instructor profile
-  useEffect(() => {
-    const headers = authHeaders();
-
-    const fetchTeachers = async () => {
-      try {
-        const [res, meRes] = await Promise.all([
-          fetch(`${API_BASE}/api/teachers`, { headers }),
-          fetch(`${API_BASE}/api/profile/me`, { headers }),
-        ]);
-        if (meRes.ok) setMyTeacherId((await meRes.json()).teacherId ?? null);
-        if (res.ok) {
-          setDbTeachers(await res.json());
-        } else {
-          toast.error(t("common.loadFailed"));
-        }
-      } catch {
-        toast.error(t("common.loadFailed"));
-      }
-    };
-
-    fetchTeachers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch once on mount
-  }, []);
-
-  const handleCloseDetailModal = () => {
-    setSelectedCourse(null);
-  };
-
-  // When a course is updated inside the modal, both the open detail view and
-  // the background card list (dbCourses) are kept up to date.
+  // a save in the modal shows at once in the open modal and on its card
   const handleCourseSaved = (updated: Course) => {
     setSelectedCourse(updated);
-    setDbCourses((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
-  };
-
-  const handleTeachCourseRequest = async (e: React.MouseEvent, courseId: number | string) => {
-    e.stopPropagation();
-    try {
-      const response = await fetch(`${API_BASE}/api/teachingrequests`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ courseId }),
-      });
-
-      if (response.ok) {
-        showToast(t("requests.sentSuccess"), "success");
-      } else {
-        showToast(await readError(response, t("requests.sentFailed")), "error");
-      }
-    } catch {
-      showToast(t("courses.errors.serverError"), "error");
-    }
+    queryClient.setQueryData<Course[]>(["/api/courses"], (prev) =>
+      prev?.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)),
+    );
   };
 
   // Edit mode and selection functions
@@ -192,12 +107,10 @@ function CoursesPage() {
     setSelectedCourseIds([]);
   };
 
-  const handleSelectCourse = (id: string | number | undefined) => {
-    if (!id) return;
+  const handleSelectCourse = (id: number) =>
     setSelectedCourseIds((prev) =>
       prev.includes(id) ? prev.filter((courseId) => courseId !== id) : [...prev, id],
     );
-  };
 
   const handleSelectAll = () => {
     if (selectedCourseIds.length === filteredCourses.length && filteredCourses.length > 0) {
@@ -209,43 +122,25 @@ function CoursesPage() {
     }
   };
 
-  // Bulk delete confirmation process
+  // one failed delete must not hide the ones that went: the list is always refreshed
   const handleConfirmBulkDelete = async () => {
     if (selectedCourseIds.length === 0) return;
-
     setIsDeleting(true);
-    try {
-      const headers = authHeaders();
-
-      const responses = await Promise.all(
-        selectedCourseIds.map((id) =>
-          fetch(`${API_BASE}/api/courses/${id}`, {
-            method: "DELETE",
-            headers,
-          }).catch(() => null),
-        ),
-      );
-
-      // one failed request must not hide the ones that did delete: the list is always refreshed
-      if (responses.some((res) => !res?.ok)) {
-        showToast(t("courses.errors.deleteFailed"), "error");
-      } else {
-        showToast(t("courses.errors.deleteSuccess", { count: selectedCourseIds.length }));
-      }
-      setIsConfirmOpen(false);
-      setSelectedCourseIds([]);
-      setIsEditMode(false);
-      fetchCourses();
-    } catch {
-      showToast(t("courses.errors.deleteFailed"), "error");
-    } finally {
-      setIsDeleting(false);
-    }
+    const { failed } = await deleteEach(selectedCourseIds, (id) =>
+      fetch(`${API_BASE}/api/courses/${id}`, { method: "DELETE", headers: authHeaders() }),
+    );
+    if (failed > 0) toast.error(t("courses.errors.deleteFailed"));
+    else toast.success(t("courses.errors.deleteSuccess", { count: selectedCourseIds.length }));
+    setIsConfirmOpen(false);
+    setSelectedCourseIds([]);
+    setIsEditMode(false);
+    setIsDeleting(false);
+    reloadCourses();
   };
 
   // Bulk editing in catalog belongs to admin; teachers manage their own courses from "Verdiğim Kurslar"
-  const canManage = isAdminRole(currentUser.role);
-  const isStudent = isStudentRole(currentUser.role);
+  const canManage = isAdminRole(role);
+  const isStudent = isStudentRole(role);
 
   // stored (Turkish) and translated names both match, so "Data Law" finds "KVKK ve Bilişim Hukuku"
   const both = (kind: string, value?: string | null) =>
@@ -298,7 +193,11 @@ function CoursesPage() {
             <div className="flex gap-2">
               {/* Delete button visible only when a selection is made */}
               {isEditMode && selectedCourseIds.length > 0 && (
-                <button onClick={() => setIsConfirmOpen(true)} className={pillButton.danger}>
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmOpen(true)}
+                  className={pillButton.danger}
+                >
                   <Trash2 className="size-4" />
                   {t("courses.deleteSelected", { count: selectedCourseIds.length })}
                 </button>
@@ -306,7 +205,7 @@ function CoursesPage() {
 
               {/* Select All button (only in edit mode) */}
               {isEditMode && (
-                <button onClick={handleSelectAll} className={pillButton.outline}>
+                <button type="button" onClick={handleSelectAll} className={pillButton.outline}>
                   {selectedCourseIds.length === filteredCourses.length && filteredCourses.length > 0
                     ? t("courses.clearSelection")
                     : t("courses.selectAll")}
@@ -314,11 +213,15 @@ function CoursesPage() {
               )}
 
               {/* Button that toggles edit mode */}
-              <button onClick={toggleEditMode} className={pillButton.outline}>
+              <button type="button" onClick={toggleEditMode} className={pillButton.outline}>
                 {isEditMode ? t("courses.cancel") : t("courses.editCourses")}
               </button>
 
-              <button onClick={() => setIsModalOpen(true)} className={pillButton.primary}>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className={pillButton.primary}
+              >
                 <Plus className="size-4" />
                 {t("courses.newCourse")}
               </button>
@@ -356,54 +259,20 @@ function CoursesPage() {
         )}
 
         <h2 className="font-bold">{t("showcase.allCourses")}</h2>
-        <div className="mt-3 mb-6 flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              aria-expanded={filtersOpen}
-              aria-controls="catalog-filters"
-              onClick={() => setFiltersOpen((v) => !v)}
-              className={`${chip(filtersOpen || refinements > 0)} lg:hidden`}
-            >
-              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-              {t("catalog.facets.title")}
-              {refinements > 0 && <span className="font-mono">{refinements}</span>}
-            </button>
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
-              {t("catalog.sort")}
-              <select
-                value={search.sort ?? (searchTerm.trim() ? "" : "popular")}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  set({ sort: v ? SORTS.find((s) => s === v) : undefined });
-                }}
-                className="h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground outline-none focus:border-foreground"
-              >
-                {searchTerm.trim() && <option value="">{t("catalog.sorts.relevance")}</option>}
-                {SORTS.map((s) => (
-                  <option key={s} value={s}>
-                    {t(`catalog.sorts.${s}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {refinements > 0 && (
-              <button
-                type="button"
-                onClick={() => set(clearedFilters)}
-                className="inline-flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-              >
-                <X className="size-3.5" aria-hidden="true" />
-                {t("catalog.clearFilters")}
-              </button>
-            )}
-          </div>
-          <p role="status" aria-live="polite" className="font-mono text-xs text-muted-foreground">
-            {isLoading
+        <CatalogToolbar
+          filtersOpen={filtersOpen}
+          onToggleFilters={() => setFiltersOpen((v) => !v)}
+          refinements={refinements}
+          sort={search.sort}
+          searching={!!searchTerm.trim()}
+          onSort={(sort) => set({ sort })}
+          onClear={() => set(clearedFilters)}
+          status={
+            isLoading
               ? t("courses.loading")
-              : t("guest.courseCount", { count: filteredCourses.length })}
-          </p>
-        </div>
+              : t("guest.courseCount", { count: filteredCourses.length })
+          }
+        />
 
         <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
           <aside
@@ -420,106 +289,54 @@ function CoursesPage() {
               label={label}
             />
           </aside>
-          <div className="grid min-w-0 grid-cols-1 content-start gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {isLoading ? (
-              <div className="col-span-full py-12 text-center text-muted-foreground animate-pulse font-mono text-xs uppercase tracking-widest">
+          <div className="min-w-0">
+            {courses.isError ? (
+              <LoadFailed />
+            ) : isLoading ? (
+              <div className="py-12 text-center text-muted-foreground animate-pulse font-mono text-xs uppercase tracking-widest">
                 {t("courses.loading")}
               </div>
             ) : filteredCourses.length === 0 ? (
-              <div className="col-span-full py-12 text-center text-muted-foreground text-xs">
+              <div className="py-12 text-center text-muted-foreground text-xs">
                 {t("courses.notFound")}
               </div>
             ) : (
-              filteredCourses.map((c, index) => {
-                const currentId = c.id;
-                const title = c.title || t("courses.unnamedCourse");
-                const categoryRaw = c.category || "";
-                const category = categoryRaw
-                  ? dynamicLabel("categories", categoryRaw)
-                  : t("courses.general");
-                const price = c.price || "0";
-                const instructor = c.teacherName || t("courses.unknown");
-                const isSelected = selectedCourseIds.includes(currentId as string | number);
-
-                const imageUrl = getCourseImage(c);
-
-                return (
-                  <div
-                    key={currentId || index}
-                    onClick={() => setSelectedCourse(c)}
-                    // a div (it holds buttons), so keyboard users get Enter/Space like a button
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " "))
-                        return;
-                      e.preventDefault();
-                      setSelectedCourse(c);
-                    }}
-                    title={t("courses.viewDetails")}
-                    // If selected, we add an extra border and background color to the card
-                    className={`group bg-card border transition-colors rounded-md overflow-hidden shadow-sm flex flex-col cursor-pointer ${
-                      isSelected
-                        ? "border-foreground bg-foreground/5 ring-1 ring-foreground"
-                        : "border-border hover:border-accent"
-                    }`}
-                  >
-                    <div className="w-full aspect-video relative overflow-hidden bg-muted">
-                      <img src={imageUrl} alt={title} className="w-full h-full object-cover" />
-                      {isStudent && <CourseStatusPill status={relation(currentId)} />}
-                    </div>
-                    <div className="p-5 flex-1 flex flex-col">
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="text-2xs font-mono text-accent uppercase">
-                          {dynamicLabel("categories", category)}
-                        </span>
-                        {/* an enrolled or owned course is not for sale to this student */}
-                        {(!isStudent || relation(currentId) === "none") && (
-                          <span className="text-sm font-bold">{formatTry(Number(price), 0)}</span>
-                        )}
-                      </div>
-                      <h4 className="font-bold line-clamp-2">{dynamicLabel("courses", title)}</h4>
-                      <RatingSummary
-                        average={stats.get(c.id)?.ratingAverage ?? 0}
-                        count={stats.get(c.id)?.ratingCount ?? 0}
-                        className="mt-1.5 mb-4 flex-1 items-start"
+              <CourseGrid
+                className="sm:grid-cols-2 xl:grid-cols-3"
+                courses={filteredCourses}
+                teachers={dbTeachers}
+                onOpen={setSelectedCourse}
+                overlay={(c) => isStudent && <CourseStatusPill status={relation(c.id)} />}
+                // an enrolled or owned course is not for sale to this student
+                showPrice={(c) => !isStudent || relation(c.id) === "none"}
+                meta={(c) => (
+                  <RatingSummary
+                    average={stats.get(c.id)?.ratingAverage ?? 0}
+                    count={stats.get(c.id)?.ratingCount ?? 0}
+                    className="mt-1.5"
+                  />
+                )}
+                selected={(c) => isEditMode && selectedCourseIds.includes(c.id)}
+                footer={(c) =>
+                  canManage &&
+                  isEditMode && (
+                    <label className="flex items-center justify-center gap-2 px-3 py-2 text-2xs font-mono uppercase bg-background border border-border hover:bg-muted rounded-md cursor-pointer transition-colors">
+                      <input
+                        type="checkbox"
+                        aria-label={t("common.selectRow", {
+                          name: dynamicLabel("courses", c.title),
+                        })}
+                        className="size-4 rounded border-border text-foreground focus:ring-foreground cursor-pointer"
+                        checked={selectedCourseIds.includes(c.id)}
+                        onChange={() => handleSelectCourse(c.id)}
                       />
-                      <div className="flex justify-between items-center text-xs text-muted-foreground mt-auto">
-                        <span>{t("courses.instructorPrefix", { name: instructor })}</span>
-                        {isTeacherRole(currentUser.role) &&
-                          myTeacherId &&
-                          String(c.teacherId) !== String(myTeacherId) &&
-                          relation(currentId) === "none" && (
-                            <button
-                              onClick={(e) =>
-                                handleTeachCourseRequest(e, currentId as string | number)
-                              }
-                              className="bg-primary text-primary-foreground px-3 py-1 rounded hover:opacity-90 shadow-sm transition-opacity font-medium text-xs"
-                            >
-                              {t("courseModal.teachCourse")}
-                            </button>
-                          )}
-                      </div>
-
-                      {/* Checkbox visible only in edit mode (instead of delete button) */}
-                      {canManage && isEditMode && (
-                        <label
-                          onClick={(e) => e.stopPropagation()}
-                          className="mt-4 flex items-center justify-center gap-2 px-3 py-2 text-2xs font-mono uppercase bg-background border border-border hover:bg-muted rounded-md cursor-pointer transition-colors"
-                        >
-                          <input
-                            type="checkbox"
-                            className="size-4 rounded border-border text-foreground focus:ring-foreground cursor-pointer"
-                            checked={isSelected}
-                            onChange={() => handleSelectCourse(currentId)}
-                          />
-                          {isSelected ? t("courses.selected") : t("courses.select")}
-                        </label>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
+                      {selectedCourseIds.includes(c.id)
+                        ? t("courses.selected")
+                        : t("courses.select")}
+                    </label>
+                  )
+                }
+              />
             )}
           </div>
         </div>
@@ -528,7 +345,7 @@ function CoursesPage() {
       {selectedCourse && (
         <CourseDetailModal
           course={selectedCourse}
-          onClose={handleCloseDetailModal}
+          onClose={() => setSelectedCourse(null)}
           teachers={dbTeachers}
           categories={categories}
           onSaved={handleCourseSaved}
@@ -545,48 +362,18 @@ function CoursesPage() {
           onClose={() => setIsModalOpen(false)}
           onCreated={() => {
             setIsModalOpen(false);
-            fetchCourses();
+            reloadCourses();
           }}
         />
       )}
 
-      {/* Delete confirmation modal for bulk delete */}
       {isConfirmOpen && (
-        <Modal onClose={() => !isDeleting && setIsConfirmOpen(false)} className="p-6">
-          <div className="flex items-start gap-4">
-            <div className="size-10 rounded-full bg-destructive/10 grid place-items-center shrink-0">
-              <Trash2 className="size-5 text-destructive" />
-            </div>
-            <div className="flex-1">
-              <ModalTitle className="font-bold text-lg tracking-tight">
-                {t("courses.deleteConfirmTitle")}
-              </ModalTitle>
-              <p className="text-sm text-muted-foreground mt-1">
-                {t("courses.deleteConfirmText1")} <strong>{selectedCourseIds.length}</strong>{" "}
-                {t("courses.deleteConfirmText2")}
-              </p>
-              <p className="text-sm text-muted-foreground mt-3">
-                {t("courses.deleteConfirmWarning")}
-              </p>
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 mt-6">
-            <button
-              onClick={handleConfirmBulkDelete}
-              disabled={isDeleting}
-              className="px-4 py-2 bg-destructive text-white rounded-md text-sm font-bold hover:bg-destructive/90 transition-colors disabled:opacity-60"
-            >
-              {isDeleting ? t("courses.deleting") : t("courses.yes")}
-            </button>
-            <button
-              onClick={() => setIsConfirmOpen(false)}
-              disabled={isDeleting}
-              className="px-4 py-2 text-sm font-semibold border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md transition-colors"
-            >
-              {t("courses.no")}
-            </button>
-          </div>
-        </Modal>
+        <BulkDeleteDialog
+          count={selectedCourseIds.length}
+          busy={isDeleting}
+          onConfirm={handleConfirmBulkDelete}
+          onClose={() => setIsConfirmOpen(false)}
+        />
       )}
     </>
   );

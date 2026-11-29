@@ -7,6 +7,7 @@ import {
   API_BASE,
   type BranchRequest,
   type Category,
+  type Course,
   type CourseLessons,
   type Enrollment,
   type MyWallet,
@@ -154,3 +155,7 @@ export const useBranchRequests = () =>
     queryKey: ["/api/teachers/branch-requests"],
     queryFn: () => getJson<BranchRequest[]>("/api/teachers/branch-requests"),
   });
+
+/** The whole course list (unpaged: the catalogue filters and searches it in the browser). */
+export const useCourses = () =>
+  useQuery({ queryKey: ["/api/courses"], queryFn: () => getJson<Course[]>("/api/courses") });
