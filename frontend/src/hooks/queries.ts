@@ -8,8 +8,11 @@ import {
   type Category,
   type CourseLessons,
   type Enrollment,
+  type MyWallet,
+  type Profile,
   type ReportSummary,
   type SalesSummary,
+  type SystemSetting,
   type Teacher,
 } from "@/lib/api";
 import { authHeaders, readError } from "@/lib/auth";
@@ -82,11 +85,11 @@ const noCategories: Category[] = [];
 
 /** The category rows (forms send their ids) and their names; empty while loading or after a failure. */
 export const useCategories = () => {
-  const { data = noCategories } = useQuery({
+  const { data = noCategories, isError } = useQuery({
     queryKey: ["/api/categories"],
     queryFn: () => getJson<Category[]>("/api/categories"),
   });
-  return useMemo(() => ({ list: data, names: data.map((c) => c.name) }), [data]);
+  return useMemo(() => ({ list: data, names: data.map((c) => c.name), isError }), [data, isError]);
 };
 
 /** Every teacher (admins and teachers); the list stays whole for course pickers and in-browser search. */
@@ -107,4 +110,23 @@ export const useSalesSummary = () =>
   useQuery({
     queryKey: ["/api/wallet/summary"],
     queryFn: () => getJson<SalesSummary>("/api/wallet/summary"),
+  });
+
+/** The signed-in account (/api/profile/me). */
+export const useProfile = () =>
+  useQuery({ queryKey: ["/api/profile/me"], queryFn: () => getJson<Profile>("/api/profile/me") });
+
+/** The viewer's wallet: balance, owned courses and refundable purchases; off until `enabled`. */
+export const useMyWallet = (enabled = true) =>
+  useQuery({
+    queryKey: ["/api/wallet/me"],
+    queryFn: () => getJson<MyWallet>("/api/wallet/me"),
+    enabled,
+  });
+
+/** Admin system settings (key, value, description). */
+export const useSystemSettings = () =>
+  useQuery({
+    queryKey: ["/api/systemsettings"],
+    queryFn: () => getJson<SystemSetting[]>("/api/systemsettings"),
   });

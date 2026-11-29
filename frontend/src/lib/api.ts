@@ -1,5 +1,6 @@
 // The API address and the shapes it answers with. Field names and nullability follow the backend DTOs
 // (EdTechApi.Core/DTOs); dates arrive as ISO strings.
+import type { ActivePurchase } from "./courses";
 
 // VITE_API_BASE is provided in production build (e.g. https://api.ekurs.example); otherwise local API. No env in Node tests.
 // demo build: same origin, answered in the browser by src/demo/install.ts
@@ -145,6 +146,42 @@ export interface CourseLessons {
     category: string;
   };
   lessons: Lesson[];
+}
+
+/** GET /api/profile/me: the signed-in account. `teacherId` and `branch` are set for teachers only. */
+export interface Profile {
+  id: number;
+  /** The account's role, lower case ("user", "teacher", "admin"). */
+  source: string;
+  username: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  aboutMe: string | null;
+  profilePictureUrl: string | null;
+  isProfilePublic: boolean;
+  receiveEmailNotifications: boolean;
+  branch: string | null;
+  teacherId: number | null;
+  featuredBadges: string[];
+}
+
+/** GET /api/wallet/me, the fields the pages read (the transaction list is left out). */
+export interface MyWallet {
+  balance: number;
+  ownedCourseIds: number[];
+  refundableCourseIds: number[];
+  purchases: ActivePurchase[];
+  refundWindowDays: number;
+  spent: number;
+  earned: number;
+}
+
+/** GET /api/systemsettings (admin). */
+export interface SystemSetting {
+  settingKey: string;
+  settingValue: string;
+  description: string | null;
 }
 
 /** GET /api/wallet/summary (admin): sales, refunds and revenue split, by month and by course. */
