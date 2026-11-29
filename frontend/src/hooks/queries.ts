@@ -3,7 +3,14 @@
 import i18next from "i18next";
 import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { API_BASE, type Category, type Enrollment } from "@/lib/api";
+import {
+  API_BASE,
+  type Category,
+  type Enrollment,
+  type ReportSummary,
+  type SalesSummary,
+  type Teacher,
+} from "@/lib/api";
 import { authHeaders, readError } from "@/lib/auth";
 
 /** GET with the session token; a non-2xx answer throws the API's message (translated). */
@@ -73,3 +80,23 @@ export const useCategories = () => {
   });
   return useMemo(() => ({ list: data, names: data.map((c) => c.name) }), [data]);
 };
+
+/** Every teacher (admins and teachers); the list stays whole for course pickers and in-browser search. */
+export const useTeachers = () =>
+  useQuery({ queryKey: ["/api/teachers"], queryFn: () => getJson<Teacher[]>("/api/teachers") });
+
+/** Admin report totals; months are counted in the viewer's time zone, like the chart labels. */
+export const useReport = () => {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return useQuery({
+    queryKey: ["/api/dashboard/report", { tz }],
+    queryFn: () => getJson<ReportSummary>(`/api/dashboard/report?tz=${encodeURIComponent(tz)}`),
+  });
+};
+
+/** Admin sales summary from the wallet records (refunds deducted). */
+export const useSalesSummary = () =>
+  useQuery({
+    queryKey: ["/api/wallet/summary"],
+    queryFn: () => getJson<SalesSummary>("/api/wallet/summary"),
+  });

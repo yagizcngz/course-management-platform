@@ -105,6 +105,43 @@ export interface Student {
   enrollmentCount: number;
 }
 
+/** GET /api/wallet/summary (admin): sales, refunds and revenue split, by month and by course. */
+export interface SalesSummary {
+  sales: number;
+  refunds: number;
+  grossRevenue: number;
+  teacherEarnings: number;
+  platformRevenue: number;
+  totalBalances: number;
+  monthly: { year: number; month: number; revenue: number; sales: number; refunds: number }[];
+  topCourses: { courseId: number; title: string; revenue: number; sales: number }[];
+}
+
+/** GET /api/dashboard/report?tz= (admin totals; months counted in the given time zone). */
+export interface ReportSummary {
+  students: number;
+  teachers: number;
+  courses: number;
+  deletedStudents: number;
+  deletedTeachers: number;
+  deletedCourses: number;
+  deletedEnrollments: number;
+  newStudentsThisMonth: number;
+  newStudentsLastMonth: number;
+  enrollmentsLast30Days: number;
+  enrollmentsPrevious30Days: number;
+  monthlyEnrollments: { year: number; month: number; count: number }[];
+  recentStudents: {
+    id: number;
+    firstName: string;
+    lastName: string;
+    email: string;
+    createdAt: string;
+    courses: string[];
+    lastEnrolledAt: string | null;
+  }[];
+}
+
 // public endpoint: no token needed; the list is optional on every page that asks, so a failure leaves it empty
 const loadCategories = async (): Promise<Category[]> => {
   try {
