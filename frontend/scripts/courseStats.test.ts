@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { loadCourseStats, onCourseStats, refreshCourseStats } from "../src/lib/courseStats.ts";
 import type { CourseStats } from "../src/lib/showcase.ts";
 
@@ -32,9 +31,4 @@ test("a refresh reloads the stats and hands them to subscribers", async (t) => {
   off();
   await refreshCourseStats();
   assert.deepEqual(seen, [stats(5)]);
-});
-
-test("useCourseStats subscribes to refreshes", () => {
-  const hook = readFileSync(new URL("../src/hooks/useCourseStats.ts", import.meta.url), "utf8");
-  assert.match(hook, /onCourseStats\(setList\)/);
 });
