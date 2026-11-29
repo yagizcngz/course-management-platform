@@ -8,7 +8,7 @@ import { PreferencesTab, PrivacyTab } from "@/components/settings/FlagTabs";
 import { PurchasesTab } from "@/components/settings/PurchasesTab";
 import { SecurityTab } from "@/components/settings/SecurityTab";
 import { SystemSettingsPanel } from "@/components/settings/SystemSettingsPanel";
-import { LoadFailed } from "@/components/settings/ui";
+import { LoadFailed } from "@/components/LoadFailed";
 import { useProfile } from "@/hooks/queries";
 import { getRoleFromToken, isAdminRole } from "@/lib/auth";
 import { chip } from "@/lib/utils";

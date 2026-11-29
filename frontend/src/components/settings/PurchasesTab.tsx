@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useMyWallet } from "@/hooks/queries";
 import { refundNote } from "@/lib/courses";
 import { formatDate, formatTry, pillButton } from "@/lib/utils";
-import { LoadFailed, Panel } from "./ui";
+import { LoadFailed } from "@/components/LoadFailed";
+import { Panel } from "./ui";
 
 /** Balance and purchases with their refund deadlines (participants only). */
 export function PurchasesTab() {

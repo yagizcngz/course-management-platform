@@ -9,7 +9,8 @@ import { API_BASE } from "@/lib/api";
 import { authHeaders, readError } from "@/lib/auth";
 import { dynamicLabel } from "@/lib/dynamicText";
 import { pillButton } from "@/lib/utils";
-import { LoadFailed, Panel, field } from "./ui";
+import { LoadFailed } from "@/components/LoadFailed";
+import { Panel, field } from "./ui";
 
 /** Admin category list with its subcategories; add and delete (the API refuses one still in use). */
 export function CategoriesPanel() {

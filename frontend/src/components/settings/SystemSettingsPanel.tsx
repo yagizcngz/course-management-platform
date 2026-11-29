@@ -8,7 +8,8 @@ import { useSystemSettings } from "@/hooks/queries";
 import { API_BASE, type SystemSetting } from "@/lib/api";
 import { authHeaders } from "@/lib/auth";
 import { pillButton } from "@/lib/utils";
-import { LoadFailed, Panel, field } from "./ui";
+import { LoadFailed } from "@/components/LoadFailed";
+import { Panel, field } from "./ui";
 
 const KNOWN_SETTINGS = ["TEACHER_SHARE_PERCENT"];
 

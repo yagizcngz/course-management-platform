@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import i18n from "@/i18n";
 import { Route } from "../_authenticated.istekler";
 import { fakeToken, teacherRole } from "@/test/fixtures";
 import { calledPaths, renderPage, stubApi } from "@/test/routes";
@@ -88,4 +89,67 @@ test("teacher applications page and search on the server", async () => {
   await waitFor(() =>
     expect(calledPaths(api)).toContain("/api/TeacherApplications?q=bora&page=1&pageSize=20"),
   );
+});
+
+/** Answers 500 for every path containing one of `failing`, the rest from `answers`. */
+const stubFailing = (failing: string[], answers: Record<string, unknown> = {}) =>
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const path = url.replace(/^https?:\/\/[^/]+/, "");
+      return failing.some((f) => path.includes(f))
+        ? new Response("{}", { status: 500 })
+        : new Response(JSON.stringify(answers[path] ?? []), { status: 200 });
+    }),
+  );
+
+test("a failed teaching request load says so instead of 'no requests'", async () => {
+  stubFailing(["/api/teachingrequests"], {
+    "/api/dashboard/pending-requests": { teaching: 0, applications: 0, branches: 0, support: 0 },
+  });
+  renderPage(Route.options.component!);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(i18n.t("common.loadFailed"));
+  expect(screen.queryByText(i18n.t("requests.noTeaching"))).toBeNull();
+});
+
+test("a failed branch request load says so instead of 'no requests'", async () => {
+  stubFailing(["/api/teachers/branch-requests"], {
+    "/api/dashboard/pending-requests": { teaching: 0, applications: 0, branches: 1, support: 0 },
+  });
+  renderPage(Route.options.component!);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(i18n.t("common.loadFailed"));
+  expect(screen.queryByText(i18n.t("requests.noBranchChanges"))).toBeNull();
+});
+
+test("failed pending counts are reported", async () => {
+  stubFailing(["/api/dashboard/pending-requests"]);
+  renderPage(Route.options.component!);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(i18n.t("requests.countsFailed"));
+});
+
+test("edit mode checkboxes are named after the request's teacher", async () => {
+  stubApi({
+    "/api/dashboard/pending-requests": { teaching: 1, applications: 0, branches: 0, support: 0 },
+    "/api/teachingrequests": [
+      {
+        id: 4,
+        courseId: 1,
+        courseTitle: "Kalkülüs",
+        teacherId: 7,
+        teacherName: "Ada Lovelace",
+        status: "Pending",
+        createdAt: "2026-11-01T00:00:00Z",
+      },
+    ],
+  });
+  renderPage(Route.options.component!);
+  await screen.findByText("Ada Lovelace");
+  await userEvent.click(screen.getByRole("button", { name: i18n.t("requests.editRequests") }));
+
+  expect(
+    screen.getByRole("checkbox", { name: i18n.t("common.selectRow", { name: "Ada Lovelace" }) }),
+  ).not.toBeNull();
 });

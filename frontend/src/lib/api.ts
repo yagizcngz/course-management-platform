@@ -117,6 +117,55 @@ export interface TeachingRequest {
   createdAt: string;
 }
 
+/** GET /api/supportrequests (admin, paged): a help message and its answer. */
+export interface SupportRequest {
+  id: number;
+  userId: number | null;
+  name: string;
+  email: string;
+  phone: string | null;
+  message: string;
+  createdAt: string;
+  isResolved: boolean;
+  replyMessage: string | null;
+  repliedAt: string | null;
+  /** "User", "Teacher", "Admin"... or "Guest" for the public help form. */
+  userRole: string;
+}
+
+/** GET /api/TeacherApplications (admin, paged): a teacher sign-up waiting for a decision. */
+export interface TeacherApplication {
+  id: number;
+  username: string;
+  fullName: string;
+  email: string;
+  branch: string;
+  aboutMe: string;
+  status: "Pending" | "Approved" | "Rejected";
+  createdAt: string;
+}
+
+/** GET /api/teachers/branch-requests (admin): a teacher asking to change branches (comma-separated names). */
+export interface BranchRequest {
+  id: number;
+  teacherId: number;
+  teacherName: string;
+  currentBranch: string | null;
+  requestedBranch: string;
+  status: "Pending" | "Approved" | "Rejected" | "Cancelled";
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+/** GET /api/dashboard/pending-requests (admin): what waits for a decision, per kind. */
+export interface PendingCounts {
+  teaching: number;
+  applications: number;
+  branches: number;
+  support: number;
+  total: number;
+}
+
 /** One lesson of GET /api/courses/{id}/lessons; `videoUrl` only for viewers with access. */
 export interface Lesson {
   id: number;

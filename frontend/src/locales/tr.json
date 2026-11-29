@@ -1059,6 +1059,7 @@
       "approvedToast": "İstek onaylandı.",
       "rejectedToast": "İstek reddedildi.",
       "branchChanges": "Branş değişiklikleri",
+      "countsFailed": "Bekleyen sayıları yüklenemedi.",
       "noBranchChanges": "Branş değişikliği talebi yok.",
       "branchCurrent": "Mevcut",
       "branchRequested": "İstenen",

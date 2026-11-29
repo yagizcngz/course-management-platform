@@ -1132,6 +1132,7 @@
       "approvedToast": "Request approved.",
       "rejectedToast": "Request rejected.",
       "branchChanges": "Branch changes",
+      "countsFailed": "Could not load the pending counts.",
       "noBranchChanges": "No branch change requests.",
       "branchCurrent": "Current",
       "branchRequested": "Requested",

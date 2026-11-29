@@ -5,15 +5,18 @@ import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   API_BASE,
+  type BranchRequest,
   type Category,
   type CourseLessons,
   type Enrollment,
   type MyWallet,
+  type PendingCounts,
   type Profile,
   type ReportSummary,
   type SalesSummary,
   type SystemSetting,
   type Teacher,
+  type TeachingRequest,
 } from "@/lib/api";
 import { authHeaders, readError } from "@/lib/auth";
 
@@ -129,4 +132,25 @@ export const useSystemSettings = () =>
   useQuery({
     queryKey: ["/api/systemsettings"],
     queryFn: () => getJson<SystemSetting[]>("/api/systemsettings"),
+  });
+
+/** Admin: pending request counts per kind (the Requests tabs). */
+export const usePendingCounts = () =>
+  useQuery({
+    queryKey: ["/api/dashboard/pending-requests"],
+    queryFn: () => getJson<PendingCounts>("/api/dashboard/pending-requests"),
+  });
+
+/** Admin: every request to teach a course. */
+export const useTeachingRequests = () =>
+  useQuery({
+    queryKey: ["/api/teachingrequests"],
+    queryFn: () => getJson<TeachingRequest[]>("/api/teachingrequests"),
+  });
+
+/** Admin: teachers' branch change requests, pending first. */
+export const useBranchRequests = () =>
+  useQuery({
+    queryKey: ["/api/teachers/branch-requests"],
+    queryFn: () => getJson<BranchRequest[]>("/api/teachers/branch-requests"),
   });

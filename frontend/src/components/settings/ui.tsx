@@ -1,5 +1,4 @@
 import { useId, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
 import { Switch } from "@/components/ui/switch";
 
 export const field =
@@ -55,13 +54,3 @@ export function SwitchRow({
     </div>
   );
 }
-
-/** A list that failed to load says so instead of looking empty. */
-export const LoadFailed = () => {
-  const { t } = useTranslation();
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {t("common.loadFailed")}
-    </p>
-  );
-};
