@@ -105,6 +105,17 @@ export interface Student {
   enrollmentCount: number;
 }
 
+/** GET /api/teachingrequests (admin) and /my-requests (a teacher's own): asking to teach a course. */
+export interface TeachingRequest {
+  id: number;
+  courseId: number;
+  courseTitle: string;
+  teacherId: number;
+  teacherName: string;
+  status: "Pending" | "Accepted" | "Rejected";
+  createdAt: string;
+}
+
 /** GET /api/wallet/summary (admin): sales, refunds and revenue split, by month and by course. */
 export interface SalesSummary {
   sales: number;

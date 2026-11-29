@@ -27,17 +27,10 @@ import {
   type FacetCourse,
 } from "@/lib/courseFilters";
 import { useNavigate } from "@tanstack/react-router";
-import { categoryIds, type Course, type Teacher, API_BASE } from "@/lib/api";
+import { type Course, type Teacher, API_BASE } from "@/lib/api";
 import { useCategories } from "@/hooks/queries";
 
-import {
-  emptyExtras,
-  extrasBody,
-  parsePrice,
-  getCourseImage,
-  getTeacherFullName,
-  getTeachersInBranch,
-} from "@/lib/courses";
+import { getCourseImage } from "@/lib/courses";
 
 import {
   authHeaders,
@@ -48,7 +41,7 @@ import {
   readError,
   getToken,
 } from "@/lib/auth";
-import { CourseTaxonomyFields } from "@/components/CourseTaxonomyFields";
+import { CreateCourseModal } from "@/components/CreateCourseModal";
 import { CourseStatusPill } from "@/components/CourseProgressBar";
 import { rankBy, searchRank } from "@/lib/search";
 import { joinCourse, leaveCourse, useMyCourses } from "@/hooks/useMyCourses";
@@ -93,17 +86,6 @@ function CoursesPage() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [myTeacherId, setMyTeacherId] = useState<number | null>(null);
-  const [newTitle, setNewTitle] = useState("");
-  const [newCapacity, setNewCapacity] = useState("");
-  const [newPrice, setNewPrice] = useState("");
-  const [newDescription, setNewDescription] = useState("");
-  const [newCategory, setNewCategory] = useState("");
-  const [newSubCategory, setNewSubCategory] = useState("");
-  const [newLevel, setNewLevel] = useState("");
-  const [newExtras, setNewExtras] = useState(emptyExtras);
-  // newTeacherId: ID of teacher selected from teachers list (as a string, for the select
-  // element's value). Empty string = "henüz öğretmen seçilmedi".
-  const [newTeacherId, setNewTeacherId] = useState("");
 
   // Course detail modal states (edit form is now inside CourseDetailModal)
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -111,7 +93,7 @@ function CoursesPage() {
   // Teacher selection dropdown in course edit form and "Eğitmen Profili" (photo+bio)
   // mapping list fetched from /api/teachers.
   const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
-  const { list: categoryList, names: categories } = useCategories();
+  const { names: categories } = useCategories();
 
   // Multi-select and edit mode states
   const [isEditMode, setIsEditMode] = useState(false);
@@ -183,78 +165,6 @@ function CoursesPage() {
   const handleCourseSaved = (updated: Course) => {
     setSelectedCourse(updated);
     setDbCourses((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
-  };
-
-  const handleCloseModal = () => {
-    setNewTitle("");
-    setNewCapacity("");
-    setNewPrice("");
-    setNewDescription("");
-    setNewCategory("");
-    setNewSubCategory("");
-    setNewLevel("");
-    setNewExtras(emptyExtras);
-    setNewTeacherId("");
-    setIsModalOpen(false);
-  };
-
-  // When opening the "Yeni Kurs" modal, if the logged-in user is a teacher (dbTeachers
-  // list has a record matching their name), we prefill the form with their branch and themselves;
-  // admin can change it if desired.
-  const handleOpenAddModal = () => {
-    const selfTeacher = dbTeachers.find((t) => t.id === myTeacherId);
-    if (selfTeacher) {
-      const branch = selfTeacher.branch || "";
-      setNewCategory(branch);
-      setNewTeacherId(String(selfTeacher.id ?? ""));
-    }
-    setIsModalOpen(true);
-  };
-
-  const handleAddCourse = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!newCategory) {
-      showToast(t("courses.errors.categoryRequired"), "error");
-      return;
-    }
-    if (!newTeacherId) {
-      showToast(t("courses.errors.instructorRequired"), "error");
-      return;
-    }
-    const price = parsePrice(newPrice);
-    if (price === null) {
-      showToast(t("courses.errors.priceInvalid"), "error");
-      return;
-    }
-
-    try {
-      const response = await fetch(`${API_BASE}/api/courses`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({
-          title: newTitle,
-          categoryId: categoryIds(categoryList, [newCategory])[0] ?? 0,
-          subCategory: newSubCategory || null,
-          level: newLevel || null,
-          ...extrasBody(newExtras),
-          teacherId: Number(newTeacherId),
-          maxCapacity: Number(newCapacity) || 0,
-          price,
-          description: newDescription,
-        }),
-      });
-
-      if (response.ok) {
-        showToast(t("courses.errors.createSuccess"));
-        handleCloseModal();
-        fetchCourses();
-      } else {
-        showToast(await readError(response, t("courses.errors.createFailed")), "error");
-      }
-    } catch {
-      showToast(t("courses.errors.serverError"), "error");
-    }
   };
 
   const handleTeachCourseRequest = async (e: React.MouseEvent, courseId: number | string) => {
@@ -408,7 +318,7 @@ function CoursesPage() {
                 {isEditMode ? t("courses.cancel") : t("courses.editCourses")}
               </button>
 
-              <button onClick={handleOpenAddModal} className={pillButton.primary}>
+              <button onClick={() => setIsModalOpen(true)} className={pillButton.primary}>
                 <Plus className="size-4" />
                 {t("courses.newCourse")}
               </button>
@@ -629,148 +539,15 @@ function CoursesPage() {
       )}
 
       {isModalOpen && (
-        <Modal onClose={handleCloseModal} className="p-6">
-          <button
-            onClick={handleCloseModal}
-            aria-label={t("common.close")}
-            className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <X className="size-5" />
-          </button>
-
-          <ModalTitle className="text-xl font-bold mb-6 tracking-tight">
-            {t("courses.createCourseTitle")}
-          </ModalTitle>
-
-          <form onSubmit={handleAddCourse} className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">{t("courses.courseName")}</label>
-              <input
-                type="text"
-                required
-                className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("courses.category")}</label>
-                <select
-                  required
-                  value={newCategory}
-                  onChange={(e) => {
-                    const category = e.target.value;
-                    setNewCategory(category);
-                    const stillValid = getTeachersInBranch(dbTeachers, category).some(
-                      (t) => String(t.id) === newTeacherId,
-                    );
-                    if (!stillValid) setNewTeacherId("");
-                  }}
-                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                >
-                  <option value="" disabled>
-                    {t("courses.selectCategory")}
-                  </option>
-                  {categories.map((b) => (
-                    <option key={b} value={b}>
-                      {dynamicLabel("categories", b)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("courses.instructor")}</label>
-                <select
-                  required
-                  value={newTeacherId}
-                  onChange={(e) => setNewTeacherId(e.target.value)}
-                  disabled={!newCategory}
-                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors disabled:opacity-60"
-                >
-                  <option value="" disabled>
-                    {!newCategory
-                      ? t("courses.selectCategoryFirst")
-                      : t("courses.selectInstructor")}
-                  </option>
-                  {getTeachersInBranch(dbTeachers, newCategory).map((t) => {
-                    const id = t.id;
-                    return (
-                      <option key={id} value={id}>
-                        {getTeacherFullName(t)}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-            </div>
-
-            <CourseTaxonomyFields
-              category={newCategory}
-              subCategory={newSubCategory}
-              onSubCategoryChange={setNewSubCategory}
-              level={newLevel}
-              onLevelChange={setNewLevel}
-              extras={newExtras}
-              onExtrasChange={setNewExtras}
-              selectClassName="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-            />
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("courses.capacity")}</label>
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                  value={newCapacity}
-                  onChange={(e) => setNewCapacity(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("courses.price")}</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  required
-                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                  value={newPrice}
-                  onChange={(e) => setNewPrice(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">{t("courses.description")}</label>
-              <textarea
-                rows={3}
-                className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors resize-none"
-                value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
-              />
-            </div>
-
-            <div className="pt-4 flex gap-3">
-              <button
-                type="button"
-                onClick={handleCloseModal}
-                className="flex-1 py-2.5 px-4 bg-muted text-muted-foreground text-sm font-bold hover:bg-muted/80 rounded-md transition-colors"
-              >
-                {t("courses.cancel")}
-              </button>
-              <button
-                type="submit"
-                className="flex-1 py-2.5 px-4 bg-foreground text-background text-sm font-bold hover:opacity-90 rounded-md transition-opacity"
-              >
-                {t("courses.save")}
-              </button>
-            </div>
-          </form>
-        </Modal>
+        <CreateCourseModal
+          teachers={dbTeachers}
+          selfId={myTeacherId}
+          onClose={() => setIsModalOpen(false)}
+          onCreated={() => {
+            setIsModalOpen(false);
+            fetchCourses();
+          }}
+        />
       )}
 
       {/* Delete confirmation modal for bulk delete */}

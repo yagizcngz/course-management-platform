@@ -1,145 +1,58 @@
-import { dynamicLabel } from "@/lib/dynamicText";
-import i18next from "i18next";
-import { Modal, ModalTitle } from "@/components/Modal";
-import { authHeaders, readError, getToken } from "@/lib/auth";
-import { formatDate, formatTry, pillButton } from "@/lib/utils";
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute } from "@tanstack/react-router";
-import { PageHeader } from "@/components/PageHeader";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
-import { categoryIds, type Course, type Teacher, API_BASE } from "@/lib/api";
-import { useCategories } from "@/hooks/queries";
-
-import { getCourseImage, emptyExtras, extrasBody, parsePrice } from "@/lib/courses";
+import { PageHeader } from "@/components/PageHeader";
+import { Button } from "@/components/ui/button";
 import { CourseDetailModal } from "@/components/CourseDetailModal";
-
-import { CourseTaxonomyFields } from "@/components/CourseTaxonomyFields";
+import { CreateCourseModal } from "@/components/CreateCourseModal";
+import { CourseGrid } from "@/components/CourseGrid";
+import { TeachingRequestCard } from "@/components/TeachingRequestCard";
 import { teacherOnly } from "@/hooks/useAdminGuard";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { getJson, useCategories, useTeachers } from "@/hooks/queries";
+import { API_BASE, type Course, type TeachingRequest } from "@/lib/api";
+import { authHeaders } from "@/lib/auth";
+import { pillButton } from "@/lib/utils";
+
 export const Route = createFileRoute("/_authenticated/verdigim-kurslar")({
   component: teacherOnly(TaughtCoursesPage),
 });
 
+const emptyBox = "text-center py-12 bg-card border rounded-lg shadow-sm text-muted-foreground";
+
 function TaughtCoursesPage() {
-  const { t, i18n } = useTranslation();
-  const [courses, setCourses] = useState<Course[]>([]);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [requests, setRequests] = useState<any[]>([]);
-  const { list: categoryList, names: categories } = useCategories();
-  const [loading, setLoading] = useState(true);
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  // the API answers with the signed-in teacher's own courses and requests
+  const courses = useQuery({
+    queryKey: ["/api/teachers/me/courses"],
+    queryFn: () => getJson<Course[]>("/api/teachers/me/courses"),
+  });
+  const requests = useQuery({
+    queryKey: ["/api/teachingrequests/my-requests"],
+    queryFn: () => getJson<TeachingRequest[]>("/api/teachingrequests/my-requests"),
+  });
+  const { data: teachers = [] } = useTeachers();
+  const { names: categories } = useCategories();
+  const [creating, setCreating] = useState(false);
+  const [selected, setSelected] = useState<Course | null>(null);
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
-  const [newCapacity, setNewCapacity] = useState("");
-  const [newPrice, setNewPrice] = useState("");
-  const [newDescription, setNewDescription] = useState("");
-  const [newCategory, setNewCategory] = useState("");
-  const [newSubCategory, setNewSubCategory] = useState("");
-  const [newLevel, setNewLevel] = useState("");
-  const [newExtras, setNewExtras] = useState(emptyExtras);
-
-  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
-  const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
-  // the modal loads the course's own students
-  const openCourse = setSelectedCourse;
-
-  const fetchData = useCallback(async () => {
-    try {
-      const token = getToken();
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
-      // the API filters to the signed-in teacher's courses
-      const cRes = await fetch(`${API_BASE}/api/teachers/me/courses`, { headers: authHeaders() });
-      const tRes = await fetch(`${API_BASE}/api/teachers`, { headers: authHeaders() });
-      if (!cRes.ok) {
-        toast.error(i18next.t("common.loadFailed"));
-        return;
-      }
-      setCourses(await cRes.json());
-      if (tRes.ok) setDbTeachers(await tRes.json());
-
-      const rRes = await fetch(`${API_BASE}/api/teachingrequests/my-requests`, {
-        headers: authHeaders(),
-      });
-      if (rRes.ok) {
-        setRequests(await rRes.json());
-      }
-    } catch {
-      toast.error(i18next.t("common.loadFailed"));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleAddCourse = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const price = parsePrice(newPrice);
-    if (price === null) {
-      toast.error(t("courses.errors.priceInvalid"));
-      return;
-    }
-    try {
-      // the API sets TeacherId to the signed-in teacher's own profile
-      const response = await fetch(`${API_BASE}/api/courses`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({
-          title: newTitle,
-          categoryId: categoryIds(categoryList, [newCategory])[0] ?? 0,
-          subCategory: newSubCategory || null,
-          level: newLevel || null,
-          ...extrasBody(newExtras),
-          maxCapacity: Number(newCapacity) || 0,
-          price,
-          description: newDescription,
-        }),
-      });
-
-      if (response.ok) {
-        toast.success(t("courses.errors.createSuccess"));
-        setIsModalOpen(false);
-        // Reset form
-        setNewTitle("");
-        setNewCategory("");
-        setNewSubCategory("");
-        setNewLevel("");
-        setNewExtras(emptyExtras);
-        setNewCapacity("");
-        setNewPrice("");
-        setNewDescription("");
-        fetchData();
-      } else {
-        toast.error(await readError(response, t("courses.errors.createFailed")));
-      }
-    } catch {
-      toast.error(t("courses.errors.serverError"));
-    }
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/teachers/me/courses"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/teachingrequests/my-requests"] });
   };
 
-  const handleCancelRequest = async (requestId: number) => {
+  const cancelRequest = async (requestId: number) => {
     try {
       const res = await fetch(`${API_BASE}/api/teachingrequests/${requestId}`, {
         method: "DELETE",
         headers: authHeaders(),
       });
-      if (res.ok) {
-        toast.success(t("requests.cancelSuccess"));
-        fetchData();
-      } else {
-        toast.error(t("requests.cancelFailed"));
-      }
+      if (!res.ok) return void toast.error(t("requests.cancelFailed"));
+      toast.success(t("requests.cancelSuccess"));
+      refresh();
     } catch {
       toast.error(t("requests.serverError"));
     }
@@ -150,7 +63,7 @@ function TaughtCoursesPage() {
       <PageHeader
         crumb={t("sidebar.taughtCourses")}
         action={
-          <Button onClick={() => setIsModalOpen(true)} className={pillButton.primary}>
+          <Button onClick={() => setCreating(true)} className={pillButton.primary}>
             <Plus className="size-4" /> {t("courses.newCourse")}
           </Button>
         }
@@ -159,228 +72,58 @@ function TaughtCoursesPage() {
       <div className="p-4 md:p-8 animate-reveal space-y-12">
         <section>
           <h2 className="text-xl font-bold mb-6">{t("sidebar.taughtCourses")}</h2>
-          {loading ? (
+          {courses.isPending ? (
             <p className="text-muted-foreground">{t("common.loading")}</p>
-          ) : courses.length === 0 ? (
-            <div className="text-center py-12 bg-card border rounded-lg shadow-sm">
-              <p className="text-muted-foreground">{t("courses.noTaughtCourses")}</p>
-            </div>
+          ) : courses.isError ? (
+            <p role="alert" className={emptyBox}>
+              {courses.error.message}
+            </p>
+          ) : courses.data.length === 0 ? (
+            <p className={emptyBox}>{t("courses.noTaughtCourses")}</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
-              {courses.map((c, index) => {
-                const currentId = c.id;
-                const title = c.title || t("courses.unnamedCourse");
-                const categoryRaw = c.category || "";
-                const category = categoryRaw
-                  ? dynamicLabel("categories", categoryRaw)
-                  : t("courses.general");
-                const price = c.price || "0";
-                const instructor = c.teacherName || t("courses.unknown");
-                const imageUrl = getCourseImage(c);
-
-                return (
-                  <div
-                    key={currentId || index}
-                    onClick={() => openCourse(c)}
-                    className="group bg-card border border-border hover:border-accent transition-colors rounded-md overflow-hidden shadow-sm flex flex-col cursor-pointer"
-                  >
-                    <div className="w-full aspect-video relative overflow-hidden bg-muted">
-                      <img src={imageUrl} alt={title} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="p-5 flex-1 flex flex-col">
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="text-2xs font-mono text-accent uppercase">
-                          {dynamicLabel("categories", category)}
-                        </span>
-                        <span className="text-sm font-bold">
-                          {price === "0" || price === 0
-                            ? t("courses.free")
-                            : formatTry(Number(price), 0)}
-                        </span>
-                      </div>
-                      <h4 className="font-bold mb-4 line-clamp-2 flex-1">
-                        {dynamicLabel("courses", title)}
-                      </h4>
-                      <div className="flex justify-between items-center text-xs text-muted-foreground mt-auto">
-                        <span>{t("courses.instructorPrefix", { name: instructor })}</span>
-                        <span>
-                          {t("courses.capacity")}: {c.maxCapacity || 0}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <CourseGrid courses={courses.data} teachers={teachers} onOpen={setSelected} />
           )}
         </section>
 
         <section>
           <h2 className="text-xl font-bold mb-6">{t("courses.myTeachingRequests")}</h2>
-          {requests.length === 0 ? (
-            <div className="text-center py-12 bg-card border rounded-lg shadow-sm">
-              <p className="text-muted-foreground">{t("courses.noTeachingRequests")}</p>
-            </div>
+          {requests.isError ? (
+            <p role="alert" className={emptyBox}>
+              {requests.error.message}
+            </p>
+          ) : !requests.data?.length ? (
+            <p className={emptyBox}>{t("courses.noTeachingRequests")}</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
-              {requests.map((r) => (
-                <Card key={r.id}>
-                  <CardContent className="p-4 flex flex-col gap-3">
-                    <div>
-                      <h3 className="font-bold line-clamp-2">
-                        {dynamicLabel("courses", (r.courseTitle || "").trim(), r.courseTitle)}
-                      </h3>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {formatDate(r.createdAt, i18n.language)}
-                      </p>
-                    </div>
-                    <div className="mt-auto pt-2">
-                      <div className="flex items-center justify-between">
-                        <Badge
-                          variant={
-                            r.status === "Pending"
-                              ? "outline"
-                              : r.status === "Accepted"
-                                ? "default"
-                                : "destructive"
-                          }
-                          className={
-                            r.status === "Accepted"
-                              ? "bg-success hover:bg-success text-white border-transparent"
-                              : ""
-                          }
-                        >
-                          {r.status === "Pending"
-                            ? t("requests.pending")
-                            : r.status === "Accepted"
-                              ? t("requests.accepted")
-                              : t("requests.rejected")}
-                        </Badge>
-                        {r.status === "Pending" && (
-                          <ConfirmDialog
-                            title={t("requests.cancelConfirmTitle")}
-                            description={t("requests.cancelConfirmBody")}
-                            confirmLabel={t("requests.cancel")}
-                            onConfirm={() => handleCancelRequest(r.id)}
-                          >
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="text-xs h-7 px-2 border-destructive text-destructive hover:bg-destructive hover:text-white transition-colors"
-                            >
-                              {t("requests.cancel")}
-                            </Button>
-                          </ConfirmDialog>
-                        )}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
+              {requests.data.map((r) => (
+                <li key={r.id}>
+                  <TeachingRequestCard request={r} onCancel={() => cancelRequest(r.id)} />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </section>
       </div>
 
-      {isModalOpen && (
-        <Modal onClose={() => setIsModalOpen(false)} className="p-6">
-          <ModalTitle className="text-lg font-bold mb-4">{t("courses.newCourse")}</ModalTitle>
-          <form onSubmit={handleAddCourse} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">{t("courses.courseName")} *</label>
-              <input
-                type="text"
-                required
-                maxLength={100}
-                className="w-full border border-border rounded-md px-3 py-2 bg-background focus:ring-2 focus:ring-primary outline-none transition-shadow"
-                placeholder={t("courses.courseNamePlaceholder")}
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium mb-1 block">{t("courses.category")} *</label>
-              <select
-                required
-                className="w-full rounded-md border p-2 text-sm bg-background"
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
-              >
-                <option value="" disabled>
-                  {t("courses.selectCategory")}
-                </option>
-                {categories.map((b) => (
-                  <option key={b} value={b}>
-                    {dynamicLabel("categories", b)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <CourseTaxonomyFields
-              category={newCategory}
-              subCategory={newSubCategory}
-              onSubCategoryChange={setNewSubCategory}
-              level={newLevel}
-              onLevelChange={setNewLevel}
-              extras={newExtras}
-              onExtrasChange={setNewExtras}
-              labelClassName="text-sm font-medium block"
-              selectClassName="w-full rounded-md border p-2 text-sm bg-background"
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium mb-1 block">{t("courses.capacity")}</label>
-                <input
-                  type="number"
-                  min="1"
-                  max="1000"
-                  className="w-full rounded-md border p-2 text-sm bg-background"
-                  value={newCapacity}
-                  onChange={(e) => setNewCapacity(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1 block">{t("courses.price")}</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  className="w-full rounded-md border p-2 text-sm bg-background"
-                  value={newPrice}
-                  onChange={(e) => setNewPrice(e.target.value)}
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">{t("courses.description")}</label>
-              <textarea
-                rows={4}
-                maxLength={1000}
-                className="w-full border border-border rounded-md px-3 py-2 bg-background focus:ring-2 focus:ring-primary outline-none transition-shadow resize-none"
-                placeholder={t("courses.descriptionPlaceholder")}
-                value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
-              />
-            </div>
-            <div className="flex justify-end gap-3 pt-4 border-t">
-              <Button variant="outline" type="button" onClick={() => setIsModalOpen(false)}>
-                {t("courses.cancel")}
-              </Button>
-              <Button type="submit">{t("courses.save")}</Button>
-            </div>
-          </form>
-        </Modal>
+      {creating && (
+        <CreateCourseModal
+          onClose={() => setCreating(false)}
+          onCreated={() => {
+            setCreating(false);
+            refresh();
+          }}
+        />
       )}
 
-      {selectedCourse && (
+      {selected && (
         <CourseDetailModal
-          course={selectedCourse}
-          onClose={() => setSelectedCourse(null)}
-          teachers={dbTeachers}
+          course={selected}
+          onClose={() => setSelected(null)}
+          teachers={teachers}
           categories={categories}
           onSaved={() => {
-            setSelectedCourse(null);
-            fetchData();
+            setSelected(null);
+            refresh();
           }}
         />
       )}
