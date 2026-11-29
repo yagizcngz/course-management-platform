@@ -1,4 +1,3 @@
-import { dynamicLabel } from "@/lib/dynamicText";
 import { keepsSignupCode } from "@/lib/loginError";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
@@ -10,8 +9,9 @@ import { useCategories } from "@/hooks/queries";
 import { readError } from "@/lib/auth";
 import { AuthShell, authButtonClass, authInputClass, authLabelClass } from "@/components/AuthShell";
 import { CelestialScene } from "@/components/effects/three/CelestialScene";
-import { AlertCircle, ArrowRight, GraduationCap, Loader2, Presentation } from "lucide-react";
-import { motion } from "motion/react";
+import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { EmailCodeField } from "@/components/register/EmailCodeField";
+import { RolePicker, TeacherFields } from "@/components/register/RoleFields";
 import { useLater } from "@/hooks/useLater";
 import { SplitHeadline } from "@/components/motion";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ const MIN_BIO = 40; // AuthController.MinTeacherBio
 const MIN_PASSWORD = 8; // AuthController.MinPasswordLength
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_TTL_MS = 5 * 60 * 1000; // AuthController keeps the e-mail code for five minutes
+const CODE_LENGTH = 8; // VerificationCodeService.LetterCodeLength
 export const Route = createFileRoute("/register")({
   component: RegisterPage,
 });
@@ -28,7 +29,7 @@ function RegisterPage() {
   const { t } = useTranslation();
   const navigate = useNavigate({ from: "/register" });
   const later = useLater();
-  const { list: categoryList, names: categories } = useCategories();
+  const { list: categoryList, names: categories, isError: categoriesFailed } = useCategories();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -57,7 +58,6 @@ function RegisterPage() {
     return () => window.clearInterval(id);
   }, [isEmailSent]);
   const codeLeft = codeExpiresAt ? Math.max(0, codeExpiresAt - now) : 0;
-  const codeClock = `${Math.floor(codeLeft / 60000)}:${String(Math.floor((codeLeft % 60000) / 1000)).padStart(2, "0")}`;
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,15 +160,13 @@ function RegisterPage() {
     }
   };
 
-  const categoryLabels = categories.map((c) => dynamicLabel("categories", c));
-
   // entering the address and confirming its code are separate steps, so filling every visible
   // field leaves exactly one tick open and the panel names it
   const steps: [boolean, string][] = [
     [!!firstName.trim(), t("register.firstName")],
     [!!lastName.trim(), t("register.lastName")],
     [EMAIL_RE.test(email.trim()), t("register.email")],
-    [isEmailSent && verificationCode.trim().length === 6, t("register.stepVerify")],
+    [isEmailSent && verificationCode.trim().length === CODE_LENGTH, t("register.stepVerify")],
     [!!username.trim(), t("register.username")],
     [password.length >= MIN_PASSWORD, t("register.password")],
     ...(asTeacher
@@ -246,89 +244,21 @@ function RegisterPage() {
           </div>
         </div>
 
-        <div>
-          <label htmlFor="reg-email" className={authLabelClass}>
-            {t("register.email")}
-          </label>
-          <div className="flex gap-2">
-            <input
-              id="reg-email"
-              type="email"
-              required
-              autoComplete="email"
-              className={`${authInputClass} min-w-0 flex-1 disabled:opacity-60`}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={isEmailSent}
-            />
-            <button
-              type="button"
-              onClick={
-                isEmailSent
-                  ? () => {
-                      // lets a mistyped address be corrected without reloading the page
-                      setIsEmailSent(false);
-                      setVerificationCode("");
-                    }
-                  : handleSendVerificationEmail
-              }
-              disabled={isSending || (!isEmailSent && !email)}
-              className="whitespace-nowrap rounded-xl border border-border bg-secondary px-4 text-sm font-medium text-foreground transition-colors hover:border-gold/60 disabled:opacity-50"
-            >
-              {isSending
-                ? t("register.sending")
-                : isEmailSent
-                  ? t("register.changeEmail")
-                  : t("register.sendCode")}
-            </button>
-          </div>
-        </div>
-
-        {isEmailSent && (
-          <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-            <label htmlFor="reg-code" className={authLabelClass}>
-              {t("register.verificationCode")}
-            </label>
-            <input
-              id="reg-code"
-              type="text"
-              required
-              autoCapitalize="characters"
-              autoComplete="one-time-code"
-              spellCheck={false}
-              maxLength={12}
-              placeholder={t("register.codePlaceholder")}
-              className={`${authInputClass} uppercase tracking-[0.3em]`}
-              value={verificationCode}
-              onChange={(e) => setVerificationCode(e.target.value)}
-            />
-            {codeLeft > 0 ? (
-              <div className="mt-2" role="timer" aria-live="off">
-                <div className="h-1 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-gold transition-[width] duration-1000 ease-linear"
-                    style={{ width: `${(codeLeft / CODE_TTL_MS) * 100}%` }}
-                  />
-                </div>
-                <p className="mt-1.5 font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
-                  {t("register.codeExpiresIn", { time: codeClock })}
-                </p>
-              </div>
-            ) : (
-              <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-destructive">
-                {t("register.codeExpired")}
-                <button
-                  type="button"
-                  onClick={handleSendVerificationEmail}
-                  disabled={isSending}
-                  className="font-medium text-gold underline-offset-4 hover:underline disabled:opacity-50"
-                >
-                  {t("register.resendCode")}
-                </button>
-              </p>
-            )}
-          </div>
-        )}
+        <EmailCodeField
+          email={email}
+          onEmail={setEmail}
+          code={verificationCode}
+          onCode={setVerificationCode}
+          sent={isEmailSent}
+          sending={isSending}
+          msLeft={codeLeft}
+          ttlMs={CODE_TTL_MS}
+          onSend={handleSendVerificationEmail}
+          onChangeEmail={() => {
+            setIsEmailSent(false);
+            setVerificationCode("");
+          }}
+        />
 
         {successMsg && (
           <div
@@ -370,90 +300,18 @@ function RegisterPage() {
           />
         </div>
 
-        <fieldset>
-          <legend className={authLabelClass}>{t("register.roleLabel")}</legend>
-          <div className="grid grid-cols-2 gap-1 rounded-2xl border border-border bg-secondary/60 p-1">
-            {([false, true] as const).map((teacher) => {
-              const Icon = teacher ? Presentation : GraduationCap;
-              const active = asTeacher === teacher;
-              return (
-                <button
-                  key={String(teacher)}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setAsTeacher(teacher)}
-                  className="relative rounded-xl px-3 py-2.5 text-left transition-colors"
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="role-pill"
-                      className="absolute inset-0 rounded-xl border border-gold/50 bg-card shadow-sm"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    />
-                  )}
-                  <span className="relative flex items-center gap-2 text-sm font-medium">
-                    <Icon
-                      aria-hidden="true"
-                      className={`size-4 ${active ? "text-gold" : "text-muted-foreground"}`}
-                    />
-                    <span className={active ? "text-foreground" : "text-muted-foreground"}>
-                      {t(teacher ? "register.roleTeacher" : "register.roleStudent")}
-                    </span>
-                  </span>
-                  <span className="relative mt-0.5 block text-2xs leading-snug text-muted-foreground">
-                    {t(teacher ? "register.roleTeacherDesc" : "register.roleStudentDesc")}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
+        <RolePicker asTeacher={asTeacher} onChange={setAsTeacher} />
 
         {asTeacher && (
-          <div className="space-y-4 rounded-xl border border-gold/30 bg-gold/5 p-4 animate-in fade-in slide-in-from-top-2 duration-300">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {t("register.applyIntro")}
-            </p>
-            <div>
-              <label htmlFor="reg-branch" className={authLabelClass}>
-                {t("register.branch")}
-              </label>
-              <select
-                id="reg-branch"
-                required
-                className={authInputClass}
-                value={branch}
-                onChange={(e) => setBranch(e.target.value)}
-              >
-                <option value="">{t("register.branchPlaceholder")}</option>
-                {categories.map((c, i) => (
-                  <option key={c} value={c}>
-                    {categoryLabels[i]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="reg-bio" className={authLabelClass}>
-                {t("register.bio")}
-              </label>
-              <textarea
-                id="reg-bio"
-                required
-                rows={4}
-                minLength={MIN_BIO}
-                maxLength={2000}
-                aria-describedby="reg-bio-hint"
-                placeholder={t("register.bioPlaceholder")}
-                className={`${authInputClass} resize-y`}
-                value={aboutMe}
-                onChange={(e) => setAboutMe(e.target.value)}
-              />
-              <p id="reg-bio-hint" className="mt-1 text-xs text-muted-foreground">
-                {t("register.bioHint", { count: MIN_BIO, length: aboutMe.trim().length })}
-              </p>
-            </div>
-          </div>
+          <TeacherFields
+            categories={categories}
+            categoriesFailed={categoriesFailed}
+            branch={branch}
+            onBranch={setBranch}
+            bio={aboutMe}
+            onBio={setAboutMe}
+            minBio={MIN_BIO}
+          />
         )}
 
         <button
