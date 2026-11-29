@@ -247,7 +247,11 @@ function AtelierHero(p: LandingProps) {
             </div>
           ) : (
             <p className="mx-auto w-full max-w-lg border-t border-border py-3 text-sm text-muted-foreground">
-              {p.courses === null ? t("common.loading") : t("guest.noCourses")}
+              {p.courses === null
+                ? t("common.loading")
+                : p.coursesFailed
+                  ? t("common.loadFailed")
+                  : t("guest.noCourses")}
             </p>
           )}
         </div>

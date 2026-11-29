@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
-import { waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import i18n from "@/i18n";
 import { Route } from "../index";
 import { fakeToken } from "@/test/fixtures";
 import { renderPage, stubApi } from "@/test/routes";
@@ -23,4 +24,15 @@ test("the landing page sends a live token to the dashboard and keeps an expired 
   localStorage.setItem("jwt_token", fakeToken({}));
   renderPage(Route.options.component!);
   await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/dashboard", replace: true }));
+});
+
+// a failed course request used to become [] and read as "no courses yet"
+test("the landing page tells a failed course load apart from an empty catalogue", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("", { status: 500 })),
+  );
+  renderPage(Route.options.component!);
+  expect((await screen.findAllByText(i18n.t("common.loadFailed"))).length).toBeGreaterThan(0);
+  expect(screen.queryByText(i18n.t("guest.noCourses"))).toBeNull();
 });
