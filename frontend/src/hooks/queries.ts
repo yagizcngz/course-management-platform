@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   API_BASE,
   type Category,
+  type CourseLessons,
   type Enrollment,
   type ReportSummary,
   type SalesSummary,
@@ -68,6 +69,13 @@ export const useCourseEnrollments = (courseId: number, enabled: boolean) =>
     queryFn: async () =>
       (await getPage<Enrollment>("/api/enrollments", 1, 100, { courseId })).items,
     enabled,
+  });
+
+/** A course's syllabus and the viewer's access and progress; a failed load is an error, not "no lessons". */
+export const useCourseLessons = (courseId: number) =>
+  useQuery({
+    queryKey: [`/api/courses/${courseId}/lessons`],
+    queryFn: () => getJson<CourseLessons>(`/api/courses/${courseId}/lessons`),
   });
 
 const noCategories: Category[] = [];

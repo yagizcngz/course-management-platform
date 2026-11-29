@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import i18n from "@/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CourseDetailModal } from "./CourseDetailModal";
 import { course, fakeToken, teacher, teacherRole } from "@/test/fixtures";
@@ -23,6 +25,9 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 
+// a failed query shows its error at once instead of after three retries
+const noRetry = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
 const signInAs = (sub: number, name: string) =>
   localStorage.setItem(
     "jwt_token",
@@ -31,7 +36,7 @@ const signInAs = (sub: number, name: string) =>
 
 const renderModal = (teachers = [teacher()]) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={noRetry()}>
       <CourseDetailModal
         course={course()}
         onClose={() => {}}
@@ -71,5 +76,53 @@ describe("CourseDetailModal participants", () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).toContainEqual(
       expect.stringMatching(/\/api\/enrollments\?courseId=1&page=1&pageSize=100$/),
     );
+  });
+});
+
+describe("CourseDetailModal accessibility and failures", () => {
+  test("a syllabus that fails to load says so instead of showing no lessons", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.includes("/lessons")
+          ? new Response("{}", { status: 500 })
+          : new Response("[]", { status: 200 }),
+      ),
+    );
+    renderModal();
+    expect((await screen.findByRole("alert")).textContent).toBe(i18n.t("common.loadFailed"));
+    expect(screen.queryByText(i18n.t("lessons.empty"))).toBeNull();
+  });
+
+  test("every edit field is named by its label", async () => {
+    signInAs(70, "Ada Lovelace");
+    renderModal();
+    await userEvent.click(screen.getByRole("button", { name: "Edit Course" }));
+    for (const key of [
+      "courseName",
+      "category",
+      "instructor",
+      "capacity",
+      "price",
+      "courseContent",
+    ])
+      expect(screen.getByLabelText(i18n.t(`courseModal.${key}`))).not.toBeNull();
+  });
+
+  test("an enrolled student's leave menu has a name", () => {
+    render(
+      <QueryClientProvider client={noRetry()}>
+        <CourseDetailModal
+          course={course()}
+          onClose={() => {}}
+          teachers={[teacher()]}
+          categories={["Matematik"]}
+          onSaved={() => {}}
+          relation="inProgress"
+          onLeave={() => {}}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("button", { name: i18n.t("courseModal.moreActions") })).not.toBeNull();
   });
 });

@@ -25,6 +25,7 @@ export function TextField({ label, value, onChange, multiline, ...rest }: TextFi
         <textarea
           id={id}
           rows={3}
+          placeholder={rest.placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className={`${inputClass} resize-none`}

@@ -116,6 +116,37 @@ export interface TeachingRequest {
   createdAt: string;
 }
 
+/** One lesson of GET /api/courses/{id}/lessons; `videoUrl` only for viewers with access. */
+export interface Lesson {
+  id: number;
+  title: string;
+  description: string | null;
+  order: number;
+  durationSeconds: number | null;
+  videoUrl: string | null;
+  /** The raw stored link, for the course's editors only. */
+  storedVideoUrl: string | null;
+}
+
+/** GET /api/courses/{id}/lessons: the syllabus plus the viewer's access and progress. */
+export interface CourseLessons {
+  hasAccess: boolean;
+  canEdit: boolean;
+  isEnrolled: boolean;
+  completedLessonIds: number[];
+  progressPercent: number;
+  course: {
+    id: number;
+    title: string;
+    description: string;
+    teacherName: string | null;
+    imageUrl: string | null;
+    price: number;
+    category: string;
+  };
+  lessons: Lesson[];
+}
+
 /** GET /api/wallet/summary (admin): sales, refunds and revenue split, by month and by course. */
 export interface SalesSummary {
   sales: number;

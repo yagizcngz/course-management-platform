@@ -1,63 +1,30 @@
-import { dynamicLabel } from "@/lib/dynamicText";
-import { initialsOf, formatDate, formatTry } from "@/lib/utils";
-import {
-  X,
-  CheckCircle2,
-  AlertCircle,
-  Users,
-  User,
-  BookOpen,
-  Edit2,
-  Upload,
-  Link2,
-  MoreVertical,
-  ListOrdered,
-} from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { useEffect, useState } from "react";
-import { Modal, ModalTitle } from "./Modal";
-import { CourseTaxonomyFields } from "./CourseTaxonomyFields";
-import { CourseRatingCard } from "./CourseRatingCard";
+import { AlertCircle, BookOpen, CheckCircle2, Edit2, Users, X } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
-import { useCourseStats } from "@/hooks/useCourseStats";
-import { useCategories, useCourseEnrollments } from "@/hooks/queries";
 import { useTranslation } from "react-i18next";
 import { useLenis } from "lenis/react";
+import { Modal, ModalTitle } from "./Modal";
+import { CourseRatingCard } from "./CourseRatingCard";
+import { CourseActions } from "./course-detail/CourseActions";
+import { CourseEditForm } from "./course-detail/CourseEditForm";
+import { CourseSyllabus } from "./course-detail/CourseSyllabus";
+import { InstructorCard } from "./course-detail/InstructorCard";
+import { ParticipantList } from "./course-detail/ParticipantList";
+import { SectionHeading } from "./course-detail/SectionHeading";
+import { useCourseStats } from "@/hooks/useCourseStats";
+import { useCourseEnrollments } from "@/hooks/queries";
+import { dynamicLabel } from "@/lib/dynamicText";
+import type { Course, PublicTeacher, Teacher } from "@/lib/api";
 import {
-  authHeaders,
   getRoleFromToken,
   getToken,
   isAdminRole as isAdmin,
   isTeacherRole as isTeacher,
   parseJwt,
-  readError,
-  uploadHeaders,
 } from "@/lib/auth";
-
-type SyllabusLesson = { id: number; title: string; description?: string | null; order: number };
-
-import { API_BASE, categoryIds, type Course, type PublicTeacher, type Teacher } from "@/lib/api";
 import {
-  resolveImageSrc,
-  emptyExtras,
-  extrasBody,
-  parsePrice,
-  extrasOf,
   getCourseImage,
-  getTeacherFullName,
-  getTeachersInBranch,
   getTeacherBranches,
-  isEnrolledIn,
   teacherGone,
   type CourseRelation,
 } from "@/lib/courses";
@@ -75,6 +42,9 @@ interface CourseDetailModalProps {
   onLeave?: () => void;
 }
 
+const chip =
+  "flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-background text-xs font-medium";
+
 export function CourseDetailModal({
   course,
   onClose,
@@ -85,107 +55,24 @@ export function CourseDetailModal({
   onJoin,
   onLeave,
 }: CourseDetailModalProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
-  const [leaveOpen, setLeaveOpen] = useState(false);
-  const [editTitle, setEditTitle] = useState("");
-  const [editCategory, setEditCategory] = useState("");
-  const { list: categoryList } = useCategories();
-  const [editSubCategory, setEditSubCategory] = useState("");
-  const [editLevel, setEditLevel] = useState("");
-  const [editExtras, setEditExtras] = useState(emptyExtras);
-  const [editPrice, setEditPrice] = useState("");
-  const [editCapacity, setEditCapacity] = useState("");
-  // editTeacherId: ID of teacher selected from teachers list (as a string, for the select
-  // element's value). Empty string = "henüz öğretmen seçilmedi".
-  const [editTeacherId, setEditTeacherId] = useState("");
-  const [editDescription, setEditDescription] = useState("");
-  const [editImageUrl, setEditImageUrl] = useState("");
-  const [imageMode, setImageMode] = useState<"upload" | "link">("upload");
-  const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
-  const [expandedParticipantIdx, setExpandedParticipantIdx] = useState<number | null>(null);
+  const [status, setStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const notify = (type: "success" | "error", text: string) => setStatus({ type, text });
 
   const courseId = course.id;
   useEffect(() => {
     setIsEditing(false);
-    setStatusMessage(null);
+    setStatus(null);
   }, [courseId]);
 
-  const originalTitle = course.title || t("courseModal.unnamedCourse");
-  const originalCategory = course.category || t("courseModal.general");
-  const instructor = course.teacherName || t("courseModal.unknownInstructor");
-
-  const title = dynamicLabel("courses", originalTitle);
-  const category = dynamicLabel("categories", originalCategory);
-  const subCategory = course.subCategory;
-  const level = course.level;
-  // "Kategori · Alt kategori · Seviye" line over the cover
-  const kicker = [
-    category,
-    subCategory && dynamicLabel("subCategories", subCategory),
-    level && t(`catalog.levels.${level}`, level),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  const price = course.price || "0";
-  const navigate = useNavigate();
-  const openCoursePage = () => navigate({ to: "/kurs/$id", params: { id: String(courseId) } });
-  const needsPurchase = Number(price) > 0 && relation !== "owned";
-  const teacherId = course.teacherId;
-  // the API refuses to sell a course whose teacher was deleted; say why instead of offering it
-  const purchaseBlocked = needsPurchase && teacherGone(teacherId, teachers);
-  const capacity = course.maxCapacity;
-
-  const description = course.description;
-
-  const imageUrl = getCourseImage(course);
-
-  // the viewer, from the token (lib/auth): decides the teacher and admin controls
-  const payload = parseJwt(getToken() ?? "") ?? {};
-  const currentUserRole = getRoleFromToken();
-  const currentUserId: string =
-    payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"] ||
-    payload.sub ||
-    "";
-
-  const isTeacherRole = isTeacher(currentUserRole);
-  const isAdminRole = isAdmin(currentUserRole);
-
-  // the signed-in teacher's row, by the account id in the token (only the admin list carries userId)
-  const myTeacherProfile = teachers.find(
-    (t) => "userId" in t && t.userId != null && String(t.userId) === currentUserId,
-  );
-
-  const isTeacherOfThisCourse =
-    isTeacherRole && teacherId != null && teacherId === myTeacherProfile?.id;
-
-  const canViewParticipants = isAdminRole || isTeacherOfThisCourse;
-
-  const hasMatchingBranch =
-    !!myTeacherProfile && getTeacherBranches(myTeacherProfile).includes(course.category);
-
-  const handleTeachRequest = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/api/teachingrequests`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ courseId }),
-      });
-      if (res.ok) {
-        showStatusToast("success", t("requests.sentSuccess"));
-      } else {
-        showStatusToast("error", await readError(res, t("requests.sentFailed")));
-      }
-    } catch {
-      showStatusToast("error", t("courses.errors.serverError"));
-    }
-  };
+  // each new message restarts the 3 s timer, so an older timer cannot hide a newer message
+  useEffect(() => {
+    if (!status) return;
+    const id = window.setTimeout(() => setStatus(null), 3000);
+    return () => window.clearTimeout(id);
+  }, [status]);
 
   // freeze the page behind the dialog: Lenis (landing page) would otherwise keep
   // consuming wheel/touch events and move the background instead of the dialog
@@ -201,215 +88,42 @@ export function CourseDetailModal({
     };
   }, [lenis]);
 
-  // public syllabus: lesson titles are visible to everyone, video links only to students
-  const [lessons, setLessons] = useState<SyllabusLesson[] | null>(null);
-  useEffect(() => {
-    if (courseId == null) return;
-    let alive = true;
-    setLessons(null);
-    fetch(`${API_BASE}/api/courses/${courseId}/lessons`, { headers: authHeaders() })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => alive && setLessons(Array.isArray(d?.lessons) ? d.lessons : []))
-      .catch(() => alive && setLessons([]));
-    return () => {
-      alive = false;
-    };
-  }, [courseId]);
+  const title = dynamicLabel("courses", course.title || t("courseModal.unnamedCourse"));
+  const category = dynamicLabel("categories", course.category || t("courseModal.general"));
+  // "Category · Subcategory · Level" over the cover
+  const kicker = [
+    category,
+    course.subCategory && dynamicLabel("subCategories", course.subCategory),
+    course.level && t(`catalog.levels.${course.level}`, course.level),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const price = Number(course.price) || 0;
+  const openCoursePage = () => navigate({ to: "/kurs/$id", params: { id: String(courseId) } });
+
+  // the viewer, from the token: decides the teacher and admin controls
+  const payload = parseJwt(getToken() ?? "") ?? {};
+  const role = getRoleFromToken();
+  const userId: string =
+    payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"] ||
+    payload.sub ||
+    "";
+  const isAdminRole = isAdmin(role);
+  const isTeacherRole = isTeacher(role);
+  // the signed-in teacher's row, by the account id in the token (only the admin list carries userId)
+  const myTeacher = teachers.find(
+    (m) => "userId" in m && m.userId != null && String(m.userId) === userId,
+  );
+  const teachesThis =
+    isTeacherRole && course.teacherId != null && course.teacherId === myTeacher?.id;
+  const canManage = isAdminRole || teachesThis;
 
   // the count is public (/api/courses/stats); names only for the course's teacher and admins
   const enrolled = useCourseStats().byId.get(courseId)?.students ?? 0;
-  const participants = useCourseEnrollments(courseId, canViewParticipants).data ?? [];
-  const capacityText = capacity
-    ? t("courseModal.capacityFull", { enrolled, capacity })
+  const participants = useCourseEnrollments(courseId, canManage).data ?? [];
+  const capacityText = course.maxCapacity
+    ? t("courseModal.capacityFull", { enrolled, capacity: course.maxCapacity })
     : t("courseModal.capacityRegistered", { enrolled });
-
-  // Instructor profile (photo + bio): exact match with TeacherId is attempted first.
-  // For legacy courses without TeacherId, matching by name is still attempted for backward
-  // compatibility, but is now a secondary (fallback) method.
-  const profileOf = (m: Teacher | PublicTeacher) => ({
-    photoUrl: m.profilePictureUrl || "",
-    bio: m.aboutMe || "",
-    branches: getTeacherBranches(m),
-    // the teacher's other courses; only the public endpoint returns them
-    courses: "courses" in m ? m.courses.filter((c) => c.id !== courseId) : [],
-  });
-  const instructorMatch = teacherId != null ? teachers.find((t) => t.id === teacherId) : undefined;
-  const instructorProfile = instructorMatch ? profileOf(instructorMatch) : null;
-
-  const instructorInitials = initialsOf(instructor) || "E";
-
-  const handleStartEdit = () => {
-    setEditTitle(course.title || "");
-    const currentCategory = course.category || "";
-    setEditCategory(currentCategory);
-    setEditSubCategory(subCategory ?? "");
-    setEditLevel(level ?? "");
-    setEditExtras(extrasOf(course));
-    setEditPrice(String(course.price ?? ""));
-    setEditCapacity(String(course.maxCapacity ?? ""));
-
-    const currentTeacherIdStr = teacherId != null ? String(teacherId) : "";
-    // The branch of the course's teacher was changed elsewhere (on the Teachers page)
-    // In this case, id is now invalid for this category; instead of carrying it over in the form in a "stale"
-    // state, we reset the selection — otherwise <select> visually shows the
-    // only/another teacher in the list while state still holds old (now invalid) teacher, and
-    // if user clicks Kaydet without touching anything, wrong teacher is submitted.
-    const stillValidTeacher = getTeachersInBranch(teachers, currentCategory).some(
-      (t) => String(t.id) === currentTeacherIdStr,
-    );
-    setEditTeacherId(stillValidTeacher ? currentTeacherIdStr : "");
-
-    setEditDescription(course.description || "");
-    setEditImageUrl(course.imageUrl || "");
-    setImageMode("upload");
-    setStatusMessage(null);
-    setIsEditing(true);
-  };
-
-  const handleCancelEdit = () => {
-    setIsEditing(false);
-    setStatusMessage(null);
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 20_000_000) {
-      showStatusToast("error", t("courseModal.errors.uploadFailed"));
-      return;
-    }
-
-    setIsUploadingImage(true);
-    setStatusMessage(null);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const response = await fetch(`${API_BASE}/api/uploads/course-image`, {
-        method: "POST",
-        headers: uploadHeaders(),
-        body: formData,
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setEditImageUrl(data.url);
-      } else {
-        setStatusMessage({ type: "error", text: t("courseModal.errors.uploadFailed") });
-      }
-    } catch {
-      showStatusToast("error", t("courseModal.errors.serverError"));
-    } finally {
-      setIsUploadingImage(false);
-      // Reset input to allow selecting the same file again
-      e.target.value = "";
-    }
-  };
-
-  const showStatusToast = (type: "success" | "error", text: string) =>
-    setStatusMessage({ type, text });
-  // each new message restarts the 3 s timer, so an older timer cannot hide a newer message
-  useEffect(() => {
-    if (!statusMessage) return;
-    const id = window.setTimeout(() => setStatusMessage(null), 3000);
-    return () => window.clearTimeout(id);
-  }, [statusMessage]);
-
-  const handleRemoveImage = () => setEditImageUrl("");
-
-  const handleSave = async () => {
-    const courseId = course.id;
-    if (!courseId) {
-      showStatusToast("error", t("courseModal.errors.courseIdMissing"));
-      return;
-    }
-    if (!editTitle.trim()) {
-      showStatusToast("error", t("courseModal.errors.titleEmpty"));
-      return;
-    }
-    if (!editCategory) {
-      showStatusToast("error", t("courseModal.errors.categoryEmpty"));
-      return;
-    }
-    if (!editTeacherId) {
-      showStatusToast("error", t("courseModal.errors.instructorEmpty"));
-      return;
-    }
-    const priceToSend = parsePrice(editPrice);
-    if (priceToSend === null) {
-      showStatusToast("error", t("courses.errors.priceInvalid"));
-      return;
-    }
-
-    setIsSaving(true);
-    setStatusMessage(null);
-    try {
-      // the API returns the name from the teacher row; shown here until the list reloads
-      const selectedTeacher = teachers.find((t) => String(t.id) === editTeacherId);
-      const teacherIdToSend = Number(editTeacherId);
-      const editCategoryId = categoryIds(categoryList, [editCategory])[0] ?? 0;
-
-      const response = await fetch(`${API_BASE}/api/courses/${courseId}`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({
-          title: editTitle,
-          categoryId: editCategoryId,
-          subCategory: editSubCategory || null,
-          level: editLevel || null,
-          ...extrasBody(editExtras),
-          teacherId: teacherIdToSend,
-          maxCapacity: Number(editCapacity) || 0,
-          price: priceToSend,
-          description: editDescription,
-          imageUrl: editImageUrl,
-        }),
-      });
-
-      if (response.ok) {
-        const updated: Course = {
-          ...course,
-          title: editTitle,
-          categoryId: editCategoryId,
-          category: editCategory,
-          subCategory: editSubCategory || null,
-          level: editLevel || null,
-          topic: extrasBody(editExtras).topic,
-          language: editExtras.language,
-          subtitleLanguages: extrasBody(editExtras).subtitleLanguages,
-          teacherName: selectedTeacher ? getTeacherFullName(selectedTeacher) : null,
-          teacherId: teacherIdToSend,
-          maxCapacity: Number(editCapacity) || 0,
-          price: priceToSend,
-          description: editDescription,
-          imageUrl: editImageUrl,
-        };
-        onSaved(updated);
-        setIsEditing(false);
-        showStatusToast("success", t("courseModal.errors.updateSuccess"));
-      } else {
-        showStatusToast("error", await readError(response, t("courseModal.errors.updateFailed")));
-      }
-    } catch {
-      showStatusToast("error", t("courseModal.errors.serverError"));
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const editPreviewSrc = editImageUrl ? resolveImageSrc(editImageUrl) : getCourseImage(course);
-  // Instructor dropdown only shows teachers in the same branch as the selected category.
-  const teachersInCategory = getTeachersInBranch(teachers, editCategory);
-
-  const handleCategoryChange = (newCategory: string) => {
-    setEditCategory(newCategory);
-    // Reset selection if currently selected teacher is no longer eligible in the new category.
-    const stillValid = getTeachersInBranch(teachers, newCategory).some(
-      (t) => String(t.id) === editTeacherId,
-    );
-    if (!stillValid) setEditTeacherId("");
-  };
 
   return (
     <Modal onClose={onClose} className="rounded-2xl max-w-2xl overscroll-contain">
@@ -424,7 +138,7 @@ export function CourseDetailModal({
       </button>
 
       <div className="w-full aspect-video relative overflow-hidden bg-muted">
-        <img src={imageUrl} alt={title} className="w-full h-full object-cover" />
+        <img src={getCourseImage(course)} alt={title} className="w-full h-full object-cover" />
         <div
           className="absolute inset-0"
           style={{
@@ -440,10 +154,8 @@ export function CourseDetailModal({
       <div className="p-6 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-3">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-background text-xs font-bold">
-              ₺{price}
-            </div>
-            {canViewParticipants ? (
+            <span className={chip}>₺{price}</span>
+            {canManage ? (
               <button
                 type="button"
                 disabled={participants.length === 0}
@@ -452,510 +164,107 @@ export function CourseDetailModal({
                     .getElementById("participants-section")
                     ?.scrollIntoView({ behavior: "smooth" })
                 }
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-background text-xs font-bold hover:bg-foreground/5 cursor-pointer disabled:cursor-default transition-colors"
+                className={`${chip} hover:bg-foreground/5 disabled:cursor-default transition-colors`}
               >
                 <Users className="size-3.5" />
                 {capacityText}
               </button>
             ) : (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-background text-xs font-bold">
+              <span className={chip}>
                 <Users className="size-3.5" />
                 {capacityText}
-              </div>
+              </span>
             )}
           </div>
 
-          {(isAdminRole || isTeacherOfThisCourse) && !isEditing && (
-            <button
-              onClick={handleStartEdit}
-              className="flex items-center gap-1.5 text-xs font-bold bg-accent text-accent-foreground rounded-md px-3 py-1.5 hover:opacity-90 shadow-sm transition-opacity"
-            >
-              <Edit2 className="size-3.5" />
-              {t("courseModal.editCourse")}
-            </button>
-          )}
-
-          {(isAdminRole || isTeacherOfThisCourse) && !isEditing && (
-            <button
-              onClick={openCoursePage}
-              className="text-xs font-bold border border-border rounded-md px-3 py-1.5 hover:bg-muted transition-colors"
-            >
-              {t("lessons.manage")}
-            </button>
-          )}
-
-          {!isAdminRole &&
-            !isTeacherOfThisCourse &&
-            (isEnrolledIn(relation) ? (
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5 text-xs font-bold border border-accent text-accent rounded-md px-3 py-1.5 bg-accent/5">
-                  <CheckCircle2 className="size-3.5" />
-                  {relation === "completed"
-                    ? t("myCourses.completedBadge")
-                    : t("courseModal.enrolled")}
-                </div>
+          {canManage ? (
+            !isEditing && (
+              <>
                 <button
-                  onClick={openCoursePage}
-                  className="text-xs font-bold bg-primary text-primary-foreground rounded-md px-4 py-1.5 hover:opacity-90 transition-opacity"
+                  type="button"
+                  onClick={() => setIsEditing(true)}
+                  className="flex items-center gap-1.5 text-xs font-medium bg-accent text-accent-foreground rounded-md px-3 py-1.5 hover:opacity-90 shadow-sm transition-opacity"
                 >
-                  {t("lessons.watch")}
+                  <Edit2 className="size-3.5" />
+                  {t("courseModal.editCourse")}
                 </button>
-                {onLeave && (
-                  <div onClick={(e) => e.stopPropagation()}>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <button className="flex items-center justify-center size-8 border border-border rounded-md hover:bg-muted transition-colors">
-                          <MoreVertical className="size-4 text-muted-foreground" />
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-40 p-2 z-300" align="end">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setLeaveOpen(true);
-                          }}
-                          className="flex w-full items-center gap-1.5 text-xs font-bold text-destructive rounded-md px-3 py-2 hover:bg-destructive/10 transition-colors"
-                        >
-                          {t("courseModal.leaveCourse")}
-                        </button>
-                      </PopoverContent>
-                    </Popover>
-                    <AlertDialog open={leaveOpen} onOpenChange={setLeaveOpen}>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>{t("courseModal.leaveConfirmTitle")}</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            {t("courseModal.leaveConfirmBody", { course: title })}
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() => onLeave()}
-                            className="bg-destructive text-white hover:bg-destructive/90"
-                          >
-                            {t("courseModal.leaveCourse")}
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="flex items-center gap-3">
-                {/* Paid courses are purchased on course page; owned courses are returned to for free */}
-                {purchaseBlocked ? (
-                  <p className="text-xs text-muted-foreground max-w-xs">
-                    {t("backendErrors.teacherGonePurchase")}
-                  </p>
-                ) : (
-                  <button
-                    onClick={needsPurchase || !onJoin ? openCoursePage : onJoin}
-                    className="flex items-center gap-1.5 text-xs font-bold bg-primary text-primary-foreground rounded-md px-4 py-1.5 hover:opacity-90 transition-opacity"
-                  >
-                    {needsPurchase
-                      ? t("lessons.buyFor", { price: formatTry(Number(price)) })
-                      : relation === "owned"
-                        ? t("courseModal.rejoinFree")
-                        : t("courseModal.joinCourse")}
-                  </button>
-                )}
-                {isTeacherRole && !isEditing && hasMatchingBranch && (
-                  <div onClick={(e) => e.stopPropagation()}>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <button className="flex items-center justify-center size-8 border border-border rounded-md hover:bg-muted transition-colors">
-                          <MoreVertical className="size-4 text-muted-foreground" />
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-40 p-2 z-300" align="end">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleTeachRequest();
-                          }}
-                          className="flex w-full items-center gap-1.5 text-xs font-bold text-primary rounded-md px-3 py-2 hover:bg-primary hover:text-primary-foreground active:bg-primary/90 transition-colors"
-                        >
-                          <BookOpen className="size-3.5" />
-                          {t("courseModal.teachCourse")}
-                        </button>
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                )}
-              </div>
-            ))}
+                <button
+                  type="button"
+                  onClick={openCoursePage}
+                  className="text-xs font-medium border border-border rounded-md px-3 py-1.5 hover:bg-muted transition-colors"
+                >
+                  {t("lessons.manage")}
+                </button>
+              </>
+            )
+          ) : (
+            <CourseActions
+              courseId={courseId}
+              title={title}
+              price={price}
+              relation={relation}
+              // the API refuses to sell a course whose teacher was deleted; say why instead of offering it
+              purchaseBlocked={
+                price > 0 && relation !== "owned" && teacherGone(course.teacherId, teachers)
+              }
+              canAskToTeach={
+                isTeacherRole &&
+                !!myTeacher &&
+                getTeacherBranches(myTeacher).includes(course.category)
+              }
+              onOpenPage={openCoursePage}
+              onJoin={onJoin}
+              onLeave={onLeave}
+              notify={notify}
+            />
+          )}
         </div>
 
         {isEditing ? (
-          <div className="space-y-4 border-t border-border pt-6">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">{t("courseModal.photoLabel")}</label>
-              <div className="flex gap-4">
-                <div className="size-20 rounded-md overflow-hidden bg-muted border border-border shrink-0">
-                  <img
-                    src={editPreviewSrc}
-                    alt={t("courseModal.preview")}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-1 space-y-2 min-w-0">
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setImageMode("upload")}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-md border transition-colors ${
-                        imageMode === "upload"
-                          ? "border-foreground bg-foreground/5"
-                          : "border-border hover:bg-foreground/5"
-                      }`}
-                    >
-                      <Upload className="size-3.5" />
-                      {t("courseModal.uploadFile")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setImageMode("link")}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-md border transition-colors ${
-                        imageMode === "link"
-                          ? "border-foreground bg-foreground/5"
-                          : "border-border hover:bg-foreground/5"
-                      }`}
-                    >
-                      <Link2 className="size-3.5" />
-                      {t("courseModal.pasteLink")}
-                    </button>
-                  </div>
-
-                  {imageMode === "upload" ? (
-                    <label className="flex items-center justify-center gap-2 py-2 px-3 text-xs font-bold border border-dashed border-border rounded-md cursor-pointer hover:bg-foreground/5 transition-colors">
-                      {isUploadingImage
-                        ? t("courseModal.uploading")
-                        : t("courseModal.chooseFromPc")}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/gif,image/webp"
-                        className="hidden"
-                        disabled={isUploadingImage}
-                        onChange={handleFileChange}
-                      />
-                    </label>
-                  ) : (
-                    <input
-                      type="text"
-                      value={editImageUrl}
-                      onChange={(e) => setEditImageUrl(e.target.value)}
-                      placeholder="https://ornek.com/fotograf.jpg"
-                      className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                    />
-                  )}
-
-                  {editImageUrl && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveImage}
-                      className="text-2xs font-mono text-muted-foreground hover:text-destructive transition-colors"
-                    >
-                      {t("courseModal.removePhoto")}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">{t("courseModal.courseName")}</label>
-              <input
-                type="text"
-                value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
-                className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("courseModal.category")}</label>
-                <select
-                  value={editCategory}
-                  onChange={(e) => handleCategoryChange(e.target.value)}
-                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                >
-                  <option value="" disabled>
-                    {t("courses.selectCategory")}
-                  </option>
-                  {/* If the course's current category is deleted and it is still assigned to it, show it as well */}
-                  {editCategory && !categories.includes(editCategory) && (
-                    <option value={editCategory}>{editCategory}</option>
-                  )}
-                  {categories.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("courseModal.instructor")}</label>
-                <select
-                  value={editTeacherId}
-                  onChange={(e) => setEditTeacherId(e.target.value)}
-                  disabled={!editCategory}
-                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors disabled:opacity-60"
-                >
-                  <option value="" disabled>
-                    {!editCategory
-                      ? t("courseModal.firstSelectCategory")
-                      : teachersInCategory.length === 0
-                        ? t("courseModal.noTeacherInBranch")
-                        : t("courseModal.selectInstructor")}
-                  </option>
-                  {teachersInCategory.map((t) => {
-                    const id = t.id;
-                    return (
-                      <option key={id} value={id}>
-                        {getTeacherFullName(t)}
-                      </option>
-                    );
-                  })}
-                </select>
-                <p className="text-2xs text-muted-foreground">
-                  {t("courseModal.onlyTeachersInBranch", {
-                    category: editCategory || t("courseModal.selectCategory"),
-                  })}
-                </p>
-              </div>
-            </div>
-
-            <CourseTaxonomyFields
-              category={editCategory}
-              subCategory={editSubCategory}
-              onSubCategoryChange={setEditSubCategory}
-              level={editLevel}
-              onLevelChange={setEditLevel}
-              extras={editExtras}
-              onExtrasChange={setEditExtras}
-              selectClassName="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-            />
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("courseModal.capacity")}</label>
-                <input
-                  type="number"
-                  min="1"
-                  value={editCapacity}
-                  onChange={(e) => setEditCapacity(e.target.value)}
-                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">{t("courseModal.price")}</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={editPrice}
-                  onChange={(e) => setEditPrice(e.target.value)}
-                  className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">{t("courseModal.courseContent")}</label>
-              <textarea
-                rows={4}
-                value={editDescription}
-                onChange={(e) => setEditDescription(e.target.value)}
-                placeholder={t("courseModal.courseContentPlaceholder")}
-                className="w-full p-2.5 bg-background border border-border rounded-md text-sm outline-none focus:border-foreground transition-colors resize-none"
-              />
-            </div>
-
-            <div className="flex gap-3 pt-2">
-              <button
-                type="button"
-                onClick={handleCancelEdit}
-                disabled={isSaving}
-                className="flex-1 py-2.5 px-4 bg-muted text-muted-foreground text-sm font-bold hover:bg-muted/80 rounded-md transition-colors disabled:opacity-60"
-              >
-                {t("courseModal.cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={isSaving || isUploadingImage}
-                className="flex-1 py-2.5 px-4 bg-foreground text-background text-sm font-bold hover:opacity-90 rounded-md transition-opacity disabled:opacity-60"
-              >
-                {isSaving ? t("courseModal.saving") : t("courseModal.save")}
-              </button>
-            </div>
-          </div>
+          <CourseEditForm
+            course={course}
+            teachers={teachers}
+            categories={categories}
+            onSaved={(updated) => {
+              onSaved(updated);
+              setIsEditing(false);
+            }}
+            onCancel={() => {
+              setIsEditing(false);
+              setStatus(null);
+            }}
+            notify={notify}
+          />
         ) : (
           <>
-            <div>
-              <h3 className="text-sm font-bold text-foreground/80 mb-2 flex items-center gap-2">
-                <BookOpen className="size-4" />
-                {t("courseModal.contentTitle")}
-              </h3>
+            <section>
+              <SectionHeading icon={BookOpen}>{t("courseModal.contentTitle")}</SectionHeading>
               <p className="text-sm text-muted-foreground leading-6 whitespace-pre-line break-words [overflow-wrap:anywhere]">
-                {description || t("courseModal.noDescription", { category })}
+                {course.description || t("courseModal.noDescription", { category })}
               </p>
-            </div>
-
-            {courseId && <CourseRatingCard key={relation} courseId={courseId} />}
-
-            <div>
-              <h3 className="text-sm font-bold text-foreground/80 mb-3 flex items-center gap-2">
-                <ListOrdered className="size-4" />
-                {t("courseModal.syllabus")}
-                {lessons && lessons.length > 0 && (
-                  <span className="ml-auto font-mono text-2xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                    {t("courseModal.lessonCount", { count: lessons.length })}
-                  </span>
-                )}
-              </h3>
-              {lessons === null ? (
-                <div className="space-y-2" aria-busy="true">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
-                  ))}
-                </div>
-              ) : lessons.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("lessons.empty")}</p>
-              ) : (
-                <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
-                  {lessons.map((l, i) => (
-                    <li key={l.id} className="flex gap-4 px-4 py-3">
-                      <span className="pt-0.5 font-mono text-xs tabular-nums text-muted-foreground">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-foreground break-words [overflow-wrap:anywhere]">
-                          {l.title}
-                        </p>
-                        {l.description && (
-                          <p className="mt-0.5 text-sm leading-6 text-muted-foreground break-words [overflow-wrap:anywhere]">
-                            {l.description}
-                          </p>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-
-            <div>
-              <h3 className="text-sm font-bold text-foreground/80 mb-3 flex items-center gap-2">
-                <User className="size-4" />
-                {t("courseModal.instructorProfile")}
-              </h3>
-              <div className="flex items-start gap-4 bg-background border border-border rounded-xl p-4">
-                {instructorProfile?.photoUrl ? (
-                  <img
-                    src={resolveImageSrc(instructorProfile.photoUrl)}
-                    alt={instructor}
-                    className="size-14 rounded-full object-cover border border-border shrink-0"
-                  />
-                ) : (
-                  <div className="size-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg font-mono uppercase shrink-0">
-                    {instructorInitials}
-                  </div>
-                )}
-                <div className="min-w-0 flex-1 overflow-hidden">
-                  <p className="font-bold break-words [overflow-wrap:anywhere]">{instructor}</p>
-                  <p className="text-2xs text-muted-foreground uppercase tracking-widest mb-2">
-                    {instructorProfile?.branches.length
-                      ? instructorProfile.branches
-                          .map((b) => dynamicLabel("categories", b))
-                          .join(" · ")
-                      : t("courseModal.instructorRole")}
-                  </p>
-                  <p className="text-sm text-muted-foreground leading-6 whitespace-pre-line break-words [overflow-wrap:anywhere]">
-                    {instructorProfile?.bio || t("courseModal.noInstructorBio")}
-                  </p>
-                  {!!instructorProfile?.courses.length && (
-                    <div className="mt-3 border-t border-border pt-3">
-                      <p className="text-2xs font-medium uppercase tracking-widest text-muted-foreground mb-1.5">
-                        {t("courseModal.otherCourses")}
-                      </p>
-                      <ul className="flex flex-wrap gap-1.5">
-                        {instructorProfile.courses.map((c) => (
-                          <li
-                            key={c.id}
-                            className="rounded-full border border-border px-2.5 py-0.5 text-xs text-foreground"
-                          >
-                            {dynamicLabel("courses", c.title)}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {canViewParticipants && participants.length > 0 && (
-              <div id="participants-section">
-                <h3 className="text-sm font-bold text-foreground/80 mb-2 flex items-center gap-2">
-                  <Users className="size-4" />
-                  {t("courseModal.enrolledStudents")}
-                </h3>
-                <ul className="text-sm text-foreground space-y-2 max-h-48 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
-                  {participants.map((enr, idx) => (
-                    <li key={idx} className="flex flex-col gap-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedParticipantIdx(expandedParticipantIdx === idx ? null : idx)
-                        }
-                        className="flex items-center gap-2 text-left hover:text-primary transition-colors focus:outline-none w-full"
-                      >
-                        <span className="size-1.5 rounded-full bg-foreground/50 shrink-0"></span>
-                        <span className="font-medium">{enr.studentFullName}</span>
-                      </button>
-
-                      {expandedParticipantIdx === idx && (
-                        <div className="pl-[14px] flex flex-col gap-1 mt-0.5 animate-reveal">
-                          <div className="text-2xs text-muted-foreground border-l-2 border-primary/20 pl-2.5 py-0.5 space-y-1">
-                            <p>
-                              <span className="font-semibold text-foreground/70">
-                                {t("courseModal.studentNumber")}:
-                              </span>{" "}
-                              {enr.studentNumber || "-"}
-                            </p>
-                            <p>
-                              <span className="font-semibold text-foreground/70">
-                                {t("courseModal.enrollmentDate")}:
-                              </span>{" "}
-                              {formatDate(enr.enrollmentDate, i18n.language)}
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            </section>
+            <CourseRatingCard key={relation} courseId={courseId} />
+            <CourseSyllabus courseId={courseId} />
+            <InstructorCard course={course} teachers={teachers} />
+            {canManage && participants.length > 0 && (
+              <ParticipantList participants={participants} />
             )}
           </>
         )}
       </div>
-      {statusMessage && (
+      {status && (
         <div
-          className={`fixed bottom-6 right-6 z-300 flex items-center gap-3 rounded-lg px-5 py-3.5 text-sm font-bold text-white shadow-lg ${
-            statusMessage.type === "success" ? "bg-success" : "bg-destructive"
+          role={status.type === "error" ? "alert" : "status"}
+          className={`fixed bottom-6 right-6 z-300 flex items-center gap-3 rounded-lg px-5 py-3.5 text-sm font-medium text-white shadow-lg ${
+            status.type === "success" ? "bg-success" : "bg-destructive"
           }`}
         >
-          {statusMessage.type === "success" ? (
+          {status.type === "success" ? (
             <CheckCircle2 className="w-5 h-5" />
           ) : (
             <AlertCircle className="w-5 h-5" />
           )}
-          {statusMessage.text}
+          {status.text}
         </div>
       )}
     </Modal>
