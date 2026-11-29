@@ -1,27 +1,21 @@
-import { dynamicLabel } from "@/lib/dynamicText";
 import i18next from "i18next";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PageHeader, SectionHeader } from "../components/PageHeader";
-import { useState, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { CourseDetailModal } from "../components/CourseDetailModal";
-import { fetchCategories, type Course, type Teacher, API_BASE } from "@/lib/api";
-import { getCourseImage } from "@/lib/courses";
-import { useCourseStats } from "@/hooks/useCourseStats";
-import { CourseStatusPill } from "@/components/CourseProgressBar";
-import { toast } from "sonner";
-import { formatTry } from "@/lib/utils";
-
-import {
-  authHeaders,
-  getRoleFromToken,
-  isAdminRole,
-  isTeacherRole,
-  parseJwt,
-  getToken,
-} from "@/lib/auth";
 import { BadgeStrip, useBadges } from "@/components/Badges";
+import { CourseDetailModal } from "@/components/CourseDetailModal";
+import { CourseGrid } from "@/components/CourseGrid";
+import { CourseStatusPill } from "@/components/CourseProgressBar";
+import { LoadFailed } from "@/components/LoadFailed";
+import { PageHeader, SectionHeader } from "@/components/PageHeader";
+import { getJson, useCategories, useCourses, useTeachers } from "@/hooks/queries";
+import { useCourseStats } from "@/hooks/useCourseStats";
 import { joinCourse, leaveCourse, useMyCourses } from "@/hooks/useMyCourses";
+import type { Course } from "@/lib/api";
+import { getRoleFromToken, isAdminRole, isTeacherRole } from "@/lib/auth";
+import { dynamicLabel } from "@/lib/dynamicText";
+
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
@@ -32,158 +26,65 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: HomePage,
 });
 
+const gridColumns = "md:grid-cols-2 lg:grid-cols-3";
+const box = "py-8 text-center text-muted-foreground text-xs border border-border bg-card";
+
 function HomePage() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const badges = useBadges();
-  const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
-  const [dbCourses, setDbCourses] = useState<Course[]>([]);
+  const role = getRoleFromToken();
+  const isAdmin = isAdminRole(role);
+  // students see their own standing on each card; teachers and admins see the plain catalogue
+  const isStudent = !isAdmin && !isTeacherRole(role);
+  const courses = useCourses();
+  const teachers = useTeachers().data ?? [];
+  const { names: categories } = useCategories();
+  // participant-only endpoint; admins see no recommendations
+  const recommended = useQuery({
+    queryKey: ["/api/courses/recommended"],
+    queryFn: () => getJson<Course[]>("/api/courses/recommended"),
+    enabled: !isAdmin,
+  });
   const { byId: stats } = useCourseStats();
   const studentsOf = (c: Course) => stats.get(c.id)?.students ?? 0;
-
-  // Student Dashboard States
   const { relation } = useMyCourses();
-  const [recommendedCourses, setRecommendedCourses] = useState<Course[]>([]);
+  const [showAll, setShowAll] = useState(false);
+  const [selected, setSelected] = useState<Course | null>(null);
 
-  const [categories, setCategories] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const [showAllPopular, setShowAllPopular] = useState(false);
-
-  // For course preview/edit modal (same component as on the Kurslar page)
-  const [currentUser, setCurrentUser] = useState({
-    name: t("dashboard.unknown"),
-    role: t("dashboard.studentRole"),
-  });
-  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
-
-  useEffect(() => {
-    const token = getToken();
-
-    const fetchHomeData = async () => {
-      const headers = authHeaders();
-
-      const r = getRoleFromToken();
-      try {
-        const [cRes, tRes] = await Promise.all([
-          fetch(`${API_BASE}/api/courses`, { headers }),
-          fetch(`${API_BASE}/api/teachers`, { headers }),
-        ]);
-        if (cRes.ok) setDbCourses(await cRes.json());
-        else toast.error(i18next.t("common.loadFailed"));
-        if (tRes.ok) setDbTeachers(await tRes.json());
-
-        const cats = await fetchCategories();
-        setCategories(cats);
-
-        // admins see neither section, and these endpoints are participant-only
-        if (token && !isAdminRole(r)) {
-          const recRes = await fetch(`${API_BASE}/api/courses/recommended`, { headers });
-          if (recRes.ok) setRecommendedCourses(await recRes.json());
-        }
-      } catch {
-        toast.error(i18next.t("common.loadFailed"));
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchHomeData();
-
-    if (token) {
-      const payload = parseJwt(token);
-      if (payload) {
-        const name =
-          payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"] ||
-          payload.name ||
-          payload.unique_name ||
-          i18next.t("dashboard.unknownInstructor");
-        const role = getRoleFromToken() || i18next.t("dashboard.studentRole");
-        setCurrentUser({ name, role });
-      }
-    }
-  }, []);
-
-  const isAdmin = isAdminRole(currentUser.role);
-  const canManage = isTeacherRole(currentUser.role) || isAdmin;
-
-  const isStudent = !canManage;
-
-  const handleCourseSaved = (updated: Course) => {
-    setSelectedCourse(updated);
-    setDbCourses((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
-  };
-
-  // the head counts on the cards follow through the course stats (see useMyCourses)
-  const handleJoinCourse = async () => {
-    if (selectedCourse) await joinCourse(selectedCourse.id, t);
-  };
-  const handleLeaveCourse = async () => {
-    if (selectedCourse) await leaveCourse(selectedCourse.id, t);
-  };
-
-  const filteredCourses = dbCourses;
-
-  const sortedPopularCourses = [...filteredCourses].sort((a, b) => studentsOf(b) - studentsOf(a));
-
-  const displayedPopularCourses = sortedPopularCourses.slice(0, showAllPopular ? 10 : 3);
-
-  const popularCoursesByCategory = categories
-    .map((cat) => {
-      return {
-        category: cat,
-        courses: sortedPopularCourses
-          .filter((c) => c.category === cat)
-          .slice(0, showAllPopular ? 10 : 3),
-      };
-    })
+  const popular = [...(courses.data ?? [])].sort((a, b) => studentsOf(b) - studentsOf(a));
+  const limit = showAll ? 10 : 3;
+  const byCategory = categories
+    .map((category) => ({
+      category,
+      courses: popular.filter((c) => c.category === category).slice(0, limit),
+    }))
     .filter((group) => group.courses.length > 0);
 
-  const renderCourseCard = (c: Course, index: number) => {
-    const status = isStudent ? relation(c.id) : "none";
-    // enrolled or owned: the price and head count are no longer what the student needs
-    const isEnrolled = status !== "none";
-    const originalTitle = c.title || t("dashboard.unnamedCourse");
-    const originalCategory = c.category || t("dashboard.general");
+  const status = (c: Course) => (isStudent ? relation(c.id) : "none");
+  const grid = (list: Course[]) => (
+    <CourseGrid
+      className={gridColumns}
+      courses={list}
+      teachers={teachers}
+      onOpen={setSelected}
+      overlay={(c) => <CourseStatusPill status={status(c)} />}
+      // enrolled or owned: the price and head count are no longer what the student needs
+      showPrice={(c) => status(c) === "none"}
+      meta={(c) =>
+        status(c) === "none" && (
+          <p className="mt-1 font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
+            {studentsOf(c)} {t("dashboard.studentCount")}
+          </p>
+        )
+      }
+    />
+  );
 
-    const title = dynamicLabel("courses", originalTitle);
-    const category = dynamicLabel("categories", originalCategory);
-
-    const price = c.price || "0";
-    const instructor = c.teacherName || t("dashboard.unknown");
-    const studentsCount = studentsOf(c);
-
-    return (
-      <button
-        type="button"
-        key={c.id || index}
-        onClick={() => setSelectedCourse(c)}
-        className="group text-left w-full bg-card border border-border hover:border-accent transition-colors rounded-md overflow-hidden shadow-sm cursor-pointer"
-      >
-        <div className="w-full aspect-video relative overflow-hidden bg-muted">
-          <img src={getCourseImage(c)} alt={title} className="w-full h-full object-cover" />
-          <CourseStatusPill status={status} />
-        </div>
-        <div className="p-5">
-          <div className="flex justify-between items-start mb-3">
-            <span className="text-2xs font-mono text-accent uppercase">{category}</span>
-            {!isEnrolled && (
-              <span className="text-sm font-bold">
-                {formatTry(Number(String(price).replace(/^₺/, "")), 0)}
-              </span>
-            )}
-          </div>
-          <h4 className="font-bold mb-4 line-clamp-1">{title}</h4>
-          <div className="flex justify-between items-center text-xs text-muted-foreground">
-            <span>
-              {t("dashboard.instructor")} {instructor}
-            </span>
-            {!isEnrolled && (
-              <span className="font-mono">
-                {studentsCount} {t("dashboard.studentCount")}
-              </span>
-            )}
-          </div>
-        </div>
-      </button>
+  const onSaved = (updated: Course) => {
+    setSelected(updated);
+    queryClient.setQueryData<Course[]>(["/api/courses"], (prev) =>
+      prev?.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)),
     );
   };
 
@@ -194,24 +95,18 @@ function HomePage() {
       <div className="p-8 space-y-8 animate-reveal">
         {badges && <BadgeStrip badges={badges} />}
         {!isAdmin && (
-          <>
-            <section className="space-y-4">
-              <SectionHeader title={t("dashboard.recommendedCourses")} />
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {isLoading ? (
-                  <div className="col-span-full py-8 text-center text-muted-foreground text-xs border border-border bg-card animate-pulse">
-                    {t("dashboard.loadingCourses")}
-                  </div>
-                ) : recommendedCourses.length === 0 ? (
-                  <div className="col-span-full py-8 text-center text-muted-foreground text-xs border border-border bg-card">
-                    {t("dashboard.noRecommendedCourses")}
-                  </div>
-                ) : (
-                  recommendedCourses.map((c, index) => renderCourseCard(c, index))
-                )}
-              </div>
-            </section>
-          </>
+          <section className="space-y-4">
+            <SectionHeader title={t("dashboard.recommendedCourses")} />
+            {recommended.isError ? (
+              <LoadFailed />
+            ) : recommended.isPending ? (
+              <div className={`${box} animate-pulse`}>{t("dashboard.loadingCourses")}</div>
+            ) : recommended.data.length === 0 ? (
+              <div className={box}>{t("dashboard.noRecommendedCourses")}</div>
+            ) : (
+              grid(recommended.data)
+            )}
+          </section>
         )}
 
         <section className="space-y-6">
@@ -219,36 +114,33 @@ function HomePage() {
             title={t("dashboard.popularCourses")}
             right={
               <button
-                onClick={() => setShowAllPopular(!showAllPopular)}
+                type="button"
+                aria-expanded={showAll}
+                onClick={() => setShowAll(!showAll)}
                 className="text-xs font-mono text-accent hover:underline"
               >
-                {showAllPopular ? t("dashboard.showLess") : t("dashboard.showMore")}
+                {showAll ? t("dashboard.showLess") : t("dashboard.showMore")}
               </button>
             }
           />
-          {isLoading ? (
-            <div className="py-8 text-center text-muted-foreground text-xs border border-border bg-card animate-pulse">
-              {t("dashboard.loadingCourses")}
-            </div>
-          ) : displayedPopularCourses.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground text-xs border border-border bg-card">
-              {t("dashboard.noCoursesFound")}
-            </div>
+          {courses.isError ? (
+            <LoadFailed />
+          ) : courses.isPending ? (
+            <div className={`${box} animate-pulse`}>{t("dashboard.loadingCourses")}</div>
+          ) : popular.length === 0 ? (
+            <div className={box}>{t("dashboard.noCoursesFound")}</div>
           ) : (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                {displayedPopularCourses.map((c: Course, index) => renderCourseCard(c, index))}
-              </div>
-
-              {popularCoursesByCategory.length > 0 && (
+              {grid(popular.slice(0, limit))}
+              {byCategory.length > 0 && (
                 <div className="space-y-6 pt-4 border-t border-border/50">
                   <h2 className="text-lg font-bold uppercase tracking-tight text-muted-foreground">
                     {t("dashboard.byCategory")}
                   </h2>
-                  {popularCoursesByCategory.map((group) => (
-                    <div
+                  {byCategory.map((group) => (
+                    <section
                       key={group.category}
-                      className="space-y-3 border border-border/50 rounded-lg p-4 bg-background/30"
+                      className="space-y-6 border border-border/50 rounded-lg p-4 bg-background/30"
                     >
                       <div className="flex items-center justify-between border-b border-border/50 pb-2">
                         <h3 className="text-sm font-bold uppercase tracking-wider text-accent">
@@ -262,10 +154,8 @@ function HomePage() {
                           {t("dashboard.showMore")}
                         </Link>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {group.courses.map((c, index) => renderCourseCard(c, index))}
-                      </div>
-                    </div>
+                      {grid(group.courses)}
+                    </section>
                   ))}
                 </div>
               )}
@@ -274,16 +164,16 @@ function HomePage() {
         </section>
       </div>
 
-      {selectedCourse && (
+      {selected && (
         <CourseDetailModal
-          course={selectedCourse}
-          onClose={() => setSelectedCourse(null)}
-          teachers={dbTeachers}
+          course={selected}
+          onClose={() => setSelected(null)}
+          teachers={teachers}
           categories={categories}
-          onSaved={handleCourseSaved}
-          relation={relation(selectedCourse.id)}
-          onJoin={handleJoinCourse}
-          onLeave={handleLeaveCourse}
+          onSaved={onSaved}
+          relation={relation(selected.id)}
+          onJoin={() => joinCourse(selected.id, t)}
+          onLeave={() => leaveCourse(selected.id, t)}
         />
       )}
     </>
