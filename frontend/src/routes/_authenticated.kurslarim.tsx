@@ -1,20 +1,18 @@
-import { dynamicLabel } from "@/lib/dynamicText";
-import { useState, useEffect } from "react";
-import { useTranslation } from "react-i18next";
+import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { PageHeader } from "@/components/PageHeader";
-import { CourseDetailModal } from "@/components/CourseDetailModal";
-import { type Enrollment, type Course, type Teacher, API_BASE } from "@/lib/api";
-import { getCourseImage, courseRelation, courseStatus } from "@/lib/courses";
-import { toast } from "sonner";
-import { CourseProgressBar, CourseStatusPill } from "@/components/CourseProgressBar";
-import { formatDate } from "@/lib/utils";
-import { authHeaders, getToken } from "@/lib/auth";
-
-import { leaveCourse } from "@/hooks/useMyCourses";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { BadgeStrip, useBadges } from "@/components/Badges";
-/** A my-courses row with its course. */
-type MyCourse = Enrollment & { course: Course };
+import { CourseDetailModal } from "@/components/CourseDetailModal";
+import { CourseGrid } from "@/components/CourseGrid";
+import { CourseProgressBar, CourseStatusPill } from "@/components/CourseProgressBar";
+import { LoadFailed } from "@/components/LoadFailed";
+import { PageHeader } from "@/components/PageHeader";
+import { getJson, useCategories, useCourses, useTeachers } from "@/hooks/queries";
+import { leaveCourse } from "@/hooks/useMyCourses";
+import type { Course, Enrollment } from "@/lib/api";
+import { courseRelation, courseStatus } from "@/lib/courses";
+import { formatDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/kurslarim")({
   component: MyCoursesPage,
@@ -23,137 +21,63 @@ export const Route = createFileRoute("/_authenticated/kurslarim")({
 function MyCoursesPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const [courses, setCourses] = useState<MyCourse[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const badges = useBadges();
+  const enrollments = useQuery({
+    queryKey: ["/api/enrollments/my-courses"],
+    queryFn: () => getJson<Enrollment[]>("/api/enrollments/my-courses"),
+  });
+  const courses = useCourses();
+  const teachers = useTeachers().data ?? [];
+  const { names: categories } = useCategories();
+  const [selected, setSelected] = useState<Course | null>(null);
 
-  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
-  const [dbTeachers, setDbTeachers] = useState<Teacher[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
-
-  const fetchMyCourses = async () => {
-    try {
-      const token = getToken();
-      if (!token) return;
-
-      const [enrollRes, coursesRes, teachersRes, categoriesRes] = await Promise.all([
-        fetch(`${API_BASE}/api/enrollments/my-courses`, { headers: authHeaders() }),
-        fetch(`${API_BASE}/api/courses`, { headers: authHeaders() }),
-        fetch(`${API_BASE}/api/teachers`, { headers: authHeaders() }),
-        fetch(`${API_BASE}/api/categories`, { headers: authHeaders() }),
-      ]);
-
-      if (teachersRes.ok) {
-        setDbTeachers(await teachersRes.json());
-      }
-      if (categoriesRes.ok) {
-        const cats = await categoriesRes.json();
-        setCategories(cats.map((c: { name?: string; Name?: string }) => c.name || ""));
-      }
-
-      if (!enrollRes.ok || !coursesRes.ok) {
-        toast.error(t("courses.errors.serverError"));
-      }
-      if (enrollRes.ok && coursesRes.ok) {
-        const enrollments = await enrollRes.json();
-        const allCourses = await coursesRes.json();
-
-        const merged = (enrollments as Enrollment[]).flatMap((env) => {
-          const course = (allCourses as Course[]).find((c) => c.id === env.courseId);
-          // a course deleted since the enrollment was made has no card to show
-          return course ? [{ ...env, course }] : [];
-        });
-        setCourses(merged);
-      }
-    } catch {
-      toast.error(t("common.loadFailed"));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchMyCourses();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch once on mount
-  }, []);
-
-  const handleCourseSaved = () => {
-    fetchMyCourses();
-  };
-
-  const completed = courses.filter((e) => courseStatus(e.progressPercent) === "completed");
-  const ongoing = courses.filter((e) => courseStatus(e.progressPercent) !== "completed");
-
-  const renderCard = (enrollment: MyCourse, index: number) => {
-    const c = enrollment.course;
-    const title = c.title || t("courses.unnamedCourse");
-    const categoryRaw = c.category || "";
-    const category = categoryRaw ? dynamicLabel("categories", categoryRaw) : t("courses.general");
-    const instructor = c.teacherName || t("courses.unknown");
-    const percent = enrollment.progressPercent ?? 0;
-    const status = courseStatus(percent);
-
-    return (
-      <button
-        type="button"
-        key={enrollment.id || index}
-        onClick={() => setSelectedCourse(c)}
-        title={t("courses.viewDetails")}
-        className="group min-w-0 text-left bg-card border border-border hover:border-gold/60 transition-colors rounded-xl overflow-hidden shadow-sm flex flex-col"
-      >
-        <div className="w-full aspect-video relative overflow-hidden bg-muted">
-          <img src={getCourseImage(c)} alt="" className="w-full h-full object-cover" />
-          <CourseStatusPill status={status} />
-        </div>
-        <div className="p-4 flex-1 flex flex-col gap-1 min-w-0">
-          <div className="font-mono text-2xs uppercase tracking-[0.16em] text-gold truncate">
-            {category}
-          </div>
-          <h3 className="font-semibold break-words [overflow-wrap:anywhere] group-hover:text-gold transition-colors">
-            {dynamicLabel("courses", title)}
-          </h3>
-          <p className="text-xs text-muted-foreground truncate">
-            {t("guest.instructor")}: {instructor}
-          </p>
-          <CourseProgressBar
-            percent={percent}
-            label={t("myCourses.lessonsDone", {
-              done: enrollment.completedLessons ?? 0,
-              total: enrollment.totalLessons ?? 0,
-            })}
-            className="mt-auto pt-3"
-          />
-          {status === "completed" && enrollment.completedAt && (
-            <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
-              {t("myCourses.completedOn", {
-                date: formatDate(enrollment.completedAt, i18n.language),
-              })}
-            </p>
-          )}
-        </div>
-      </button>
-    );
-  };
+  // a course deleted since the enrollment was made has no card to show
+  const mine = (enrollments.data ?? []).flatMap((e) => {
+    const course = courses.data?.find((c) => c.id === e.courseId);
+    return course ? [{ enrollment: e, course }] : [];
+  });
+  const enrollmentOf = (c: Course) => mine.find((m) => m.course.id === c.id)!.enrollment;
+  const isDone = (e: Enrollment) => courseStatus(e.progressPercent) === "completed";
+  const sections = [
+    {
+      key: "ongoing",
+      title: t("myCourses.ongoing"),
+      empty: t("myCourses.noOngoing"),
+      list: mine.filter((m) => !isDone(m.enrollment)),
+    },
+    {
+      key: "completed",
+      title: t("myCourses.completed"),
+      empty: t("myCourses.noCompleted"),
+      list: mine.filter((m) => isDone(m.enrollment)),
+    },
+  ];
+  const failed = enrollments.isError || courses.isError;
+  const loading = enrollments.isPending || courses.isPending;
 
   return (
     <>
       <PageHeader crumb={t("sidebar.myCourses")} />
 
       <div className="p-4 md:p-8 animate-reveal">
-        <h2 className="text-xl font-bold mb-6">{t("dashboard.myCourses")}</h2>
+        <h1 className="text-xl font-bold mb-6">{t("dashboard.myCourses")}</h1>
         {badges && (
           <div className="mb-10">
             <BadgeStrip badges={badges} />
           </div>
         )}
 
-        {loading ? (
+        {failed ? (
+          <LoadFailed />
+        ) : loading ? (
           <div className="text-center py-12 text-muted-foreground">{t("courses.loading")}</div>
-        ) : courses.length === 0 ? (
+        ) : mine.length === 0 ? (
           <div className="text-center py-12 bg-card border rounded-lg shadow-sm">
-            <h3 className="text-lg font-medium mb-2">{t("dashboard.noMyCourses")}</h3>
+            <h2 className="text-lg font-medium mb-2">{t("dashboard.noMyCourses")}</h2>
             <p className="text-muted-foreground mb-4">{t("guest.exploreNew")}</p>
             <button
+              type="button"
               // the signed-in catalogue, not the public page outside the app
               onClick={() => navigate({ to: "/katalog" })}
               className="bg-primary text-primary-foreground px-4 py-2 rounded-md hover:bg-primary/90"
@@ -163,10 +87,7 @@ function MyCoursesPage() {
           </div>
         ) : (
           <div className="space-y-12">
-            {[
-              { key: "ongoing", title: t("myCourses.ongoing"), list: ongoing },
-              { key: "completed", title: t("myCourses.completed"), list: completed },
-            ].map((section) => (
+            {sections.map((section) => (
               <section key={section.key} aria-labelledby={`my-${section.key}`}>
                 <div className="mb-5 flex items-baseline justify-between gap-4 border-b border-border pb-2">
                   <h2 id={`my-${section.key}`} className="font-serif text-3xl leading-none">
@@ -177,15 +98,38 @@ function MyCoursesPage() {
                   </span>
                 </div>
                 {section.list.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {section.key === "ongoing"
-                      ? t("myCourses.noOngoing")
-                      : t("myCourses.noCompleted")}
-                  </p>
+                  <p className="text-sm text-muted-foreground">{section.empty}</p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {section.list.map((enrollment, index) => renderCard(enrollment, index))}
-                  </div>
+                  <CourseGrid
+                    courses={section.list.map((m) => m.course)}
+                    teachers={teachers}
+                    onOpen={setSelected}
+                    showPrice={() => false}
+                    overlay={(c) => (
+                      <CourseStatusPill status={courseStatus(enrollmentOf(c).progressPercent)} />
+                    )}
+                    footer={(c) => {
+                      const e = enrollmentOf(c);
+                      return (
+                        <>
+                          <CourseProgressBar
+                            percent={e.progressPercent}
+                            label={t("myCourses.lessonsDone", {
+                              done: e.completedLessons,
+                              total: e.totalLessons,
+                            })}
+                          />
+                          {isDone(e) && e.completedAt && (
+                            <p className="mt-1 font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
+                              {t("myCourses.completedOn", {
+                                date: formatDate(e.completedAt, i18n.language),
+                              })}
+                            </p>
+                          )}
+                        </>
+                      );
+                    }}
+                  />
                 )}
               </section>
             ))}
@@ -193,18 +137,18 @@ function MyCoursesPage() {
         )}
       </div>
 
-      {selectedCourse && (
+      {selected && (
         <CourseDetailModal
-          course={selectedCourse}
-          onClose={() => setSelectedCourse(null)}
-          teachers={dbTeachers}
+          course={selected}
+          onClose={() => setSelected(null)}
+          teachers={teachers}
           categories={categories}
-          onSaved={handleCourseSaved}
-          relation={courseRelation(selectedCourse.id, courses, [])}
+          onSaved={() => queryClient.invalidateQueries({ queryKey: ["/api/courses"] })}
+          relation={courseRelation(selected.id, enrollments.data ?? [], [])}
           onLeave={async () => {
-            if (await leaveCourse(selectedCourse.id, t)) {
-              setSelectedCourse(null);
-              fetchMyCourses();
+            if (await leaveCourse(selected.id, t)) {
+              setSelected(null);
+              queryClient.invalidateQueries({ queryKey: ["/api/enrollments/my-courses"] });
             }
           }}
         />
