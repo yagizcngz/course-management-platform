@@ -37,7 +37,7 @@ export function CourseCard({
           className="h-full w-full object-cover grayscale-[35%] transition-[transform,filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04] group-hover:grayscale-0"
         />
       </div>
-      <div className="mt-4 flex items-baseline justify-between gap-4 text-[11px] font-medium uppercase tracking-[0.14em]">
+      <div className="mt-4 flex items-baseline justify-between gap-4 text-2xs font-medium uppercase tracking-[0.14em]">
         <span className="truncate text-gold">{label("categories", course.category)}</span>
         <span className="shrink-0 text-sm normal-case tracking-normal tabular-nums">
           {price(course.price)}

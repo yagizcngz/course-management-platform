@@ -24,7 +24,7 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-gold">
+        <div className="font-mono text-2xs uppercase tracking-[0.18em] text-gold">
           {t("errorPage.notFoundEyebrow")}
         </div>
         <h1 className="mt-4 font-serif text-8xl leading-none">404</h1>

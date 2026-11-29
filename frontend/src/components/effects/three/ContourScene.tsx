@@ -237,7 +237,7 @@ export function ContourScene({
             >
               {pk && (
                 <>
-                  <span className="whitespace-nowrap border border-foreground/70 bg-background px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-foreground transition-colors group-hover:border-gold group-hover:text-gold group-focus-visible:border-gold group-focus-visible:text-gold">
+                  <span className="whitespace-nowrap border border-foreground/70 bg-background px-2 py-1 font-mono text-2xs uppercase tracking-[0.16em] text-foreground transition-colors group-hover:border-gold group-hover:text-gold group-focus-visible:border-gold group-focus-visible:text-gold">
                     {pk.label}
                     <span className="ml-2 text-muted-foreground">{pk.meta ?? pk.count}</span>
                   </span>

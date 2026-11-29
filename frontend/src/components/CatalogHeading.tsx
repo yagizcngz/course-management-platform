@@ -18,7 +18,7 @@ export function CatalogCrumbs({
   if (crumbs.length === 0) return null;
   return (
     <nav aria-label={t("catalog.header.breadcrumb")}>
-      <ol className="flex flex-wrap items-center gap-1 font-mono text-[11px] uppercase tracking-[0.16em] text-gold">
+      <ol className="flex flex-wrap items-center gap-1 font-mono text-2xs uppercase tracking-[0.16em] text-gold">
         {crumbs.map((c) => (
           <li key={c.text} className="flex items-center gap-1">
             <button

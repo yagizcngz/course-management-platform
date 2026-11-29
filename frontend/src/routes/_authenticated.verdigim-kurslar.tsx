@@ -189,7 +189,7 @@ function TaughtCoursesPage() {
                     </div>
                     <div className="p-5 flex-1 flex flex-col">
                       <div className="flex justify-between items-start mb-3">
-                        <span className="text-[10px] font-mono text-accent uppercase">
+                        <span className="text-2xs font-mono text-accent uppercase">
                           {dynamicLabel("categories", category)}
                         </span>
                         <span className="text-sm font-bold">

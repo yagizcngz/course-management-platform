@@ -641,7 +641,7 @@ function WatchMeter({ share }: { share: number }) {
   const ready = share >= REQUIRED_SHARE;
   return (
     <div className="mt-3 rounded-xl border border-border bg-card px-4 py-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
         <span>{t("lessons.watched", { percent: pct })}</span>
         <span className={ready ? "text-gold" : undefined}>
           {ready ? t("lessons.watchReady") : t("lessons.watchNeed", { percent: need })}

@@ -374,20 +374,20 @@ export function AppSidebar() {
               />
               <span className="min-w-0 flex-1 truncate">{item.title}</span>
               {item.url === "/mesajlar" && unread > 0 && (
-                <span className="rounded-full bg-gold px-1.5 font-mono text-[10px] text-night tabular-nums">
+                <span className="rounded-full bg-gold px-1.5 font-mono text-2xs text-night tabular-nums">
                   {unread}
                   <span className="sr-only"> {t("community.unread")}</span>
                 </span>
               )}
               {item.url === "/istekler" && pending > 0 && (
-                <span className="rounded-full bg-gold px-1.5 font-mono text-[10px] text-night tabular-nums">
+                <span className="rounded-full bg-gold px-1.5 font-mono text-2xs text-night tabular-nums">
                   {pending}
                   <span className="sr-only"> {t("requests.pendingCount", { count: pending })}</span>
                 </span>
               )}
               {item.url === "/mesajlar" && requests > 0 && (
                 <span
-                  className="inline-flex items-center gap-0.5 rounded-full border border-gold/60 px-1.5 font-mono text-[10px] text-gold tabular-nums"
+                  className="inline-flex items-center gap-0.5 rounded-full border border-gold/60 px-1.5 font-mono text-2xs text-gold tabular-nums"
                   title={t("community.incoming", { count: requests })}
                 >
                   <UserPlus className="size-2.5" aria-hidden="true" />

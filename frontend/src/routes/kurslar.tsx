@@ -170,7 +170,7 @@ function CoursesCatalog() {
               <SlidersHorizontal aria-hidden="true" className="size-4" />
               {t("catalog.facets.title")}
               {refinements > 0 && (
-                <span className="rounded-full bg-primary px-1.5 font-mono text-[11px] text-primary-foreground">
+                <span className="rounded-full bg-primary px-1.5 font-mono text-2xs text-primary-foreground">
                   {refinements}
                 </span>
               )}
@@ -276,7 +276,7 @@ function CoursesCatalog() {
                         onOpen={setSelected}
                         meta={
                           <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                            <span className="font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground">
                               {levelLabel(course.level)}
                               {course.subCategory &&
                                 ` · ${label("subCategories", course.subCategory)}`}
@@ -333,7 +333,7 @@ function CoursesCatalog() {
                             </span>
                           )}
                         </span>
-                        <span className="hidden font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:block">
+                        <span className="hidden font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground sm:block">
                           {levelLabel(course.level)}
                         </span>
                         <span className="text-right tabular-nums">{price(course.price)}</span>

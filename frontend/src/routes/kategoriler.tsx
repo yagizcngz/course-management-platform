@@ -94,12 +94,12 @@ function CategoriesDirectory() {
                     <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">
                       {t(`dynamic.categoryDescriptions.${g.name}`, "")}
                     </p>
-                    <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                    <p className="mt-4 font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
                       {t("guest.courseCount", { count: g.courses.length })}
                       {teacherCount > 0 && ` · ${t("guest.teacherCount", { count: teacherCount })}`}
                     </p>
                     {levels.length > 0 && (
-                      <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                      <p className="mt-1 font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
                         {levels.map(([lv, n]) => `${n} ${t(`catalog.levels.${lv}`)}`).join(" · ")}
                       </p>
                     )}
@@ -116,7 +116,7 @@ function CategoriesDirectory() {
                               className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm text-muted-foreground transition-colors hover:border-gold hover:text-foreground"
                             >
                               {label("subCategories", sub)}
-                              <span className="font-mono text-[11px] tabular-nums opacity-70">
+                              <span className="font-mono text-2xs tabular-nums opacity-70">
                                 {n}
                               </span>
                             </Link>

@@ -404,7 +404,7 @@ function SettingsPage() {
       <PageHeader crumb={t("sidebar.settings")} />
       <div className="mx-auto w-full max-w-5xl space-y-8 p-4 md:p-8 animate-reveal">
         <div className="space-y-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-gold">
+          <p className="font-mono text-2xs uppercase tracking-[0.18em] text-gold">
             {t("settings.eyebrow")}
           </p>
           <h1 className="font-serif text-5xl leading-none">{t("settings.title")}</h1>
@@ -435,7 +435,7 @@ function SettingsPage() {
               }}
               className={chip(activeTab === tab.id)}
             >
-              <span className="font-mono text-[10px] opacity-70">
+              <span className="font-mono text-2xs opacity-70">
                 {String(i + 1).padStart(2, "0")}
               </span>
               {tab.label}
@@ -578,7 +578,7 @@ function SettingsPage() {
 
               <section className="flex min-w-0 flex-col gap-5 rounded-xl border border-destructive/40 bg-card p-6">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-destructive">
+                  <p className="font-mono text-2xs uppercase tracking-[0.16em] text-destructive">
                     02
                   </p>
                   <h2 className="mt-1 font-serif text-2xl leading-tight">
@@ -827,7 +827,7 @@ function SettingsPage() {
                         </ul>
                       )}
                     </div>
-                    <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
+                    <span className="shrink-0 font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
                       {t("settings.categories.subCount", { count: cat.subCategories?.length ?? 0 })}
                     </span>
                     <ConfirmDialog
@@ -977,7 +977,7 @@ function Panel({
     <section className="min-w-0 space-y-5 rounded-xl border border-border bg-card p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground">
             {no}
           </p>
           <h2 className="mt-1 font-serif text-2xl leading-tight">{title}</h2>

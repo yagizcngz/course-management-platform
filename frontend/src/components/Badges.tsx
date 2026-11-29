@@ -192,13 +192,13 @@ export function BadgeShowcase({
         <h2 id="badges-title" className="font-serif text-3xl leading-none">
           {t("badges.title")}
         </h2>
-        <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground tabular-nums">
+        <span className="font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground tabular-nums">
           {t("badges.earnedCount", { earned, total: badges.length })}
         </span>
       </div>
       {pinned && (
         <div className="mb-6 rounded-xl border border-border bg-card p-4">
-          <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-gold">
+          <p className="mb-3 font-mono text-2xs uppercase tracking-[0.16em] text-gold">
             {t("badges.featuredTitle")}
           </p>
           {featured.length > 0 ? (
@@ -236,7 +236,7 @@ export function BadgeShowcase({
           >
             {r && <span aria-hidden="true" className="size-1.5 rotate-45 bg-(--rarity)" />}
             {r ? t(`badges.rarity.${r}`) : t("badges.filterAll")}
-            <span className="font-mono text-[10px] tabular-nums opacity-70">
+            <span className="font-mono text-2xs tabular-nums opacity-70">
               {r ? badges.filter((b) => b.rarity === r).length : badges.length}
             </span>
           </button>
@@ -249,7 +249,7 @@ export function BadgeShowcase({
             <section key={state} aria-labelledby={`badges-${state}`}>
               <h3
                 id={`badges-${state}`}
-                className="mb-3 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground"
+                className="mb-3 flex items-center gap-2 font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground"
               >
                 <span
                   aria-hidden="true"
@@ -324,7 +324,7 @@ function BadgeCard({
           <RarityTag rarity={b.rarity} />
           <p
             className={cn(
-              "font-mono text-[10px] uppercase tracking-[0.16em]",
+              "font-mono text-2xs uppercase tracking-[0.16em]",
               b.earned ? "text-gold" : "text-muted-foreground",
             )}
           >
@@ -393,7 +393,7 @@ export function BadgeStrip({ badges }: { badges: Badge[] }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-card px-4 py-3">
       <div className="min-w-0">
-        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-gold">
+        <p className="font-mono text-2xs uppercase tracking-[0.16em] text-gold">
           {t("badges.title")}
         </p>
         <p className="text-sm text-muted-foreground tabular-nums">
@@ -441,14 +441,14 @@ export function FeaturedBadgeRow({ badges, total }: { badges: Badge[]; total: nu
             className="flex w-16 flex-col items-center gap-1 text-center"
           >
             <Medal badge={b} className="h-12 w-11" />
-            <span className="line-clamp-2 w-full break-words text-[10px] leading-tight text-muted-foreground">
+            <span className="line-clamp-2 w-full break-words text-2xs leading-tight text-muted-foreground">
               {b.title}
             </span>
           </li>
         ))}
       </ul>
       {total > badges.length && (
-        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+        <p className="mt-2 font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
           {t("badges.moreEarned", { count: total - badges.length })}
         </p>
       )}

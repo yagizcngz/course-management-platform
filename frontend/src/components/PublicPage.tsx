@@ -36,7 +36,7 @@ export function PageIntro({
   return (
     <section className="border-b border-border">
       <div className="mx-auto max-w-7xl px-4 pb-12 pt-14 sm:px-6 lg:pt-20">
-        <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-gold">{eyebrow}</div>
+        <div className="font-mono text-2xs uppercase tracking-[0.2em] text-gold">{eyebrow}</div>
         <h1 className="mt-5 max-w-4xl font-serif text-[clamp(2.75rem,6vw,5rem)] leading-[0.95] tracking-tight">
           <SplitHeadline text={title} />
         </h1>

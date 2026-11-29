@@ -594,7 +594,7 @@ function PendingBadge({ count }: { count?: number }) {
   const { t } = useTranslation();
   if (!count) return null;
   return (
-    <span className="rounded-full bg-gold px-1.5 font-mono text-[10px] leading-4 text-night tabular-nums">
+    <span className="rounded-full bg-gold px-1.5 font-mono text-2xs leading-4 text-night tabular-nums">
       {count}
       <span className="sr-only"> {t("requests.pendingCount", { count })}</span>
     </span>

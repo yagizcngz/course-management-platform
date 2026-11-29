@@ -426,7 +426,7 @@ function CoursesPage() {
               onPick={(patch) => set(patch)}
             />
           ) : (
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-gold">
+            <p className="font-mono text-2xs uppercase tracking-[0.18em] text-gold">
               {heading.eyebrow}
             </p>
           )}
@@ -560,7 +560,7 @@ function CoursesPage() {
                     </div>
                     <div className="p-5 flex-1 flex flex-col">
                       <div className="flex justify-between items-start mb-3">
-                        <span className="text-[10px] font-mono text-accent uppercase">
+                        <span className="text-2xs font-mono text-accent uppercase">
                           {dynamicLabel("categories", category)}
                         </span>
                         {/* an enrolled or owned course is not for sale to this student */}
@@ -595,7 +595,7 @@ function CoursesPage() {
                       {canManage && isEditMode && (
                         <label
                           onClick={(e) => e.stopPropagation()}
-                          className="mt-4 flex items-center justify-center gap-2 px-3 py-2 text-[11px] font-mono uppercase bg-background border border-border hover:bg-muted rounded-md cursor-pointer transition-colors"
+                          className="mt-4 flex items-center justify-center gap-2 px-3 py-2 text-2xs font-mono uppercase bg-background border border-border hover:bg-muted rounded-md cursor-pointer transition-colors"
                         >
                           <input
                             type="checkbox"

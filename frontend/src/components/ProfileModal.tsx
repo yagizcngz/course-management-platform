@@ -151,7 +151,7 @@ export function ProfileModal({
                 className="size-16 text-xl ring-2 ring-gold/40"
               />
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-gold">
+                <p className="font-mono text-2xs uppercase tracking-[0.16em] text-gold">
                   {roleLabel(profile.role, t)}
                   {profile.joinedAt &&
                     ` · ${t("community.joined", { date: formatDate(profile.joinedAt, i18n.language) })}`}
@@ -315,7 +315,7 @@ function RecordSections({ profile }: { profile: PublicProfile }) {
                     <Check aria-hidden="true" className="size-4 shrink-0 text-gold" />
                     <span className="min-w-0 flex-1 truncate">{c.title}</span>
                     {c.completedAt && (
-                      <span className="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">
+                      <span className="shrink-0 font-mono text-2xs text-muted-foreground tabular-nums">
                         {formatDate(c.completedAt, i18n.language)}
                       </span>
                     )}
@@ -389,7 +389,7 @@ function usePublicProfile(target: ProfileTarget | null) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="min-w-0">
-      <h3 className="mb-3 border-b border-border pb-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+      <h3 className="mb-3 border-b border-border pb-1.5 font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground">
         {title}
       </h3>
       {children}

@@ -81,7 +81,7 @@ function KpiCard({ label, value, hint, hintTone = "muted", valueTone = "default"
     <div className="p-6 border border-border bg-card">
       <p className="text-xs font-mono text-muted-foreground uppercase mb-2">{label}</p>
       <h3 className={valueClass}>{value}</h3>
-      <div className={`mt-4 text-[10px] font-bold ${toneClass}`}>{hint}</div>
+      <div className={`mt-4 text-2xs font-bold ${toneClass}`}>{hint}</div>
     </div>
   );
 }
@@ -187,16 +187,16 @@ function ReportsPage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-foreground/2 border-b border-border">
-                  <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground">
+                  <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground">
                     {t("reports.studentInfo")}
                   </th>
-                  <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground">
+                  <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground">
                     {t("reports.enrolledCourse")}
                   </th>
-                  <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground">
+                  <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground">
                     {t("reports.enrollmentDate")}
                   </th>
-                  <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground text-right">
+                  <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground text-right">
                     {t("reports.status")}
                   </th>
                 </tr>
@@ -235,7 +235,7 @@ function ReportsPage() {
                       <tr key={s.id} className="hover:bg-foreground/2 transition-colors">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <div className="size-10 rounded bg-muted grid place-items-center text-[10px] font-mono text-muted-foreground shrink-0 uppercase">
+                            <div className="size-10 rounded bg-muted grid place-items-center text-2xs font-mono text-muted-foreground shrink-0 uppercase">
                               {initials}
                             </div>
                             <div>
@@ -250,7 +250,7 @@ function ReportsPage() {
                         </td>
                         <td className="px-6 py-4 text-right">
                           <span
-                            className={`px-2 py-1 text-[10px] font-bold rounded-sm ${
+                            className={`px-2 py-1 text-2xs font-bold rounded-sm ${
                               active
                                 ? "bg-success/10 text-success"
                                 : "bg-muted text-muted-foreground"
@@ -385,7 +385,7 @@ function ReportsPage() {
           <SectionHeader
             title={t("reports.monthlyTrendTitle")}
             right={
-              <span className="text-[10px] font-mono text-muted-foreground uppercase">
+              <span className="text-2xs font-mono text-muted-foreground uppercase">
                 {t("reports.monthlyTrendUnit")}
               </span>
             }
@@ -402,7 +402,7 @@ function ReportsPage() {
           <SectionHeader
             title={t("reports.revenueTrendTitle")}
             right={
-              <span className="text-[10px] font-mono text-muted-foreground uppercase">
+              <span className="text-2xs font-mono text-muted-foreground uppercase">
                 {t("reports.revenueTrendUnit")}
               </span>
             }
@@ -443,7 +443,7 @@ function BarTrend({
         {data.map((d) => (
           <div key={d.m} className="flex-1 min-w-0 flex flex-col items-center gap-2 group">
             <div className="w-full flex items-end h-full relative">
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-foreground text-background text-[10px] font-bold py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-foreground text-background text-2xs font-bold py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
                 {tooltip(d.raw)}
               </div>
               <div
@@ -451,7 +451,7 @@ function BarTrend({
                 style={{ height: `${(d.raw / max) * 200}px` }}
               />
             </div>
-            <span className="text-[10px] font-mono text-muted-foreground uppercase truncate max-w-full">
+            <span className="text-2xs font-mono text-muted-foreground uppercase truncate max-w-full">
               {d.m}
             </span>
           </div>

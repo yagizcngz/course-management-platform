@@ -182,7 +182,7 @@ function LoginPage() {
         animate={isShaking ? { x: [0, -10, 10, -6, 6, 0] } : { x: 0 }}
         transition={{ duration: 0.45 }}
       >
-        <p className="mb-4 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-gold">
+        <p className="mb-4 inline-flex items-center gap-2 font-mono text-2xs uppercase tracking-[0.18em] text-gold">
           <span aria-hidden="true" className="h-px w-6 bg-gold" />
           {t("login.eyebrow")}
         </p>
@@ -193,7 +193,7 @@ function LoginPage() {
 
         {DEMO_PASSWORD && (
           <div className="mt-6 flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            <span className="font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground">
               {t("login.demo.title")}
             </span>
             {DEMO_ACCOUNTS.map((d) => (

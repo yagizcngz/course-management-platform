@@ -302,20 +302,20 @@ function StudentsPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-foreground/2 border-b border-border">
-                <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground">
+                <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground">
                   {t("students.student")}
                 </th>
-                <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground">
+                <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground">
                   {t("students.email")}
                 </th>
-                <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground">
+                <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground">
                   {t("students.registrationDate")}
                 </th>
-                <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground text-right">
+                <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground text-right">
                   {t("students.status")}
                 </th>
                 {isEditMode && (
-                  <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground text-right">
+                  <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground text-right">
                     <input
                       type="checkbox"
                       className="size-4 rounded border-border text-foreground focus:ring-foreground cursor-pointer"
@@ -374,7 +374,7 @@ function StudentsPage() {
                           onClick={() => setSelectedProfileStudent(s)}
                           title={t("students.viewProfile")}
                         >
-                          <div className="size-10 rounded bg-muted grid place-items-center text-[10px] font-mono text-muted-foreground shrink-0 uppercase group-hover:bg-foreground group-hover:text-background transition-colors duration-300">
+                          <div className="size-10 rounded bg-muted grid place-items-center text-2xs font-mono text-muted-foreground shrink-0 uppercase group-hover:bg-foreground group-hover:text-background transition-colors duration-300">
                             {initialsText}
                           </div>
                           <div>
@@ -389,7 +389,7 @@ function StudentsPage() {
                       <td className="px-6 py-4 text-xs font-mono text-muted-foreground">{date}</td>
                       <td className="px-6 py-4 text-right">
                         <span
-                          className={`px-2 py-1 text-[10px] font-bold rounded-sm ${
+                          className={`px-2 py-1 text-2xs font-bold rounded-sm ${
                             calculatedStatus === t("students.active")
                               ? "bg-success/10 text-success"
                               : "bg-muted text-muted-foreground"
@@ -530,7 +530,7 @@ function StudentsPage() {
                   <button
                     type="button"
                     onClick={handleRemoveProfileImage}
-                    className="text-[11px] font-mono text-muted-foreground hover:text-destructive transition-colors"
+                    className="text-2xs font-mono text-muted-foreground hover:text-destructive transition-colors"
                   >
                     {t("students.removePhoto")}
                   </button>
@@ -619,7 +619,7 @@ function StudentsPage() {
                 {`${selectedProfileStudent.firstName} ${selectedProfileStudent.lastName}`.trim() ||
                   t("students.unnamedStudent")}
               </ModalTitle>
-              <p className="text-[11px] tracking-[0.2em] font-medium uppercase text-muted-foreground mb-8">
+              <p className="text-2xs tracking-[0.2em] font-medium uppercase text-muted-foreground mb-8">
                 {t("students.studentRole")}
               </p>
 

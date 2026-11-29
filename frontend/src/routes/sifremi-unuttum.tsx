@@ -106,7 +106,7 @@ function ForgotPasswordPage() {
         />
       }
     >
-      <p className="mb-4 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-gold">
+      <p className="mb-4 inline-flex items-center gap-2 font-mono text-2xs uppercase tracking-[0.18em] text-gold">
         <span aria-hidden="true" className="h-px w-6 bg-gold" />
         {t("forgot.eyebrow")}
       </p>

@@ -223,7 +223,7 @@ function FacultyCard({
               {name}
             </button>
           </h2>
-          <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-gold">
+          <p className="mt-1 text-2xs font-medium uppercase tracking-[0.14em] text-gold">
             {getTeacherBranches(teacher)
               .map((b) => label("categories", b))
               .join(" · ")}
@@ -249,7 +249,7 @@ function FacultyCard({
       )}
       {courses.length > 0 && (
         <div className="mt-auto pt-6">
-          <p className="border-t border-border pt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="border-t border-border pt-3 font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground">
             {t("guest.teacherCourses")} · {courses.length}
           </p>
           <ul id={`courses-${id}`} className="mt-2 space-y-1">

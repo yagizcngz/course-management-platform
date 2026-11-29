@@ -33,7 +33,7 @@ function AboutPage() {
       <section className="border-b border-border">
         <div className="mx-auto grid max-w-7xl gap-12 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-[1.3fr_1fr] lg:pt-24">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-gold">
+            <p className="font-mono text-2xs uppercase tracking-[0.2em] text-gold">
               {t("about.eyebrow")}
             </p>
             <h1 className="mt-6 font-serif text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.95] tracking-tight">

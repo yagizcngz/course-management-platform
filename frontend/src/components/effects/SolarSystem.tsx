@@ -124,7 +124,7 @@ export function SolarSystem({ categories }: { categories: string[] }) {
             labels.current[i] = el;
           }}
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 whitespace-nowrap text-[11px] text-[#f3efe6]/80"
+          className="pointer-events-none absolute left-0 top-0 whitespace-nowrap text-2xs text-[#f3efe6]/80"
         >
           {name}
         </span>

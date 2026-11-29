@@ -362,23 +362,23 @@ function TeachersPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-foreground/2 border-b border-border">
-                <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground">
+                <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground">
                   {t("teachers.teacher")}
                 </th>
-                <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground">
+                <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground">
                   {t("teachers.email")}
                 </th>
-                <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground">
+                <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground">
                   {t("teachers.branch")}
                 </th>
-                <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground text-right">
+                <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground text-right">
                   {t("teachers.registrationDate")}
                 </th>
-                <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground text-right">
+                <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground text-right">
                   {t("teachers.status")}
                 </th>
                 {isEditMode && (
-                  <th className="px-6 py-4 text-[10px] font-mono uppercase text-muted-foreground text-right">
+                  <th className="px-6 py-4 text-2xs font-mono uppercase text-muted-foreground text-right">
                     <input
                       type="checkbox"
                       className="size-4 rounded border-border text-foreground focus:ring-foreground cursor-pointer"
@@ -438,7 +438,7 @@ function TeachersPage() {
                           onClick={() => setSelectedProfileTeacher(teacher)}
                           title={t("teachers.viewProfile")}
                         >
-                          <div className="size-10 rounded bg-muted grid place-items-center text-[10px] font-mono text-muted-foreground shrink-0 uppercase group-hover:bg-foreground group-hover:text-background transition-colors duration-300">
+                          <div className="size-10 rounded bg-muted grid place-items-center text-2xs font-mono text-muted-foreground shrink-0 uppercase group-hover:bg-foreground group-hover:text-background transition-colors duration-300">
                             {initialsText}
                           </div>
                           <div>
@@ -456,7 +456,7 @@ function TeachersPage() {
                       </td>
                       <td className="px-6 py-4 text-right">
                         <span
-                          className={`px-2 py-1 text-[10px] font-bold rounded-sm ${
+                          className={`px-2 py-1 text-2xs font-bold rounded-sm ${
                             calculatedStatus === t("teachers.active")
                               ? "bg-success/10 text-success"
                               : "bg-muted text-muted-foreground"
@@ -588,7 +588,7 @@ function TeachersPage() {
                   <button
                     type="button"
                     onClick={handleRemoveProfileImage}
-                    className="text-[11px] font-mono text-muted-foreground hover:text-destructive transition-colors"
+                    className="text-2xs font-mono text-muted-foreground hover:text-destructive transition-colors"
                   >
                     {t("teachers.removePhoto")}
                   </button>
@@ -647,7 +647,7 @@ function TeachersPage() {
                     </label>
                   ))}
                 </div>
-                <p className="text-[11px] text-muted-foreground">{t("teachers.branchWarning")}</p>
+                <p className="text-2xs text-muted-foreground">{t("teachers.branchWarning")}</p>
               </div>
 
               <div className="space-y-1.5">
@@ -701,11 +701,11 @@ function TeachersPage() {
                 {`${selectedProfileTeacher.firstName || ""} ${selectedProfileTeacher.lastName || ""}`.trim() ||
                   t("teachers.unnamedTeacher")}
               </ModalTitle>
-              <p className="text-[11px] tracking-[0.2em] font-medium uppercase text-muted-foreground mb-2">
+              <p className="text-2xs tracking-[0.2em] font-medium uppercase text-muted-foreground mb-2">
                 {t("teachers.teacherRole")}
               </p>
               <span
-                className={`mb-8 inline-block px-2 py-1 text-[10px] font-bold rounded-sm ${
+                className={`mb-8 inline-block px-2 py-1 text-2xs font-bold rounded-sm ${
                   getTeacherStatus(selectedProfileTeacher) === t("teachers.active")
                     ? "bg-success/10 text-success"
                     : "bg-muted text-muted-foreground"
@@ -864,7 +864,7 @@ function TeachersPage() {
                   </label>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground">{t("teachers.branchWarning")}</p>
+              <p className="text-2xs text-muted-foreground">{t("teachers.branchWarning")}</p>
             </div>
 
             <div className="pt-4 flex gap-3">

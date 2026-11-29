@@ -120,7 +120,7 @@ function CommunityPage() {
       />
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="mb-3 font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground">
             {t("community.channels")}
           </p>
           <nav
@@ -154,7 +154,7 @@ function CommunityPage() {
                     {t(`community.topics.${slug}.name`)}
                   </span>
                   {stat && (
-                    <span className="hidden font-mono text-[10px] tabular-nums text-muted-foreground lg:inline">
+                    <span className="hidden font-mono text-2xs tabular-nums text-muted-foreground lg:inline">
                       {stat.threads}
                     </span>
                   )}
@@ -213,14 +213,14 @@ function AuthorButton({
       <UserAvatar
         name={name}
         src={author.profilePictureUrl}
-        className={size === "md" ? "size-9 text-sm" : "size-6 text-[10px]"}
+        className={size === "md" ? "size-9 text-sm" : "size-6 text-2xs"}
       />
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium group-hover:text-gold group-hover:underline group-hover:underline-offset-4">
           {name}
         </span>
         {size === "md" && (
-          <span className="block truncate font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          <span className="block truncate font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
             {roleLabel(author.role, t)}
           </span>
         )}
@@ -395,7 +395,7 @@ function TopicView({
             </Link>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               <AuthorButton author={th.author} onAuthor={onAuthor} />
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
+              <span className="font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
                 {t("community.replies", { count: th.replies })} ·{" "}
                 {formatDateTime(th.lastActivityAt, i18n.language)}
               </span>
@@ -522,7 +522,7 @@ function ThreadView({
                 <AuthorButton author={p.author} onAuthor={onAuthor} size="md" />
                 <time
                   dateTime={p.createdAt}
-                  className="font-mono text-[10px] text-muted-foreground tabular-nums"
+                  className="font-mono text-2xs text-muted-foreground tabular-nums"
                 >
                   {formatDateTime(p.createdAt, i18n.language)}
                 </time>
@@ -575,7 +575,7 @@ function ThreadView({
         <form onSubmit={send} className="space-y-3 rounded-2xl border border-border bg-card p-5">
           <label
             htmlFor="reply"
-            className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground"
+            className="font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground"
           >
             {t("community.reply")}
           </label>

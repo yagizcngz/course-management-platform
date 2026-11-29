@@ -142,12 +142,12 @@ export function CourseShowcase<T extends ShowcaseCourse>({
                     loading="lazy"
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2 py-0.5 font-mono text-[11px] tabular-nums text-foreground shadow-sm">
+                  <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2 py-0.5 font-mono text-2xs tabular-nums text-foreground shadow-sm">
                     {rank + 1}
                   </span>
                 </div>
                 <div className="p-3">
-                  <p className="text-[10px] font-mono text-accent uppercase truncate">
+                  <p className="text-2xs font-mono text-accent uppercase truncate">
                     {categoryOf(course)}
                   </p>
                   <p className="text-sm font-semibold line-clamp-2 min-h-[2.5rem]">

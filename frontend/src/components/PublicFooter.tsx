@@ -61,7 +61,7 @@ export function PublicFooter() {
       </div>
 
       <div className="border-t border-border">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground sm:flex-row sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground sm:flex-row sm:justify-between sm:px-6">
           <span>
             © {year} {t("guest.footerDesc")}
           </span>
@@ -75,7 +75,7 @@ export function PublicFooter() {
 function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+      <h2 className="font-mono text-2xs uppercase tracking-[0.18em] text-muted-foreground">
         {title}
       </h2>
       <ul className="mt-4 space-y-3">{children}</ul>

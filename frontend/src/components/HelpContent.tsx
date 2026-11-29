@@ -58,7 +58,7 @@ export function HelpContent({ guest = false }: { guest?: boolean }) {
       <section className="border-b border-border">
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1.2fr_1fr] lg:py-24">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-gold">
+            <p className="font-mono text-2xs uppercase tracking-[0.18em] text-gold">
               {t("help.eyebrow")}
             </p>
             <h1 className="mt-4 font-serif text-[clamp(2.75rem,6vw,4.75rem)] leading-[0.95] tracking-tight">
@@ -121,7 +121,7 @@ export function HelpContent({ guest = false }: { guest?: boolean }) {
       <section id="contact-section" className="scroll-mt-20 border-t border-border bg-card/40">
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 sm:px-8 lg:grid-cols-2 lg:py-24">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-gold">
+            <p className="font-mono text-2xs uppercase tracking-[0.18em] text-gold">
               {t("help.contactEyebrow")}
             </p>
             <h2 className="mt-4 font-serif text-4xl leading-none sm:text-5xl">
@@ -142,7 +142,7 @@ export function HelpContent({ guest = false }: { guest?: boolean }) {
                 { k: t("help.responseLabel"), v: t("help.responseTime") },
               ].map((row) => (
                 <div key={row.k} className="grid grid-cols-[8rem_1fr] gap-4 py-4">
-                  <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
                     {row.k}
                   </dt>
                   <dd className="text-sm">

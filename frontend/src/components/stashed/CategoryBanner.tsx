@@ -82,7 +82,7 @@ export function CategoryBanner({
         <div className="relative z-10 flex flex-col justify-between gap-6 p-6 sm:p-8">
           <div>
             <p
-              className={`font-mono text-[10px] uppercase tracking-[0.2em] ${dark ? "text-gold-light" : "text-gold"}`}
+              className={`font-mono text-2xs uppercase tracking-[0.2em] ${dark ? "text-gold-light" : "text-gold"}`}
             >
               {t(`courses.banner.${kind}`)}
             </p>
@@ -94,7 +94,7 @@ export function CategoryBanner({
             </p>
           </div>
           <p
-            className={`font-mono text-[11px] uppercase tracking-[0.14em] ${dark ? "text-[hsl(222_8%_72%)]" : "text-muted-foreground"}`}
+            className={`font-mono text-2xs uppercase tracking-[0.14em] ${dark ? "text-[hsl(222_8%_72%)]" : "text-muted-foreground"}`}
           >
             {t("guest.courseCount", { count: courses.length })} · {t("courses.banner.hint")}
           </p>
@@ -176,7 +176,7 @@ function MapScene({
       <span
         ref={readout}
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-3 right-4 font-mono text-[10px] uppercase tabular-nums tracking-[0.14em] text-muted-foreground"
+        className="pointer-events-none absolute bottom-3 right-4 font-mono text-2xs uppercase tabular-nums tracking-[0.14em] text-muted-foreground"
       >
         41°10′N 29°02′E
       </span>

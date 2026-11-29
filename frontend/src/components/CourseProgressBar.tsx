@@ -18,7 +18,7 @@ export function CourseStatusPill({ status }: { status: CourseRelation }) {
   return (
     <span
       className={cn(
-        "absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] backdrop-blur-sm",
+        "absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-2xs uppercase tracking-[0.14em] backdrop-blur-sm",
         done ? "bg-gold text-night" : "bg-black/70 text-white",
       )}
     >
@@ -41,7 +41,7 @@ export function CourseProgressBar({
   const value = Math.max(0, Math.min(100, Math.round(percent)));
   return (
     <div className={cn("min-w-0", className)}>
-      <div className="flex items-baseline justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+      <div className="flex items-baseline justify-between gap-2 font-mono text-2xs uppercase tracking-[0.14em]">
         <span className="truncate text-muted-foreground">{label}</span>
         <span className="tabular-nums text-foreground">{value}%</span>
       </div>

@@ -369,7 +369,7 @@ function ProfilePage() {
 
               {isTeacherRole && branch.length > 0 && (
                 <div className="bg-card border border-border p-5 rounded-2xl sm:col-span-2 mt-4">
-                  <h3 className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase mb-1">
+                  <h3 className="text-2xs font-bold tracking-wider text-muted-foreground uppercase mb-1">
                     {t("profile.branches")}
                   </h3>
                   <div className="flex flex-wrap gap-2 mt-2">

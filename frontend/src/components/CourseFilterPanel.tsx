@@ -267,7 +267,7 @@ function Facet({
               />
               <span className="min-w-0 flex-1 break-words">{o.label}</span>
               {o.count >= 0 && (
-                <span className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                <span className="mt-0.5 font-mono text-2xs tabular-nums text-muted-foreground">
                   {o.count}
                 </span>
               )}

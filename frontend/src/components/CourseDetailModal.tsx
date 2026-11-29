@@ -432,9 +432,7 @@ export function CourseDetailModal({
           }}
         />
         <div className="absolute bottom-4 left-6 right-6 text-white">
-          <span className="text-[10px] font-mono uppercase tracking-widest opacity-90">
-            {kicker}
-          </span>
+          <span className="text-2xs font-mono uppercase tracking-widest opacity-90">{kicker}</span>
           <ModalTitle className="text-2xl font-bold leading-tight">{title}</ModalTitle>
         </div>
       </div>
@@ -657,7 +655,7 @@ export function CourseDetailModal({
                     <button
                       type="button"
                       onClick={handleRemoveImage}
-                      className="text-[11px] font-mono text-muted-foreground hover:text-destructive transition-colors"
+                      className="text-2xs font-mono text-muted-foreground hover:text-destructive transition-colors"
                     >
                       {t("courseModal.removePhoto")}
                     </button>
@@ -722,7 +720,7 @@ export function CourseDetailModal({
                     );
                   })}
                 </select>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-2xs text-muted-foreground">
                   {t("courseModal.onlyTeachersInBranch", {
                     category: editCategory || t("courseModal.selectCategory"),
                   })}
@@ -814,7 +812,7 @@ export function CourseDetailModal({
                 <ListOrdered className="size-4" />
                 {t("courseModal.syllabus")}
                 {lessons && lessons.length > 0 && (
-                  <span className="ml-auto font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <span className="ml-auto font-mono text-2xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     {t("courseModal.lessonCount", { count: lessons.length })}
                   </span>
                 )}
@@ -869,7 +867,7 @@ export function CourseDetailModal({
                 )}
                 <div className="min-w-0 flex-1 overflow-hidden">
                   <p className="font-bold break-words [overflow-wrap:anywhere]">{instructor}</p>
-                  <p className="text-[11px] text-muted-foreground uppercase tracking-widest mb-2">
+                  <p className="text-2xs text-muted-foreground uppercase tracking-widest mb-2">
                     {instructorProfile?.branches.length
                       ? instructorProfile.branches
                           .map((b) => dynamicLabel("categories", b))
@@ -881,7 +879,7 @@ export function CourseDetailModal({
                   </p>
                   {!!instructorProfile?.courses.length && (
                     <div className="mt-3 border-t border-border pt-3">
-                      <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground mb-1.5">
+                      <p className="text-2xs font-medium uppercase tracking-widest text-muted-foreground mb-1.5">
                         {t("courseModal.otherCourses")}
                       </p>
                       <ul className="flex flex-wrap gap-1.5">
@@ -922,7 +920,7 @@ export function CourseDetailModal({
 
                       {expandedParticipantIdx === idx && (
                         <div className="pl-[14px] flex flex-col gap-1 mt-0.5 animate-reveal">
-                          <div className="text-[11px] text-muted-foreground border-l-2 border-primary/20 pl-2.5 py-0.5 space-y-1">
+                          <div className="text-2xs text-muted-foreground border-l-2 border-primary/20 pl-2.5 py-0.5 space-y-1">
                             <p>
                               <span className="font-semibold text-foreground/70">
                                 {t("courseModal.studentNumber")}:

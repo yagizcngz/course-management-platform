@@ -146,7 +146,7 @@ function AnnouncementsPage() {
                   <div className="flex items-start justify-between gap-3">
                     <h4 className="min-w-0 font-bold text-lg">{ann.title}</h4>
                     <div className="flex shrink-0 items-center gap-1">
-                      <span className="text-[11px] font-mono bg-muted text-muted-foreground px-2 py-1 rounded">
+                      <span className="text-2xs font-mono bg-muted text-muted-foreground px-2 py-1 rounded">
                         {formatDate(ann.createdAt, i18n.language)}
                       </span>
                       {isAdmin && (

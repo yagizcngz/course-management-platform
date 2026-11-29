@@ -219,14 +219,14 @@ export function FieldScene({
             ref={(el) => {
               labels.current[r] = el;
             }}
-            className="absolute left-0 top-0 -translate-y-1/2 font-mono text-[10px] tabular-nums text-muted-foreground opacity-0 transition-opacity duration-300 will-change-transform"
+            className="absolute left-0 top-0 -translate-y-1/2 font-mono text-2xs tabular-nums text-muted-foreground opacity-0 transition-opacity duration-300 will-change-transform"
           >
             {String(r + 1).padStart(2, "0")}
           </span>
         ))}
         <div ref={tip} className="absolute left-0 top-0 will-change-transform">
           {hovered && (
-            <div className="-translate-x-1/2 -translate-y-[calc(100%+12px)] whitespace-nowrap border border-border bg-background px-3 py-2 font-mono text-[11px] text-foreground">
+            <div className="-translate-x-1/2 -translate-y-[calc(100%+12px)] whitespace-nowrap border border-border bg-background px-3 py-2 font-mono text-2xs text-foreground">
               <div className="uppercase tracking-[0.16em] text-gold">{hovered.row}</div>
               <div className="mt-1 max-w-64 truncate font-display text-sm">
                 {hovered.item.title}

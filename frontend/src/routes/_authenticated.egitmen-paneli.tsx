@@ -149,7 +149,7 @@ function InstructorAnalyticsPage() {
       <PageHeader crumb={t("sidebar.instructorAnalytics")} />
       <div className="mx-auto w-full max-w-7xl space-y-10 p-4 md:p-8 animate-reveal">
         <header className="space-y-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-gold">
+          <p className="font-mono text-2xs uppercase tracking-[0.18em] text-gold">
             {t("instructor.eyebrow")}
           </p>
           <h1 className="font-serif text-5xl leading-none">{t("instructor.title")}</h1>
@@ -242,7 +242,7 @@ function InstructorAnalyticsPage() {
                               : "border-border hover:border-gold/60",
                           )}
                         >
-                          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-gold">
+                          <p className="font-mono text-2xs uppercase tracking-[0.14em] text-gold">
                             {label("categories", r.category)}
                           </p>
                           <p className="mt-1 font-semibold leading-snug">
@@ -310,7 +310,7 @@ function CourseDetail({
   return (
     <section aria-labelledby="detail-title" className="min-w-0 space-y-6">
       <div className="rounded-xl border border-border bg-card p-6">
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-gold">
+        <p className="font-mono text-2xs uppercase tracking-[0.16em] text-gold">
           {label("categories", r.category)}
         </p>
         <h2 id="detail-title" className="mt-1 font-serif text-3xl leading-tight">
@@ -455,7 +455,7 @@ function StudentRow({ s }: { s: StudentProgress }) {
           )}
           <span className="min-w-0">
             <span className="block truncate font-medium">{s.name}</span>
-            <span className="block font-mono text-[11px] text-muted-foreground">
+            <span className="block font-mono text-2xs text-muted-foreground">
               {s.studentNumber}
             </span>
           </span>
@@ -474,7 +474,7 @@ function StudentRow({ s }: { s: StudentProgress }) {
           )}
         </span>
         {s.completedAt && (
-          <span className="block text-[11px] text-muted-foreground">{date(s.completedAt)}</span>
+          <span className="block text-2xs text-muted-foreground">{date(s.completedAt)}</span>
         )}
       </td>
       <td className="px-4 py-3">
@@ -491,7 +491,7 @@ function StudentRow({ s }: { s: StudentProgress }) {
           </div>
           <span className="w-10 text-right tabular-nums">{fmtPct(s.percent, i18n.language)}</span>
         </div>
-        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+        <span className="mt-0.5 block text-2xs text-muted-foreground">
           {t("instructor.roster.lessonsDone", { done: s.completedLessons, total: s.totalLessons })}
         </span>
       </td>
@@ -574,7 +574,7 @@ function Meter({ label, value }: { label: string; value: number }) {
   const { i18n } = useTranslation();
   return (
     <div className="mt-3">
-      <div className="flex justify-between text-[11px] text-muted-foreground">
+      <div className="flex justify-between text-2xs text-muted-foreground">
         <span>{label}</span>
         <span className="tabular-nums text-foreground">{fmtPct(value, i18n.language)}</span>
       </div>

@@ -174,7 +174,7 @@ function AtelierHero(p: LandingProps) {
           aria-label={t("guest.bookLabel")}
         >
           <div className="mx-auto flex w-full max-w-lg items-baseline justify-between gap-4 border-b border-border pb-2">
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-gold">
+            <span className="font-mono text-2xs uppercase tracking-[0.16em] text-gold">
               {t("guest.bookTop", { count: BOOK_LIMIT })}
             </span>
             <Link
@@ -217,7 +217,7 @@ function AtelierHero(p: LandingProps) {
                           no: n + 1,
                           title: p.label("courses", c.title),
                         })}${n === ribbonAt ? ` · ${t("guest.bookmarked")}` : ""}`}
-                        className="relative h-7 min-w-8 rounded-full px-1.5 font-mono text-[11px] tabular-nums text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+                        className="relative h-7 min-w-8 rounded-full px-1.5 font-mono text-2xs tabular-nums text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
                       >
                         {String(n + 1).padStart(2, "0")}
                         {n === ribbonAt && (
@@ -384,7 +384,7 @@ function AtelierCategories(p: LandingProps) {
                     <span className="mt-2 block text-pretty text-sm leading-relaxed text-muted-foreground">
                       {t(`dynamic.categoryDescriptions.${g.name}`, "")}
                     </span>
-                    <span className="mt-3 block font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                    <span className="mt-3 block font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
                       {t("guest.courseCount", { count: g.courses.length })}
                       {teacherCount > 0 && ` · ${t("guest.teacherCount", { count: teacherCount })}`}
                     </span>
@@ -462,7 +462,7 @@ function AtelierTeachers(p: LandingProps) {
                   <div className="min-w-0">
                     <h3 className="font-serif text-2xl leading-tight">{name}</h3>
                     {branches.length > 0 && (
-                      <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-gold">
+                      <p className="mt-1 text-2xs font-medium uppercase tracking-[0.14em] text-gold">
                         {branches.map((b) => p.label("categories", b)).join(" · ")}
                       </p>
                     )}
@@ -473,7 +473,7 @@ function AtelierTeachers(p: LandingProps) {
                 </p>
                 {courses.length > 0 && (
                   <div className="mt-auto pt-5">
-                    <p className="border-t border-border pt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                    <p className="border-t border-border pt-3 font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground">
                       {t("guest.teacherCourses")}
                     </p>
                     <ul className="mt-2 space-y-1">

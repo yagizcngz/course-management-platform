@@ -164,7 +164,7 @@ function HomePage() {
         </div>
         <div className="p-5">
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[10px] font-mono text-accent uppercase">{category}</span>
+            <span className="text-2xs font-mono text-accent uppercase">{category}</span>
             {!isEnrolled && (
               <span className="text-sm font-bold">
                 {formatTry(Number(String(price).replace(/^₺/, "")), 0)}

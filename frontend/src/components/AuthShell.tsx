@@ -43,7 +43,7 @@ export function AuthShell({
         style={panelVars}
       >
         {panel}
-        <div className="absolute inset-x-6 top-6 flex lg:inset-x-10 lg:top-9 items-center justify-between gap-6 font-mono text-[11px] uppercase tracking-[0.18em] text-[hsl(40_30%_93%/0.65)]">
+        <div className="absolute inset-x-6 top-6 flex lg:inset-x-10 lg:top-9 items-center justify-between gap-6 font-mono text-2xs uppercase tracking-[0.18em] text-[hsl(40_30%_93%/0.65)]">
           <span className="min-w-0 truncate">{eyebrow}</span>
           <span className="flex items-center gap-3 tabular-nums">
             <span aria-hidden="true" className="flex gap-1">
@@ -60,7 +60,7 @@ export function AuthShell({
         {steps.next && (
           <p
             aria-live="polite"
-            className="absolute right-6 top-12 lg:right-10 lg:top-16 max-w-[60%] truncate text-right font-mono text-[11px] uppercase tracking-[0.18em] text-[hsl(42_60%_62%)]"
+            className="absolute right-6 top-12 lg:right-10 lg:top-16 max-w-[60%] truncate text-right font-mono text-2xs uppercase tracking-[0.18em] text-[hsl(42_60%_62%)]"
           >
             {t("auth.nextStep", { step: steps.next })}
           </p>

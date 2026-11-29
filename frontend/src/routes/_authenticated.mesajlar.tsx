@@ -150,7 +150,7 @@ function MessagesPage() {
                   )}
                   {t(k === "chats" ? "community.chats" : "community.friends")}
                   {k === "friends" && !!friends?.incoming.length && (
-                    <span className="rounded-full bg-gold px-1.5 font-mono text-[10px] text-night">
+                    <span className="rounded-full bg-gold px-1.5 font-mono text-2xs text-night">
                       {friends.incoming.length}
                     </span>
                   )}
@@ -172,7 +172,7 @@ function MessagesPage() {
             </div>
 
             <div className="border-t border-border p-3">
-              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              <p className="mb-2 font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground">
                 {t("community.channels")}
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -254,7 +254,7 @@ function ConversationList({
                     {name}
                   </span>
                   {c.lastAt && (
-                    <span className="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">
+                    <span className="shrink-0 font-mono text-2xs text-muted-foreground tabular-nums">
                       {formatDateTime(c.lastAt, i18n.language)}
                     </span>
                   )}
@@ -271,7 +271,7 @@ function ConversationList({
                       : t("community.sayHello")}
                   </span>
                   {c.unread > 0 && (
-                    <span className="shrink-0 rounded-full bg-gold px-1.5 font-mono text-[10px] text-night tabular-nums">
+                    <span className="shrink-0 rounded-full bg-gold px-1.5 font-mono text-2xs text-night tabular-nums">
                       {c.unread}
                       <span className="sr-only"> {t("community.unread")}</span>
                     </span>
@@ -340,7 +340,7 @@ function FriendsPanel({
         <UserAvatar name={fullName(u)} src={u.profilePictureUrl} className="size-9 text-xs" />
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium hover:text-gold">{fullName(u)}</span>
-          <span className="block truncate font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+          <span className="block truncate font-mono text-2xs uppercase tracking-[0.12em] text-muted-foreground">
             {roleLabel(u.role, t)}
           </span>
         </span>
@@ -489,7 +489,7 @@ function FriendsPanel({
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="px-4 pb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+      <h3 className="px-4 pb-1 font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground">
         {title}
       </h3>
       <ul>{children}</ul>
@@ -587,7 +587,7 @@ function Chat({
             <span className="block truncate font-serif text-xl leading-tight hover:text-gold">
               {name}
             </span>
-            <span className="block truncate font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <span className="block truncate font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
               {roleLabel(partner.role, t)} ·{" "}
               <span className="normal-case">@{partner.username}</span>
             </span>
@@ -618,7 +618,7 @@ function Chat({
               <p className="whitespace-pre-line break-words [overflow-wrap:anywhere]">{m.body}</p>
               <p
                 className={cn(
-                  "mt-1 text-right font-mono text-[10px] tabular-nums",
+                  "mt-1 text-right font-mono text-2xs tabular-nums",
                   m.fromMe ? "text-primary-foreground/70" : "text-muted-foreground",
                 )}
               >

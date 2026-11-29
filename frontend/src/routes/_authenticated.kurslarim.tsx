@@ -106,7 +106,7 @@ function MyCoursesPage() {
           <CourseStatusPill status={status} />
         </div>
         <div className="p-4 flex-1 flex flex-col gap-1 min-w-0">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-gold truncate">
+          <div className="font-mono text-2xs uppercase tracking-[0.16em] text-gold truncate">
             {category}
           </div>
           <h3 className="font-semibold break-words [overflow-wrap:anywhere] group-hover:text-gold transition-colors">
@@ -124,7 +124,7 @@ function MyCoursesPage() {
             className="mt-auto pt-3"
           />
           {status === "completed" && enrollment.completedAt && (
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
               {t("myCourses.completedOn", {
                 date: formatDate(enrollment.completedAt, i18n.language),
               })}
@@ -172,7 +172,7 @@ function MyCoursesPage() {
                   <h2 id={`my-${section.key}`} className="font-serif text-3xl leading-none">
                     {section.title}
                   </h2>
-                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground tabular-nums">
+                  <span className="font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground tabular-nums">
                     {String(section.list.length).padStart(2, "0")}
                   </span>
                 </div>

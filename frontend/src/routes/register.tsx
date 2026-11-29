@@ -196,7 +196,7 @@ function RegisterPage() {
         />
       }
     >
-      <p className="mb-4 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-gold">
+      <p className="mb-4 inline-flex items-center gap-2 font-mono text-2xs uppercase tracking-[0.18em] text-gold">
         <span aria-hidden="true" className="h-px w-6 bg-gold" />
         {t(asTeacher ? "register.panelEyebrowTeacher" : "register.panelEyebrow")}
       </p>
@@ -310,7 +310,7 @@ function RegisterPage() {
                     style={{ width: `${(codeLeft / CODE_TTL_MS) * 100}%` }}
                   />
                 </div>
-                <p className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
+                <p className="mt-1.5 font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
                   {t("register.codeExpiresIn", { time: codeClock })}
                 </p>
               </div>
@@ -400,7 +400,7 @@ function RegisterPage() {
                       {t(teacher ? "register.roleTeacher" : "register.roleStudent")}
                     </span>
                   </span>
-                  <span className="relative mt-0.5 block text-[11px] leading-snug text-muted-foreground">
+                  <span className="relative mt-0.5 block text-2xs leading-snug text-muted-foreground">
                     {t(teacher ? "register.roleTeacherDesc" : "register.roleStudentDesc")}
                   </span>
                 </button>
