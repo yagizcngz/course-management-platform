@@ -91,3 +91,69 @@ describe("admin people lists", () => {
     expect(await screen.findByText("Total 1 students")).not.toBeNull();
   });
 });
+
+const bodyOf = (api: ReturnType<typeof stubApi>, method: string, path: string) => {
+  const call = api.mock.calls.find(([url, init]) => url.endsWith(path) && init?.method === method);
+  return call && JSON.parse(String(call[1]!.body));
+};
+
+describe("admin people directory", () => {
+  test("rows are selected by name and bulk delete sends their ids", async () => {
+    signInAsAdmin();
+    const api = stubApi({
+      "/api/teachers": [
+        teacher({ id: 1, firstName: "Busy", lastName: "Test" }),
+        teacher({ id: 2, firstName: "Idle", lastName: "Test" }),
+      ],
+    });
+    renderPage(TeachersRoute.options.component!);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Edit Teachers" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Busy Test" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Idle Test" }));
+    await user.click(screen.getByRole("button", { name: "Delete Selected (2)" }));
+    await user.click(screen.getByRole("button", { name: "Yes, Delete" }));
+
+    await waitFor(() => expect(bodyOf(api, "POST", "/api/teachers/bulk-delete")).toEqual([1, 2]));
+  });
+
+  test("the profile opens from a button and its fields are labelled", async () => {
+    signInAsAdmin();
+    stubApi({
+      "/api/students?page=1&pageSize=20": [student(1, "Busy", 2)],
+    });
+    renderPage(StudentsRoute.options.component!);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /Busy Test/ }));
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    expect((screen.getByLabelText("First Name") as HTMLInputElement).value).toBe("Busy");
+    expect(screen.getByLabelText("Email")).not.toBeNull();
+  });
+
+  test("saving a teacher sends the category ids", async () => {
+    signInAsAdmin();
+    const api = stubApi({
+      "/api/teachers": [teacher({ id: 1, firstName: "Busy", lastName: "Test", branch: "Fizik" })],
+      "/api/categories": [
+        { id: 4, name: "Matematik", description: null, subCategories: [] },
+        { id: 9, name: "Fizik", description: null, subCategories: [] },
+      ],
+    });
+    renderPage(TeachersRoute.options.component!);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /Busy Test/ }));
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Mathematics" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(bodyOf(api, "PUT", "/api/teachers/1")).toMatchObject({
+        firstName: "Busy",
+        categoryIds: [9, 4],
+      }),
+    );
+  });
+});

@@ -1412,6 +1412,8 @@
       "supportReply": "Support Team Reply"
     },
     "common": {
+      "selectRow": "Select {{name}}",
+      "selectAllRows": "Select all rows",
       "loading": "Loading...",
       "cancel": "Cancel",
       "confirm": "Confirm",

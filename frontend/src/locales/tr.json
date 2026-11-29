@@ -1333,6 +1333,8 @@
       "supportReply": "Destek Ekibi Yanıtı"
     },
     "common": {
+      "selectRow": "{{name}} seç",
+      "selectAllRows": "Tüm satırları seç",
       "loading": "Yükleniyor...",
       "cancel": "Vazgeç",
       "confirm": "Onayla",
