@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
-import { act, screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { Route } from "../_authenticated.profil";
 import { course, fakeToken, teacherRole } from "@/test/fixtures";
@@ -51,4 +52,17 @@ test("switching the language does not reload the profile", async () => {
   await act(() => i18n.changeLanguage("tr"));
   await act(() => i18n.changeLanguage("en"));
   expect(calledPaths(api).filter((p) => p === "/api/profile/me")).toHaveLength(before);
+});
+
+// the sidebar reads the same answer, so a saved name must reach it without a page reload
+test("saving the profile reloads the shared profile answer", async () => {
+  const api = stubApi({ "/api/profile/me": { source: "user", firstName: "Ada", lastName: "L" } });
+  localStorage.setItem("jwt_token", fakeToken({ sub: "1", [teacherRole]: "User" }));
+  renderPage(Route.options.component!);
+  await screen.findAllByText(/Ada/);
+  const loads = () => calledPaths(api).filter((p) => p === "/api/profile/me").length;
+  const before = loads();
+
+  await userEvent.click(screen.getByRole("button", { name: i18n.t("profile.saveProfile") }));
+  await waitFor(() => expect(loads()).toBe(before + 2)); // the PUT and the reload
 });

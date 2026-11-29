@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -9,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { API_BASE } from "@/lib/api";
 import { refundNote, type ActivePurchase } from "@/lib/courses";
+import { useMyWallet } from "@/hooks/queries";
 import { notifyCoursesChanged } from "@/hooks/useMyCourses";
 import { formatDate, formatDateTime, formatTry } from "@/lib/utils";
 import { authHeaders, getRoleFromToken, isTeacherRole, readError } from "@/lib/auth";
@@ -18,52 +20,17 @@ export const Route = createFileRoute("/_authenticated/cuzdan")({
   component: participantOnly(WalletPage),
 });
 
-interface WalletTransaction {
-  id: number;
-  amount: number;
-  type: "TopUp" | "Purchase" | "Earning" | "Refund" | "EarningReversal";
-  courseId: number | null;
-  description: string | null;
-  createdAt: string;
-}
-
 const QUICK_AMOUNTS = [100, 250, 500, 1000];
 
 function WalletPage() {
   const { t, i18n } = useTranslation();
-  const [balance, setBalance] = useState<number | null>(null);
-  const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
-  const [purchases, setPurchases] = useState<ActivePurchase[]>([]);
-  const [refundDays, setRefundDays] = useState(7);
-  // all-time totals from the API (the history lists only the latest 100 entries)
-  const [totals, setTotals] = useState({ spent: 0, earned: 0 });
+  const queryClient = useQueryClient();
+  const wallet = useMyWallet();
+  const w = wallet.data;
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [loadError, setLoadError] = useState(false);
-  // simulated top-up is off outside development until a real payment provider is wired in
-  const [topUpEnabled, setTopUpEnabled] = useState(false);
   const isTeacher = isTeacherRole(getRoleFromToken());
-
-  const load = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/api/wallet/me`, { headers: authHeaders() });
-      if (!res.ok) throw new Error(`wallet ${res.status}`); // the catch shows the translated load error
-      const data = await res.json();
-      setBalance(data.balance);
-      setTransactions(data.transactions);
-      setPurchases(data.purchases ?? []);
-      setRefundDays(data.refundWindowDays ?? 7);
-      setTopUpEnabled(data.topUpEnabled === true);
-      setTotals({ spent: data.spent ?? 0, earned: data.earned ?? 0 });
-      setLoadError(false);
-    } catch {
-      setLoadError(true);
-    }
-  };
-
-  useEffect(() => {
-    load();
-  }, []);
+  const reload = () => queryClient.invalidateQueries({ queryKey: ["/api/wallet/me"] });
 
   const topUp = async (value: number) => {
     if (!Number.isFinite(value) || value <= 0 || value > 10000) {
@@ -81,7 +48,7 @@ function WalletPage() {
       toast.success(t("wallet.topUpSuccess"));
       setAmount("");
       window.dispatchEvent(new Event("wallet-changed"));
-      await load();
+      await reload();
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -100,7 +67,7 @@ function WalletPage() {
       toast.success(t("lessons.refundSuccess"));
       window.dispatchEvent(new Event("wallet-changed"));
       notifyCoursesChanged();
-      await load();
+      await reload();
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -108,15 +75,21 @@ function WalletPage() {
     }
   };
 
-  // Math.abs: never show -0
-  const spent = Math.abs(totals.spent);
-  const earnings = totals.earned;
+  const balance = w?.balance ?? null;
+  const transactions = w?.transactions ?? [];
+  const purchases = w?.purchases ?? [];
+  const refundDays = w?.refundWindowDays ?? 7;
+  // simulated top-up is off outside development until a real payment provider is wired in
+  const topUpEnabled = w?.topUpEnabled === true;
+  // all-time totals from the API (the history lists only the latest 100 entries); Math.abs: never show -0
+  const spent = Math.abs(w?.spent ?? 0);
+  const earnings = w?.earned ?? 0;
 
   return (
     <>
       <PageHeader crumb={t("wallet.title")} />
       <div className="p-4 md:p-8 max-w-5xl mx-auto w-full space-y-6">
-        {loadError && (
+        {wallet.isError && (
           <div className="border border-destructive/40 text-destructive text-sm rounded-md px-4 py-3">
             {t("wallet.loadFailed")}
           </div>

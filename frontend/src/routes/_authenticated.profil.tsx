@@ -7,7 +7,9 @@ import { CheckCircle2, Edit2, UploadCloud } from "lucide-react";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
-import { fetchCategories, type Course, API_BASE } from "@/lib/api";
+import { API_BASE, type Course, type Enrollment } from "@/lib/api";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCategories, useMyEnrollments, useProfile, useTaughtCourses } from "@/hooks/queries";
 import { toast } from "sonner";
 
 import {
@@ -30,24 +32,9 @@ export const Route = createFileRoute("/_authenticated/profil")({
   component: ProfilePage,
 });
 
-interface Enrollment {
-  id?: number;
-  studentFullName?: string;
-  studentNumber?: string;
-  courseTitle?: string;
-}
-
-interface ProfileDto {
-  source?: string;
-  aboutMe?: string;
-  profilePictureUrl?: string;
-  // Safety net for names coming from backend (case sensitivity)
-  firstName?: string;
-  lastName?: string;
-  isProfilePublic?: boolean;
-  featuredBadges?: string[];
-  branch?: string;
-}
+// stable empty lists, so the memo below does not rerun on every render while loading
+const noEnrollments: Enrollment[] = [];
+const noCourses: Course[] = [];
 
 function ProfilePage() {
   const { t } = useTranslation();
@@ -59,21 +46,15 @@ function ProfilePage() {
   const [isPublic, setIsPublic] = useState(true);
   // pinned badge ids; only these are featured on the profile card
   const [pinned, setPinned] = useState<string[]>([]);
-  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
-  const [profileLoaded, setProfileLoaded] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [photoFileName, setPhotoFileName] = useState("");
-
   const [branch, setBranch] = useState<string[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
-
-  useEffect(() => {
-    const fetchCats = async () => {
-      const cats = await fetchCategories();
-      setCategories(cats);
-    };
-    fetchCats();
-  }, []);
+  const queryClient = useQueryClient();
+  const profile = useProfile();
+  const enrollments = useMyEnrollments().data ?? noEnrollments;
+  const taughtCourses = useTaughtCourses(isTeacherRoleName(getRoleFromToken())).data ?? noCourses;
+  const { names: categories } = useCategories();
+  const profileLoaded = !profile.isPending;
 
   useEffect(() => {
     const token = getToken();
@@ -99,102 +80,35 @@ function ProfilePage() {
     }
 
     setName(currentUserName);
-
-    const loadProfile = async () => {
-      if (!token) {
-        setProfileLoaded(true);
-        return;
-      }
-      try {
-        const res = await fetch(`${API_BASE}/api/profile/me`, {
-          headers: authHeaders(),
-        });
-        if (res.ok) {
-          const data: ProfileDto = await res.json();
-          setPhotoUrl(data.profilePictureUrl || "");
-          setBio(data.aboutMe || "");
-          setIsPublic(data.isProfilePublic ?? true);
-          setPinned(data.featuredBadges ?? []);
-
-          if (data.branch) {
-            setBranch(
-              (data.branch || "")
-                .split(",")
-                .map((b: string) => b.trim())
-                .filter(Boolean),
-            );
-          }
-
-          const fName = data.firstName;
-          const lName = data.lastName;
-
-          const fullName = [fName, lName].filter(Boolean).join(" ");
-
-          if (fullName) {
-            setName(fullName);
-
-            window.dispatchEvent(
-              new CustomEvent("profile-updated", {
-                detail: {
-                  name: fullName,
-                  photoUrl: data.profilePictureUrl || "",
-                },
-              }),
-            );
-          }
-        } else {
-          toast.error(i18next.t("common.loadFailed"));
-        }
-      } catch {
-        toast.error(i18next.t("common.loadFailed"));
-      } finally {
-        setProfileLoaded(true);
-      }
-    };
-
-    loadProfile();
-    // i18next.t, not t: a language switch must not reload the profile and wipe unsaved edits
-    // (react-i18next hands out a new t and i18n wrapper on every switch)
   }, []);
 
-  const [taughtCourses, setTaughtCourses] = useState<Course[]>([]);
-
+  // seed the form once: a refetch (after a save, or a language switch) must not wipe unsaved edits
+  const seeded = useRef(false);
   useEffect(() => {
-    const token = getToken();
-    if (!token) return;
+    const data = profile.data;
+    if (!data || seeded.current) return;
+    seeded.current = true;
+    setPhotoUrl(data.profilePictureUrl || "");
+    setBio(data.aboutMe || "");
+    setIsPublic(data.isProfilePublic ?? true);
+    setPinned(data.featuredBadges ?? []);
+    setBranch(
+      (data.branch || "")
+        .split(",")
+        .map((b) => b.trim())
+        .filter(Boolean),
+    );
+    const fullName = [data.firstName, data.lastName].filter(Boolean).join(" ");
+    if (fullName) setName(fullName);
+  }, [profile.data]);
 
-    const fetchData = async () => {
-      try {
-        const [enrRes, taughtRes] = await Promise.all([
-          fetch(`${API_BASE}/api/enrollments/my-courses`, { headers: authHeaders() }),
-          // the teacher's own courses, not the whole catalogue filtered here
-          isTeacherRoleName(getRoleFromToken(token))
-            ? fetch(`${API_BASE}/api/teachers/me/courses`, { headers: authHeaders() })
-            : null,
-        ]);
-
-        if (enrRes.ok) {
-          setEnrollments(await enrRes.json());
-        }
-        if (taughtRes?.ok) setTaughtCourses(await taughtRes.json());
-      } catch {
-        toast.error(i18next.t("common.loadFailed"));
-      }
-    };
-
-    fetchData();
-  }, []);
-
+  const failed = profile.isError;
   useEffect(() => {
-    const onProfileUpdated = (e: Event) => {
-      const detail = (e as CustomEvent).detail as { name?: string; photoUrl?: string } | undefined;
-      if (detail?.name) setName(detail.name);
-      if (detail?.photoUrl) setPhotoUrl(detail.photoUrl);
-    };
+    if (failed) toast.error(i18next.t("common.loadFailed"));
+  }, [failed]);
 
-    window.addEventListener("profile-updated", onProfileUpdated as EventListener);
-    return () => window.removeEventListener("profile-updated", onProfileUpdated as EventListener);
-  }, []);
+  // the sidebar shows the same profile answer
+  const refreshProfile = () => queryClient.invalidateQueries({ queryKey: ["/api/profile/me"] });
 
   const showToast = (message: string, type: "success" | "error" = "success") =>
     type === "error" ? toast.error(message) : toast.success(message);
@@ -225,9 +139,7 @@ function ProfilePage() {
       });
 
       if (response.ok) {
-        window.dispatchEvent(
-          new CustomEvent("profile-updated", { detail: { name: currentUserName, photoUrl } }),
-        );
+        refreshProfile();
         showToast(t("profile.errors.updateSuccess"));
       } else {
         showToast(await readError(response, t("profile.errors.updateFailed")), "error");
@@ -268,9 +180,7 @@ function ProfilePage() {
 
         if (saveRes.ok) {
           setPhotoUrl(fullUrl);
-          window.dispatchEvent(
-            new CustomEvent("profile-updated", { detail: { name, photoUrl: fullUrl } }),
-          );
+          refreshProfile();
         } else {
           showToast(t("profile.errors.updateFailed"), "error");
         }
@@ -286,7 +196,7 @@ function ProfilePage() {
 
   const displayedCourses = useMemo(() => {
     const taughtCourseTitles = isTeacherRole
-      ? taughtCourses.map((c: Course) => (c.title || "").toLowerCase())
+      ? taughtCourses.map((c) => (c.title || "").toLowerCase())
       : [];
 
     const myCourseTitles = enrollments.map((enrollment) => enrollment.courseTitle || "");

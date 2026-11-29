@@ -1,7 +1,8 @@
-import i18next from "i18next";
 import { roleLabel } from "@/lib/community";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useMyWallet, usePendingCounts, useProfile, useUnreadCounts } from "@/hooks/queries";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -33,7 +34,6 @@ import type { TFunction } from "i18next";
 
 import {
   parseJwt,
-  authHeaders,
   clearSession,
   getToken,
   getRoleFromToken,
@@ -41,12 +41,6 @@ import {
   isTeacherRole,
 } from "@/lib/auth";
 import { formatTry, initialsOf } from "@/lib/utils";
-import { API_BASE } from "@/lib/api";
-interface ProfileMeDto {
-  profilePictureUrl?: string;
-  firstName?: string;
-  lastName?: string;
-}
 
 // Full menu list (unfiltered state)
 type MenuRole = "student" | "teacher" | "admin";
@@ -114,215 +108,110 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const [currentUser, setCurrentUser] = useState<{
-    name: string;
-    role: string;
-    initials: string;
-    photo?: string;
-    rawRole?: string;
-  }>({
-    name: t("common.user"),
-    role: t("profile.roles.student"),
-    initials: initialsOf(t("common.user")),
+  const queryClient = useQueryClient();
+
+  // who is signed in, from the token; re-read on navigation so a new sign-in shows at once
+  const [session, setSession] = useState<{ name: string; rawRole: string; signedIn: boolean }>({
+    name: "",
     rawRole: "user",
+    signedIn: false,
   });
-
-  const lastTokenRef = useRef<string | null>(null);
-
   useEffect(() => {
     const token = getToken();
-    const storedUsername = localStorage.getItem("username");
+    const payload = token ? parseJwt(token) : null;
+    setSession({
+      name:
+        localStorage.getItem("username") ||
+        payload?.name ||
+        payload?.unique_name ||
+        payload?.username ||
+        "",
+      rawRole: (token && getRoleFromToken(token)) || "user",
+      signedIn: !!token,
+    });
+  }, [location.pathname]);
 
-    if (token === lastTokenRef.current) {
+  const profile = useProfile(session.signedIn).data;
+  const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ");
+  const name = fullName || session.name || t("common.user");
+  const currentUser = {
+    name,
+    initials: initialsOf(name),
+    photo: profile?.profilePictureUrl || undefined,
+    rawRole: session.rawRole,
+  };
+
+  // wallet balance (not for admins)
+  const isAdmin = isAdminRole(session.rawRole);
+  const showBalance = session.signedIn && !isAdmin;
+  const balance = useMyWallet(showBalance).data?.balance ?? null;
+
+  // unread direct messages and pending friend requests, and for admins the requests waiting for a
+  // decision: every 20 s, on navigation and after the events below; a rise shows a toast
+  const unreadCounts = useUnreadCounts(session.signedIn).data;
+  const unread = unreadCounts?.count ?? 0;
+  const requests = unreadCounts?.friendRequests ?? 0;
+  const pendingCounts = usePendingCounts(isAdmin, 20_000).data;
+  const pending = pendingCounts?.total ?? 0;
+
+  useEffect(() => {
+    const refresh: [string, string][] = [
+      ["wallet-changed", "/api/wallet/me"],
+      ["messages-read", "/api/messages/unread-count"],
+      ["friends-changed", "/api/messages/unread-count"],
+      ["requests-changed", "/api/dashboard/pending-requests"],
+    ];
+    const handlers = refresh.map(([event, path]) => {
+      const handler = () => queryClient.invalidateQueries({ queryKey: [path] });
+      window.addEventListener(event, handler);
+      return () => window.removeEventListener(event, handler);
+    });
+    return () => handlers.forEach((off) => off());
+  }, [queryClient]);
+
+  const navigated = useRef(false);
+  useEffect(() => {
+    // the first render already loads them
+    if (!navigated.current) {
+      navigated.current = true;
       return;
     }
+    queryClient.invalidateQueries({ queryKey: ["/api/messages/unread-count"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/dashboard/pending-requests"] });
+  }, [location.pathname, queryClient]);
 
-    lastTokenRef.current = token;
-
-    let currentName = storedUsername || i18next.t("common.user");
-    let currentRole = i18next.t("profile.roles.student");
-    let currentRawRole = "user";
-
-    if (token) {
-      const payload = parseJwt(token);
-      if (payload) {
-        const rawRole = getRoleFromToken(token);
-
-        currentRawRole = rawRole || "user";
-        currentRole = roleLabel(rawRole || "user", i18next.t);
-
-        if (!storedUsername) {
-          currentName = payload.name || payload.unique_name || payload.username || currentName;
-        }
-      }
-
-      // Default user derived from token (if profile cannot be fetched)
-      const applyTokenFallback = () => {
-        const initials = initialsOf(currentName);
-        setCurrentUser({
-          name: currentName,
-          role: currentRole,
-          initials,
-          rawRole: currentRawRole,
-        });
-      };
-
-      const loadProfileData = async () => {
-        try {
-          const res = await fetch(`${API_BASE}/api/profile/me`, {
-            headers: authHeaders(),
-          });
-
-          if (res.ok) {
-            const data: ProfileMeDto = await res.json();
-            const photo = data.profilePictureUrl;
-
-            const fullName = [data.firstName, data.lastName].filter(Boolean).join(" ");
-            if (fullName) {
-              currentName = fullName;
-            }
-
-            const initials = initialsOf(currentName);
-            setCurrentUser({
-              name: currentName,
-              role: currentRole,
-              initials,
-              photo: photo || undefined,
-              rawRole: currentRawRole,
-            });
-          } else {
-            applyTokenFallback();
-          }
-        } catch {
-          applyTokenFallback();
-        }
-      };
-
-      loadProfileData();
-    } else {
-      setCurrentUser({
-        name: i18next.t("common.user"),
-        role: i18next.t("profile.roles.student"),
-        initials: initialsOf(i18next.t("common.user")),
-        rawRole: "user",
-      });
-    }
-  }, [location.pathname]);
-
-  // Wallet balance (except admin); refreshed on "wallet-changed" event after purchase/top-up
-  const [balance, setBalance] = useState<number | null>(null);
-  const showBalance = !!currentUser.rawRole && !isAdminRole(currentUser.rawRole);
-  useEffect(() => {
-    if (!showBalance || !getToken()) return;
-    // only the latest request may set the balance: a slow older answer must not overwrite a newer one
-    let seq = 0;
-    const load = () => {
-      const mine = ++seq;
-      fetch(`${API_BASE}/api/wallet/me`, { headers: authHeaders() })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => d && mine === seq && setBalance(d.balance))
-        .catch(() => {});
-    };
-    load();
-    window.addEventListener("wallet-changed", load);
-    return () => window.removeEventListener("wallet-changed", load);
-  }, [showBalance]);
-
-  // unread direct messages, refreshed on navigation, after a conversation is read and every 20 s (the conversation list's rate)
-  // plus pending incoming friend requests; a rise since the last check shows a toast
-  const [unread, setUnread] = useState(0);
-  const [requests, setRequests] = useState(0);
   const lastRequests = useRef<number | null>(null);
   useEffect(() => {
-    if (!getToken()) return;
-    let alive = true;
-    const load = () =>
-      fetch(`${API_BASE}/api/messages/unread-count`, { headers: authHeaders() })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (!d || !alive) return;
-          setUnread(d.count);
-          const n: number = d.friendRequests ?? 0;
-          const prev = lastRequests.current;
-          lastRequests.current = n;
-          setRequests(n);
-          if (prev !== null && n > prev && location.pathname !== "/mesajlar")
-            toast(t("community.newFriendRequests", { count: n - prev }), {
-              id: "friend-requests",
-              action: {
-                label: t("community.viewRequests"),
-                onClick: () => navigate({ to: "/mesajlar" }),
-              },
-            });
-        })
-        .catch(() => {});
-    load();
-    const id = window.setInterval(load, 20_000);
-    window.addEventListener("messages-read", load);
-    window.addEventListener("friends-changed", load);
-    return () => {
-      alive = false;
-      window.clearInterval(id);
-      window.removeEventListener("messages-read", load);
-      window.removeEventListener("friends-changed", load);
-    };
-    // t and navigate are stable enough; reload only on navigation
+    if (unreadCounts === undefined) return;
+    const prev = lastRequests.current;
+    lastRequests.current = requests;
+    if (prev !== null && requests > prev && location.pathname !== "/mesajlar")
+      toast(t("community.newFriendRequests", { count: requests - prev }), {
+        id: "friend-requests",
+        action: {
+          label: t("community.viewRequests"),
+          onClick: () => navigate({ to: "/mesajlar" }),
+        },
+      });
+    // only a new count may toast, not a language switch or navigation
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]);
+  }, [unreadCounts]);
 
-  // admins: requests waiting for a decision, on the same 20 s rhythm and after each decision;
-  // a rise since the last check shows a toast unless the admin is already on the Requests page
-  const isAdmin = isAdminRole(currentUser.rawRole);
-  const [pending, setPending] = useState(0);
   const lastPending = useRef<number | null>(null);
   useEffect(() => {
-    if (!isAdmin || !getToken()) return;
-    let alive = true;
-    const load = () =>
-      fetch(`${API_BASE}/api/dashboard/pending-requests`, { headers: authHeaders() })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (!d || !alive) return;
-          const n: number = d.total ?? 0;
-          const prev = lastPending.current;
-          lastPending.current = n;
-          setPending(n);
-          if (prev !== null && n > prev && location.pathname !== "/istekler")
-            toast(t("requests.newPending", { count: n - prev }), {
-              id: "pending-requests",
-              action: {
-                label: t("requests.viewPending"),
-                onClick: () => navigate({ to: "/istekler" }),
-              },
-            });
-        })
-        .catch(() => {});
-    load();
-    const id = window.setInterval(load, 20_000);
-    window.addEventListener("requests-changed", load);
-    return () => {
-      alive = false;
-      window.clearInterval(id);
-      window.removeEventListener("requests-changed", load);
-    };
-    // t and navigate are stable enough; reload on navigation like the message count
+    if (pendingCounts === undefined) return;
+    const prev = lastPending.current;
+    lastPending.current = pending;
+    if (prev !== null && pending > prev && location.pathname !== "/istekler")
+      toast(t("requests.newPending", { count: pending - prev }), {
+        id: "pending-requests",
+        action: {
+          label: t("requests.viewPending"),
+          onClick: () => navigate({ to: "/istekler" }),
+        },
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin, location.pathname]);
-
-  useEffect(() => {
-    const onProfileUpdated = (e: Event) => {
-      const detail = (e as CustomEvent).detail as { name?: string; photoUrl?: string } | undefined;
-
-      setCurrentUser((prev) => ({
-        ...prev,
-        name: detail?.name || prev.name,
-        photo: detail?.photoUrl !== undefined ? detail.photoUrl : prev.photo,
-      }));
-    };
-
-    window.addEventListener("profile-updated", onProfileUpdated as EventListener);
-    return () => window.removeEventListener("profile-updated", onProfileUpdated as EventListener);
-  }, []);
+  }, [pendingCounts]);
 
   const handleLogout = () => {
     clearSession();

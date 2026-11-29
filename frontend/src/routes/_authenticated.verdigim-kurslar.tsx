@@ -11,7 +11,7 @@ import { CreateCourseModal } from "@/components/CreateCourseModal";
 import { CourseGrid } from "@/components/CourseGrid";
 import { TeachingRequestCard } from "@/components/TeachingRequestCard";
 import { teacherOnly } from "@/hooks/useAdminGuard";
-import { getJson, useCategories, useTeachers } from "@/hooks/queries";
+import { getJson, useCategories, useTaughtCourses, useTeachers } from "@/hooks/queries";
 import { API_BASE, type Course, type TeachingRequest } from "@/lib/api";
 import { authHeaders } from "@/lib/auth";
 import { pillButton } from "@/lib/utils";
@@ -26,10 +26,7 @@ function TaughtCoursesPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   // the API answers with the signed-in teacher's own courses and requests
-  const courses = useQuery({
-    queryKey: ["/api/teachers/me/courses"],
-    queryFn: () => getJson<Course[]>("/api/teachers/me/courses"),
-  });
+  const courses = useTaughtCourses();
   const requests = useQuery({
     queryKey: ["/api/teachingrequests/my-requests"],
     queryFn: () => getJson<TeachingRequest[]>("/api/teachingrequests/my-requests"),

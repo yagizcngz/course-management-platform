@@ -18,6 +18,7 @@ import {
   type SystemSetting,
   type Teacher,
   type TeachingRequest,
+  type UnreadCounts,
 } from "@/lib/api";
 import { authHeaders, readError } from "@/lib/auth";
 
@@ -117,8 +118,12 @@ export const useSalesSummary = () =>
   });
 
 /** The signed-in account (/api/profile/me). */
-export const useProfile = () =>
-  useQuery({ queryKey: ["/api/profile/me"], queryFn: () => getJson<Profile>("/api/profile/me") });
+export const useProfile = (enabled = true) =>
+  useQuery({
+    queryKey: ["/api/profile/me"],
+    queryFn: () => getJson<Profile>("/api/profile/me"),
+    enabled,
+  });
 
 /** The viewer's wallet: balance, owned courses and refundable purchases; off until `enabled`. */
 export const useMyWallet = (enabled = true) =>
@@ -136,6 +141,14 @@ export const useMyEnrollments = (enabled = true) =>
     enabled,
   });
 
+/** The signed-in teacher's own courses; off until `enabled`. */
+export const useTaughtCourses = (enabled = true) =>
+  useQuery({
+    queryKey: ["/api/teachers/me/courses"],
+    queryFn: () => getJson<Course[]>("/api/teachers/me/courses"),
+    enabled,
+  });
+
 /** Admin system settings (key, value, description). */
 export const useSystemSettings = () =>
   useQuery({
@@ -144,10 +157,21 @@ export const useSystemSettings = () =>
   });
 
 /** Admin: pending request counts per kind (the Requests tabs). */
-export const usePendingCounts = () =>
+export const usePendingCounts = (enabled = true, refetchInterval?: number) =>
   useQuery({
     queryKey: ["/api/dashboard/pending-requests"],
     queryFn: () => getJson<PendingCounts>("/api/dashboard/pending-requests"),
+    enabled,
+    refetchInterval,
+  });
+
+/** Unread direct messages and pending friend requests, polled every 20 s (the conversation list's rate). */
+export const useUnreadCounts = (enabled = true) =>
+  useQuery({
+    queryKey: ["/api/messages/unread-count"],
+    queryFn: () => getJson<UnreadCounts>("/api/messages/unread-count"),
+    enabled,
+    refetchInterval: 20_000,
   });
 
 /** Admin: every request to teach a course. */

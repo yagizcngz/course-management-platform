@@ -215,7 +215,17 @@ export interface Profile {
   featuredBadges: string[];
 }
 
-/** GET /api/wallet/me, the fields the pages read (the transaction list is left out). */
+/** One wallet entry; amounts are signed (a purchase is negative). */
+export interface WalletTransaction {
+  id: number;
+  amount: number;
+  type: "TopUp" | "Purchase" | "Earning" | "Refund" | "EarningReversal";
+  courseId: number | null;
+  description: string | null;
+  createdAt: string;
+}
+
+/** GET /api/wallet/me. */
 export interface MyWallet {
   balance: number;
   ownedCourseIds: number[];
@@ -224,6 +234,16 @@ export interface MyWallet {
   refundWindowDays: number;
   spent: number;
   earned: number;
+  /** The latest 100 entries, newest first. */
+  transactions: WalletTransaction[];
+  /** Simulated top-up (development only). */
+  topUpEnabled: boolean;
+}
+
+/** GET /api/messages/unread-count. */
+export interface UnreadCounts {
+  count: number;
+  friendRequests: number;
 }
 
 /** GET /api/systemsettings (admin). */
