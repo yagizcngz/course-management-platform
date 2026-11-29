@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { Route } from "../_authenticated.dashboard";
 import { course, fakeToken, teacherRole } from "@/test/fixtures";
@@ -40,4 +41,18 @@ test("failed course lists say so instead of 'no courses'", async () => {
   expect(await screen.findAllByRole("alert")).toHaveLength(2);
   expect(screen.queryByText(i18n.t("dashboard.noCoursesFound"))).toBeNull();
   expect(screen.queryByText(i18n.t("dashboard.noRecommendedCourses"))).toBeNull();
+});
+
+test("an enrolled student can leave the course from its modal", async () => {
+  stubApi({
+    "/api/courses": [course({ title: "Zeta Atölyesi" })],
+    "/api/enrollments/my-courses": [{ courseId: 1, progressPercent: 25 }],
+    "/api/wallet/me": { ownedCourseIds: [1] },
+  });
+  renderPage(Route.options.component!);
+  await userEvent.click(await screen.findByRole("button", { name: "Zeta Atölyesi" }));
+
+  expect(
+    await screen.findByRole("button", { name: i18n.t("courseModal.moreActions") }),
+  ).not.toBeNull();
 });

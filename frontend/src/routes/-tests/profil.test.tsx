@@ -1,8 +1,9 @@
 import { expect, test, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
+import i18n from "@/i18n";
 import { Route } from "../_authenticated.profil";
 import { course, fakeToken, teacherRole } from "@/test/fixtures";
-import { renderPage } from "@/test/routes";
+import { calledPaths, renderPage, stubApi } from "@/test/routes";
 
 vi.mock("@tanstack/react-router", async (actual) => ({
   ...(await actual<typeof import("@tanstack/react-router")>()),
@@ -27,4 +28,27 @@ test("a teacher's profile lists the courses from /api/teachers/me/courses", asyn
   expect(await screen.findByText("Sayısal Yöntemler Atölyesi")).not.toBeNull();
   // the whole catalogue is not downloaded to find them
   expect(fetchMock.mock.calls.some(([url]) => /\/api\/courses$/.test(url))).toBe(false);
+});
+
+// the profile page had its own role names and showed a SuperAdmin as "SUPERADMIN"
+test("a SuperAdmin is labelled as an admin", async () => {
+  stubApi({ "/api/profile/me": { source: "superadmin", firstName: "Root", lastName: "User" } });
+  localStorage.setItem("jwt_token", fakeToken({ sub: "1", [teacherRole]: "SuperAdmin" }));
+  renderPage(Route.options.component!);
+
+  expect(await screen.findByText(i18n.t("profile.roles.admin"))).not.toBeNull();
+  expect(screen.queryByText(/superadmin/i)).toBeNull();
+});
+
+// an effect listing t re-ran on every language switch: it reloaded the profile and wiped unsaved edits
+test("switching the language does not reload the profile", async () => {
+  const api = stubApi({ "/api/profile/me": { source: "user", firstName: "Ada", lastName: "L" } });
+  localStorage.setItem("jwt_token", fakeToken({ sub: "1", [teacherRole]: "User" }));
+  renderPage(Route.options.component!);
+  await screen.findAllByText(/Ada/);
+  const before = calledPaths(api).filter((p) => p === "/api/profile/me").length;
+
+  await act(() => i18n.changeLanguage("tr"));
+  await act(() => i18n.changeLanguage("en"));
+  expect(calledPaths(api).filter((p) => p === "/api/profile/me")).toHaveLength(before);
 });

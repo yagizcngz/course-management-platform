@@ -48,3 +48,19 @@ test("a failed course load says so instead of 'no courses found'", async () => {
   expect((await screen.findByRole("alert")).textContent).toBe(i18n.t("common.loadFailed"));
   expect(screen.queryByText(i18n.t("courses.notFound"))).toBeNull();
 });
+
+test("an enrolled student can leave the course from its modal", async () => {
+  localStorage.setItem("jwt_token", fakeToken({ sub: "5", [teacherRole]: "User" }));
+  stubApi({
+    "/api/courses": [course({ title: "Zeta Atölyesi" })],
+    "/api/enrollments/my-courses": [{ courseId: 1, progressPercent: 25 }],
+    "/api/wallet/me": { ownedCourseIds: [1] },
+  });
+  renderPage(Route.options.component!);
+  const [title] = await screen.findAllByRole("button", { name: "Zeta Atölyesi" });
+  await userEvent.click(title);
+
+  expect(
+    await screen.findByRole("button", { name: i18n.t("courseModal.moreActions") }),
+  ).not.toBeNull();
+});

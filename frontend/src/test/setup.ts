@@ -25,6 +25,19 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+// nor IntersectionObserver, which the public pages use to reveal sections on scroll
+globalThis.IntersectionObserver ??= class {
+  root = null;
+  rootMargin = "";
+  thresholds = [];
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+} as unknown as typeof IntersectionObserver;
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
