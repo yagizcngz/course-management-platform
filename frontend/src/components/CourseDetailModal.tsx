@@ -468,7 +468,7 @@ export function CourseDetailModal({
           {(isAdminRole || isTeacherOfThisCourse) && !isEditing && (
             <button
               onClick={handleStartEdit}
-              className="flex items-center gap-1.5 text-xs font-bold bg-accent text-accent-foreground rounded-md px-3 py-1.5 hover:opacity-90 shadow-sm transition-all"
+              className="flex items-center gap-1.5 text-xs font-bold bg-accent text-accent-foreground rounded-md px-3 py-1.5 hover:opacity-90 shadow-sm transition-opacity"
             >
               <Edit2 className="size-3.5" />
               {t("courseModal.editCourse")}
@@ -575,7 +575,7 @@ export function CourseDetailModal({
                             e.stopPropagation();
                             handleTeachRequest();
                           }}
-                          className="flex w-full items-center gap-1.5 text-xs font-bold text-primary rounded-md px-3 py-2 hover:bg-primary hover:text-primary-foreground active:bg-primary/90 transition-all"
+                          className="flex w-full items-center gap-1.5 text-xs font-bold text-primary rounded-md px-3 py-2 hover:bg-primary hover:text-primary-foreground active:bg-primary/90 transition-colors"
                         >
                           <BookOpen className="size-3.5" />
                           {t("courseModal.teachCourse")}

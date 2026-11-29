@@ -447,7 +447,7 @@ function BarTrend({
                 {tooltip(d.raw)}
               </div>
               <div
-                className="w-full bg-accent/80 hover:bg-accent transition-all duration-500 rounded-t-sm"
+                className="w-full bg-accent/80 hover:bg-accent transition-[height,background-color] duration-500 rounded-t-sm"
                 style={{ height: `${(d.raw / max) * 200}px` }}
               />
             </div>

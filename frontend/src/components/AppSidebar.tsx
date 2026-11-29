@@ -438,7 +438,7 @@ export function AppSidebar() {
                   key={item.to}
                   to={item.to}
                   onClick={() => setMenuOpen(false)}
-                  className={`flex items-center gap-2 rounded-md px-2 py-2 text-sm transition-all ${
+                  className={`flex items-center gap-2 rounded-md px-2 py-2 text-sm transition-colors ${
                     isActive
                       ? "bg-secondary text-foreground font-medium"
                       : "text-sidebar-foreground hover:bg-secondary hover:text-foreground"
@@ -452,7 +452,7 @@ export function AppSidebar() {
             <div className="my-1 h-px bg-border" />
             <button
               onClick={handleLogout}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-destructive transition-all hover:bg-foreground/5"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-destructive transition-colors hover:bg-foreground/5"
             >
               <LogOut className="h-4 w-4" />
               {t("sidebar.logout")}

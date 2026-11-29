@@ -100,7 +100,7 @@ export function StarInput({
             onChange(next);
             (e.currentTarget.parentElement?.children[next - 1] as HTMLElement | undefined)?.focus();
           }}
-          className="rounded p-0.5 text-gold transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+          className="rounded p-0.5 text-gold transition-colors hover:bg-gold/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
         >
           <Star className={cn("size-6", n <= shown && "fill-current")} strokeWidth={1.5} />
         </button>

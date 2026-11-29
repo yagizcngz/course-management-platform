@@ -220,7 +220,7 @@ function HomePage() {
             right={
               <button
                 onClick={() => setShowAllPopular(!showAllPopular)}
-                className="text-xs font-mono text-accent hover:underline transition-all"
+                className="text-xs font-mono text-accent hover:underline"
               >
                 {showAllPopular ? t("dashboard.showLess") : t("dashboard.showMore")}
               </button>
@@ -257,7 +257,7 @@ function HomePage() {
                         <Link
                           to="/katalog"
                           search={{ category: group.category }}
-                          className="text-xs font-mono text-accent hover:underline transition-all"
+                          className="text-xs font-mono text-accent hover:underline"
                         >
                           {t("dashboard.showMore")}
                         </Link>

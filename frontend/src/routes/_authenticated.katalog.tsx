@@ -584,7 +584,7 @@ function CoursesPage() {
                               onClick={(e) =>
                                 handleTeachCourseRequest(e, currentId as string | number)
                               }
-                              className="bg-primary text-primary-foreground px-3 py-1 rounded hover:opacity-90 shadow-sm transition-all font-medium text-xs"
+                              className="bg-primary text-primary-foreground px-3 py-1 rounded hover:opacity-90 shadow-sm transition-opacity font-medium text-xs"
                             >
                               {t("courseModal.teachCourse")}
                             </button>
