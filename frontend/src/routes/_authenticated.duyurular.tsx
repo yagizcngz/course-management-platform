@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageHeader";
+import { LoadFailed } from "@/components/LoadFailed";
 
 import { authHeaders, isAdminRole, parseJwt, readError, getToken } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -35,6 +36,7 @@ function AnnouncementsPage() {
   const { t, i18n } = useTranslation();
   const [announcements, setAnnouncements] = useState<AnnouncementData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -45,11 +47,10 @@ function AnnouncementsPage() {
     const headers = authHeaders();
     try {
       const res = await fetch(`${API_BASE}/api/announcements`, { headers });
-      if (res.ok) {
-        setAnnouncements(await res.json());
-      }
+      if (res.ok) setAnnouncements(await res.json());
+      setLoadFailed(!res.ok);
     } catch {
-      toast.error(i18next.t("common.loadFailed"));
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -133,6 +134,8 @@ function AnnouncementsPage() {
               <div className="py-4 text-center text-muted-foreground text-xs border border-border bg-card animate-pulse">
                 {t("common.loading")}
               </div>
+            ) : loadFailed ? (
+              <LoadFailed />
             ) : announcements.length === 0 ? (
               <div className="py-8 text-center text-muted-foreground text-sm border border-border bg-card rounded-lg">
                 {t("dashboard.noAnnouncements")}
