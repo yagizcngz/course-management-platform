@@ -4,7 +4,9 @@ using EdTechApi.API.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using EdTechApi.Business.Services;
+using EdTechApi.Core.Constants;
 using EdTechApi.Core.Entities;
+using EdTechApi.Core.Exceptions;
 using EdTechApi.DataAccess.Context;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -96,6 +98,21 @@ namespace EdTechApi.Tests
             await new FriendsController(Db) { ControllerContext = new() { HttpContext = new DefaultHttpContext { User = me } } }.Send(other.Id);
 
             Assert.Equal("Accepted", Assert.Single(Db.Friendships.AsNoTracking()).Status);
+        }
+
+        [Fact]
+        public async Task Buying_a_course_twice_at_once_is_a_conflict_and_charges_nothing()
+        {
+            var course = new Course { Title = "Paid", Price = 40m, MaxCapacity = 10, Category = Cat("Genel") };
+            Db.Courses.Add(course);
+            Db.Users.Single(u => u.Id == _userId).Balance = 100m;
+            Db.SaveChanges();
+            // the purchase runs in a transaction on the shared connection, so the winner's row goes in through it
+            _race.Next = () => Db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO Enrollments (StudentId, CourseId, Grade, EnrollmentDate, Status, IsDeleted) VALUES ({_studentId}, {course.Id}, 0, {DateTime.UtcNow}, {EnrollmentStatus.InProgress}, 0)");
+
+            await Assert.ThrowsAsync<ConflictException>(() => Wallet().PurchaseCourseAsync(Db.Users.Single(u => u.Id == _userId), course.Id));
+            Assert.Equal(100m, Balance());
         }
 
         private WalletService Wallet() => new(Db, new EnrollmentService(Db));

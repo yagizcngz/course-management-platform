@@ -53,7 +53,17 @@ namespace EdTechApi.Business.Services
             };
 
             await _context.Enrollments.AddAsync(enrollment);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // a parallel request enrolled first (unique index); the caller's transaction rolls back, e.g. the purchase debit
+                if (await _context.Enrollments.AnyAsync(e => e.StudentId == studentId && e.CourseId == courseId))
+                    throw new ConflictException("Öğrenci bu kursa zaten kayıtlı.");
+                throw;
+            }
             if (tx != null) await tx.CommitAsync();
         }
 
