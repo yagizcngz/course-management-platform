@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Edit2, X } from "lucide-react";
 import { Modal, ModalTitle } from "@/components/Modal";
 import { ProfileRecord } from "@/components/ProfileModal";
+import { resolveImageSrc } from "@/lib/courses";
 import { dynamicLabel } from "@/lib/dynamicText";
 import { initialsOf } from "@/lib/utils";
 import { PersonEditForm } from "./PersonEditForm";
@@ -72,7 +73,7 @@ export function PersonProfileModal({
           <div className="relative mb-4 mt-2">
             {person.profilePictureUrl ? (
               <img
-                src={person.profilePictureUrl}
+                src={resolveImageSrc(person.profilePictureUrl)}
                 alt={t("profile.photoAlt")}
                 className="size-24 rounded-full object-cover shadow-md border border-border"
               />

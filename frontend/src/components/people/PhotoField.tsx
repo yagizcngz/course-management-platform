@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Upload, Link2 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
+import { resolveImageSrc } from "@/lib/courses";
 import { readError, uploadHeaders } from "@/lib/auth";
 import { initialsOf } from "@/lib/utils";
 import { inputClass } from "./fields";
@@ -65,7 +66,7 @@ export function PhotoField({
     <div className="flex flex-col items-center gap-3">
       {url ? (
         <img
-          src={url.startsWith("http") || url.startsWith("data:") ? url : `${API_BASE}${url}`}
+          src={resolveImageSrc(url)}
           alt={t("common.preview")}
           className="size-20 rounded-full object-cover border border-border"
         />
