@@ -97,8 +97,8 @@ namespace EdTechApi.Business.Services
                 throw new DomainException("Seçtiğiniz branşlar zaten mevcut branşlarınız.");
             await EnsureNoOrphanedCoursesAsync(teacher, branches);
 
-            // new request replaces the pending previous one
-            await CancelBranchRequestAsync(teacherId);
+            // new request replaces the pending previous one, in the same save: a failed insert keeps the old one
+            await MarkPendingCancelledAsync(teacherId);
             _context.BranchChangeRequests.Add(new BranchChangeRequest
             {
                 TeacherId = teacherId,
@@ -111,6 +111,13 @@ namespace EdTechApi.Business.Services
 
         public async Task<bool> CancelBranchRequestAsync(int teacherId)
         {
+            var cancelled = await MarkPendingCancelledAsync(teacherId);
+            await _context.SaveChangesAsync();
+            return cancelled;
+        }
+
+        private async Task<bool> MarkPendingCancelledAsync(int teacherId)
+        {
             var pending = await _context.BranchChangeRequests
                 .Where(r => r.TeacherId == teacherId && r.Status == RequestStatus.Pending).ToListAsync();
             foreach (var r in pending)
@@ -118,7 +125,6 @@ namespace EdTechApi.Business.Services
                 r.Status = RequestStatus.Cancelled;
                 r.ReviewedAt = DateTime.UtcNow;
             }
-            await _context.SaveChangesAsync();
             return pending.Count > 0;
         }
 
