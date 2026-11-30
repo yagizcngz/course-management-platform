@@ -85,8 +85,8 @@ A modern, role-based educational management and online course platform built wit
 * **Build Tool:** Vite with TanStack Start
 * **Styling & UI:** Tailwind CSS v4, Radix UI primitives, Lucide React icons
 * **Internationalization:** `i18next` & `react-i18next` (Seamless English / Turkish runtime toggle)
-* **Data Visualization & Notifications:** Recharts, Sonner toasts
-* **State & Forms:** React Hook Form, TanStack Query
+* **Notifications:** Sonner toasts
+* **Server state:** TanStack Query
 
 ---
 
@@ -236,7 +236,7 @@ fails when a key is missing in one language, an English value is still Turkish, 
 ## Tests
 
 * Backend: `dotnet test backend/EdTechApi.Tests` (xUnit, in-memory SQLite: wallet, sign-up, roles, token identity, email change, uploads, account closing and cleanup, forum, friends, messages, badges, video completion).
-* Frontend: `npm test` in `frontend` (Node's test runner: watch-progress rules, course filters, search, badges and the book scene's no-collision layout), plus `npm run build`, `npm run lint` and `npm run i18n:check`.
+* Frontend: `npm test` in `frontend` runs Node's test runner (`scripts/*.test.ts`: watch-progress rules, course filters, search, badges and the book scene's no-collision layout) and then Vitest (component and hook tests under `src`), plus `npm run typecheck`, `npm run build`, `npm run lint` and `npm run i18n:check`.
 
 ---
 
