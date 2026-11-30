@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, User as UserIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -11,6 +12,7 @@ import { Panel, field } from "./ui";
 /** Username and e-mail (changed with a code sent to the new address), plus a link to the profile. */
 export function AccountTab({ profile }: { profile: Profile }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [username, setUsername] = useState(profile.username);
   const [email, setEmail] = useState(profile.email);
   // e-mail change: the current password sends a code to the new address, the code confirms it
@@ -70,6 +72,7 @@ export function AccountTab({ profile }: { profile: Profile }) {
       toast.success(t("settings.success"));
       setCodeSent(false);
       setEmailCode("");
+      queryClient.invalidateQueries({ queryKey: ["/api/profile/me"] }); // other pages read the address from it
     } else {
       if (
         !(await send(
