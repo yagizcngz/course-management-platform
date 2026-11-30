@@ -87,9 +87,9 @@ export const findEnrollment = <E extends Pick<Enrollment, "courseId">>(
 /**
  * A participant's standing on a course, the one rule every view reads: enrolled (by progress),
  * "owned" (bought or finished earlier but not enrolled now: rejoining is free, buying again is
- * blocked, as on the API) or "none".
+ * blocked, as on the API), "none", or "unknown" while the participant's lists have not loaded.
  */
-export type CourseRelation = CourseStatus | "owned" | "none";
+export type CourseRelation = CourseStatus | "owned" | "none" | "unknown";
 export const courseRelation = (
   courseId: number,
   myCourses: Pick<Enrollment, "courseId" | "progressPercent">[],
@@ -99,7 +99,7 @@ export const courseRelation = (
   if (enrollment) return courseStatus(enrollment.progressPercent);
   return ownedIds.includes(courseId) ? "owned" : "none";
 };
-export const isEnrolledIn = (r: CourseRelation) => r !== "owned" && r !== "none";
+export const isEnrolledIn = (r: CourseRelation) => r !== "owned" && r !== "none" && r !== "unknown";
 
 /** An unrefunded purchase from /api/wallet/me (`purchases`), with the API's refund verdict. */
 export interface ActivePurchase {

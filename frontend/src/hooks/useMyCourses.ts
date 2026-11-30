@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { authHeaders, getRoleFromToken, isAdminRole, readError, getToken } from "@/lib/auth";
 import { API_BASE } from "@/lib/api";
 import { useMyEnrollments, useMyWallet } from "@/hooks/queries";
-import { courseRelation } from "@/lib/courses";
+import { courseRelation, type CourseRelation } from "@/lib/courses";
 import { refreshCourseStats } from "@/lib/courseStats";
 
 /** Fired after a join, leave, purchase or refund, so every mounted course list refetches. */
@@ -73,8 +73,12 @@ export function useMyCourses() {
   const myCourses = mine.data;
   const ownedIds = wallet.data?.ownedCourseIds;
   const relation = useCallback(
-    (courseId: number) => courseRelation(courseId, myCourses ?? [], ownedIds ?? []),
-    [myCourses, ownedIds],
+    (courseId: number): CourseRelation =>
+      // loading or failed: "none" would offer an owned course for sale
+      participant && (!myCourses || !ownedIds)
+        ? "unknown"
+        : courseRelation(courseId, myCourses ?? [], ownedIds ?? []),
+    [participant, myCourses, ownedIds],
   );
   return { relation };
 }

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import type { CourseRelation } from "@/lib/courses";
 
-const STATUS_LABEL: Record<Exclude<CourseRelation, "none">, string> = {
+const STATUS_LABEL: Record<Exclude<CourseRelation, "none" | "unknown">, string> = {
   completed: "myCourses.completedBadge",
   inProgress: "dashboard.inProgress",
   notStarted: "myCourses.notStarted",
@@ -14,7 +14,7 @@ const STATUS_LABEL: Record<Exclude<CourseRelation, "none">, string> = {
 export function CourseStatusPill({ status }: { status: CourseRelation }) {
   const { t } = useTranslation();
   const done = status === "completed";
-  if (status === "none") return null;
+  if (status === "none" || status === "unknown") return null;
   return (
     <span
       className={cn(

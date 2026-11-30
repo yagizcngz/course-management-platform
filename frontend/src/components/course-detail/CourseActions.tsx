@@ -138,7 +138,7 @@ export function CourseActions({
         <p className="text-xs text-muted-foreground max-w-xs">
           {t("backendErrors.teacherGonePurchase")}
         </p>
-      ) : (
+      ) : relation === "unknown" ? null : ( // an owned course must not offer a purchase before the lists load
         <button
           type="button"
           onClick={needsPurchase || !onJoin ? onOpenPage : onJoin}

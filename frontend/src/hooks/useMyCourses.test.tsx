@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { notifyCoursesChanged, useMyCourses } from "./useMyCourses";
 import { fakeToken } from "@/test/fixtures";
+import { clearSession } from "@/lib/auth";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
@@ -35,6 +36,21 @@ const mount = () =>
       </QueryClientProvider>
     ),
   });
+
+// "none" used to be the answer before the lists arrived or after they failed, so an owned course offered a purchase
+test("an owned course is not reported as buyable while the lists load or after they fail", async () => {
+  answers["/api/wallet/me"] = 500;
+  const { result } = mount();
+  expect(result.current.relation(3)).toBe("unknown");
+  await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  expect(result.current.relation(3)).toBe("unknown");
+});
+
+test("a guest's relation stays none", () => {
+  clearSession();
+  const { result } = mount();
+  expect(result.current.relation(3)).toBe("none");
+});
 
 // a failed wallet fetch used to be ignored, so owned courses showed as buyable without a word
 test("a failed wallet fetch is reported", async () => {
