@@ -17,7 +17,7 @@ export const Route = createFileRoute("/kategoriler")({
       { title: i18next.t("pageTitles.categories") },
       {
         name: "description",
-        content: "E-Kurs'taki tüm alanlar, kapsamları, kursları ve eğitmenleri.",
+        content: i18next.t("pageDescriptions.categories"),
       },
     ],
   }),

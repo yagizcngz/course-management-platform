@@ -2258,6 +2258,17 @@
       "profile": "My profile — E-Kurs",
       "reports": "Reports — E-Kurs"
     },
+    "pageDescriptions": {
+      "app": "A modern, secure, REST-based EdTech panel for managing students, courses and enrollments.",
+      "courses": "Every course on E-Kurs: search, and filter by field, topic, rating, length, level, language and price.",
+      "profile": "View and update your profile.",
+      "dashboard": "Popular courses and a summary of the platform.",
+      "enrollments": "View and manage student enrollments.",
+      "reports": "The platform's performance and revenue reports.",
+      "instructors": "E-Kurs instructors: their branches, backgrounds and the courses they teach.",
+      "categories": "Every field on E-Kurs, with its scope, courses and instructors.",
+      "community": "The E-Kurs community: questions, resources and study groups in topic channels."
+    },
     "pager": {
       "label": "Pages",
       "prev": "Previous",

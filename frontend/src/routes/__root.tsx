@@ -75,16 +75,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: i18n.t("pageTitles.app") },
-      {
-        name: "description",
-        content:
-          "Öğrenci ve kurs yönetimi için modern, güvenli ve REST tabanlı EdTech yönetim paneli.",
-      },
-      { property: "og:title", content: "E-Kurs Yönetim Paneli" },
-      {
-        property: "og:description",
-        content: "EdTech için ölçeklenebilir öğrenci, kurs ve kayıt yönetimi.",
-      },
+      { name: "description", content: i18n.t("pageDescriptions.app") },
+      { property: "og:title", content: i18n.t("pageTitles.app") },
+      { property: "og:description", content: i18n.t("pageDescriptions.app") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

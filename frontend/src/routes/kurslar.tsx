@@ -44,11 +44,7 @@ export const Route = createFileRoute("/kurslar")({
   head: () => ({
     meta: [
       { title: i18next.t("pageTitles.courses") },
-      {
-        name: "description",
-        content:
-          "E-Kurs'taki tüm kurslar: ara; alana, konuya, puana, süreye, seviyeye, dile ve fiyata göre süz.",
-      },
+      { name: "description", content: i18next.t("pageDescriptions.courses") },
     ],
   }),
   component: CoursesCatalog,

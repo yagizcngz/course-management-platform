@@ -39,7 +39,7 @@ export const Route = createFileRoute("/topluluk")({
       { title: i18next.t("pageTitles.community") },
       {
         name: "description",
-        content: "E-Kurs topluluğu: konu kanallarında sorular, kaynaklar ve çalışma grupları.",
+        content: i18next.t("pageDescriptions.community"),
       },
     ],
   }),

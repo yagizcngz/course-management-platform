@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: i18next.t("pageTitles.dashboard") },
-      { name: "description", content: "Popüler kurslar ve platform özeti." },
+      { name: "description", content: i18next.t("pageDescriptions.dashboard") },
     ],
   }),
   component: HomePage,

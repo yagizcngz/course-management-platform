@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/profil")({
   head: () => ({
     meta: [
       { title: i18next.t("pageTitles.profile") },
-      { name: "description", content: "Kullanıcı profilini görüntüle ve güncelle." },
+      { name: "description", content: i18next.t("pageDescriptions.profile") },
     ],
   }),
   component: ProfilePage,

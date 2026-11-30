@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/kayitlar")({
   head: () => ({
     meta: [
       { title: i18next.t("pageTitles.enrollments") },
-      { name: "description", content: "Öğrenci kayıtlarını görüntüle ve yönet." },
+      { name: "description", content: i18next.t("pageDescriptions.enrollments") },
     ],
   }),
   component: adminOnly(EnrollmentsPage),

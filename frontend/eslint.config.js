@@ -47,6 +47,12 @@ const literalTitle = {
     "Property[key.name='title']:matches([value.type='Literal'], [value.type='TemplateLiteral'][value.expressions.length=0])",
   message: "Page titles come from i18n.t() so they follow a language switch.",
 };
+const literalDescription = {
+  selector:
+    "ObjectExpression:has(Property[value.value=/description$/]) > Property[key.name='content'][value.type='Literal']",
+  message:
+    "Page descriptions come from i18n.t() (pageDescriptions) so they follow a language switch.",
+};
 const i18nText = [fallback, errorFallback, turkishDefault];
 const restrict = (...rules) => ({ "no-restricted-syntax": ["error", ...rules] });
 
@@ -94,7 +100,15 @@ export default defineConfig(
   },
   {
     files: ["src/routes/*.{ts,tsx}"],
-    rules: restrict(overlay, bearer, token, ...i18nText, turkishJsx, literalTitle),
+    rules: restrict(
+      overlay,
+      bearer,
+      token,
+      ...i18nText,
+      turkishJsx,
+      literalTitle,
+      literalDescription,
+    ),
   },
   { files: ["src/components/ui/**"], rules: restrict(bearer, token, ...i18nText) },
   { files: ["src/components/Modal.tsx"], rules: restrict(bearer, token, ...i18nText, turkishJsx) },

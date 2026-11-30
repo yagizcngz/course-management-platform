@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/raporlar")({
   head: () => ({
     meta: [
       { title: i18next.t("pageTitles.reports") },
-      { name: "description", content: "Platformun performans ve gelir raporları." },
+      { name: "description", content: i18next.t("pageDescriptions.reports") },
     ],
   }),
   component: adminOnly(ReportsPage),

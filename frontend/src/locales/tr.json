@@ -2141,6 +2141,17 @@
       "profile": "Profilim — E-Kurs",
       "reports": "Raporlar — E-Kurs"
     },
+    "pageDescriptions": {
+      "app": "Öğrenci, kurs ve kayıt yönetimi için modern, güvenli ve REST tabanlı EdTech yönetim paneli.",
+      "courses": "E-Kurs'taki tüm kurslar: ara; alana, konuya, puana, süreye, seviyeye, dile ve fiyata göre süz.",
+      "profile": "Kullanıcı profilini görüntüle ve güncelle.",
+      "dashboard": "Popüler kurslar ve platform özeti.",
+      "enrollments": "Öğrenci kayıtlarını görüntüle ve yönet.",
+      "reports": "Platformun performans ve gelir raporları.",
+      "instructors": "E-Kurs eğitmenleri: branşları, özgeçmişleri ve verdikleri kurslar.",
+      "categories": "E-Kurs'taki tüm alanlar, kapsamları, kursları ve eğitmenleri.",
+      "community": "E-Kurs topluluğu: konu kanallarında sorular, kaynaklar ve çalışma grupları."
+    },
     "pager": {
       "label": "Sayfalar",
       "prev": "Önceki",
