@@ -58,7 +58,7 @@ interface Friends {
 const POLL_MS = 10_000;
 
 async function api<T>(path: string, fallback: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}/api/${path}`, { headers: authHeaders(), ...init });
+  const res = await fetch(`${API_BASE}/api/${path}`, { ...init, headers: authHeaders() });
   if (!res.ok) throw new Error(await readError(res, fallback));
   return res.status === 204 ? (undefined as T) : res.json();
 }
