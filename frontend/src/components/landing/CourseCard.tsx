@@ -80,7 +80,7 @@ export function CourseCard({
   );
 }
 
-/** Finds a course's teacher by id, falling back to the instructor name for older courses. */
+/** Finds a course's teacher by id (none for a course without a teacher). */
 function teacherOf(course: LandingCourse, teachers: TeacherSummary[]) {
   return teachers.find(
     (t) => course.teacherId != null && String(t.id) === String(course.teacherId),

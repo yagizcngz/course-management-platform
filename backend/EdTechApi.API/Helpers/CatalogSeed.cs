@@ -8,7 +8,7 @@ namespace EdTechApi.API.Helpers
 {
     // Categories (in all environments) and demo catalog (teacher, student, course, lesson, enrollment; Development only).
     // Idempotent: categories match by name, teacher/student by email, courses by title, lessons by course+title.
-    // Seed records are made "etkin" on every startup: restored if soft-deleted, category reset to seed
+    // Seed records are made active on every startup: restored if soft-deleted, category reset to seed
     // category (search and filters rely on this), description updated only if empty/placeholder.
     public static class CatalogSeed
     {

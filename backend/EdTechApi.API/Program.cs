@@ -87,7 +87,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
         // User is looked up by immutable Id in token; even with an unexpired token, requests from a closed account
-        // are rejected. Role must also match database: demoted admin/instructor cannot stay in that role for 3 more hours with old token.
+        // are rejected. Role must also match database: demoted admin/instructor cannot keep that role with an old token for the rest of its lifetime.
         options.Events = new JwtBearerEvents
         {
             OnTokenValidated = async ctx =>

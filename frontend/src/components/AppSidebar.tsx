@@ -245,7 +245,6 @@ export function AppSidebar() {
       </Link>
 
       <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
-        {/* menuItems yerine visibleMenuItems map ediliyor */}
         {visibleMenuItems.map((item) => {
           const isActive = location.pathname === item.url;
           const Icon = item.icon;
