@@ -84,11 +84,13 @@ function TaughtCoursesPage() {
 
         <section>
           <h2 className="text-xl font-bold mb-6">{t("courses.myTeachingRequests")}</h2>
-          {requests.isError ? (
+          {requests.isPending ? (
+            <p className="text-muted-foreground">{t("common.loading")}</p>
+          ) : requests.isError ? (
             <p role="alert" className={emptyBox}>
               {requests.error.message}
             </p>
-          ) : !requests.data?.length ? (
+          ) : !requests.data.length ? (
             <p className={emptyBox}>{t("courses.noTeachingRequests")}</p>
           ) : (
             <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">

@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import i18n from "@/i18n";
 import { Route } from "../_authenticated.verdigim-kurslar";
 import { course, fakeToken, teacher, teacherRole } from "@/test/fixtures";
 import { renderPage, stubApi } from "@/test/routes";
@@ -38,4 +39,23 @@ test("a teacher creates a course through the labelled form", async () => {
   const body = JSON.parse(String(init!.body));
   expect(body).toMatchObject({ title: "Olasılık", categoryId: 5, maxCapacity: 20, price: 0 });
   expect(body).not.toHaveProperty("teacherId");
+});
+
+// the requests list said "no teaching requests" while it was still loading
+test("the teaching requests say loading until they arrive", async () => {
+  localStorage.setItem("jwt_token", fakeToken({ sub: "70", [teacherRole]: "Teacher" }));
+  const answered = stubApi({ "/api/teachers/me/courses": [] });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string, init?: RequestInit) =>
+      url.includes("/api/teachingrequests/my-requests")
+        ? new Promise(() => {})
+        : answered(url, init),
+    ),
+  );
+  renderPage(Route.options.component!);
+
+  const section = (await screen.findByText(i18n.t("courses.myTeachingRequests"))).parentElement!;
+  await waitFor(() => expect(section.textContent).toContain(i18n.t("common.loading")));
+  expect(section.textContent).not.toContain(i18n.t("courses.noTeachingRequests"));
 });
