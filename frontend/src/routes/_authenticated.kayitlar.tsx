@@ -229,13 +229,19 @@ function EnrollmentsPage() {
               <tbody className="divide-y divide-border">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
+                    <td
+                      colSpan={isEditMode ? 6 : 5}
+                      className="px-6 py-12 text-center text-muted-foreground"
+                    >
                       {t("enrollments.loading")}
                     </td>
                   </tr>
                 ) : filteredEnrollments.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
+                    <td
+                      colSpan={isEditMode ? 6 : 5}
+                      className="px-6 py-12 text-center text-muted-foreground"
+                    >
                       {t("enrollments.notFound")}
                     </td>
                   </tr>
