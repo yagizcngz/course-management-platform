@@ -215,6 +215,7 @@ export function AppSidebar() {
 
   const handleLogout = () => {
     clearSession();
+    queryClient.clear(); // the next account must not see this one's cached answers
     navigate({ to: "/" });
   };
 

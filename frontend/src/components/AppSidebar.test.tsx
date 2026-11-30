@@ -1,5 +1,7 @@
 import { expect, test, vi } from "vitest";
-import { act, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "@/i18n";
 import { AppSidebar } from "./AppSidebar";
 import { fakeToken, teacherRole } from "@/test/fixtures";
@@ -39,4 +41,24 @@ test("the sidebar's role label says admin for a SuperAdmin and follows a languag
   await act(() => i18n.changeLanguage("tr"));
   expect(screen.getByText(i18n.t("profile.roles.admin"))).not.toBeNull();
   await act(() => i18n.changeLanguage("en"));
+});
+
+// sign-out kept the cache, so the previous account's profile and wallet stayed in memory until the next sign-in
+test("signing out drops the cached answers", async () => {
+  signIn("Teacher");
+  stubApi({
+    "/api/profile/me": { firstName: "Ada", lastName: "Lovelace", profilePictureUrl: null },
+    "/api/messages/unread-count": { count: 0, friendRequests: 0 },
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const clear = vi.spyOn(client, "clear");
+  render(
+    <QueryClientProvider client={client}>
+      <AppSidebar />
+    </QueryClientProvider>,
+  );
+
+  await userEvent.click(await screen.findByText("Ada Lovelace"));
+  await userEvent.click(await screen.findByRole("button", { name: i18n.t("sidebar.logout") }));
+  expect(clear).toHaveBeenCalled();
 });
