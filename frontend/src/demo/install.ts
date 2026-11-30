@@ -1,5 +1,6 @@
 // Demo builds (VITE_DEMO=true) answer every /api request in the browser from the recorded snapshot (./api.ts);
 // nothing reaches a server. Imported first by router.tsx so the patch is in place before any component fetches.
+import { clearSession } from "@/lib/auth";
 import { createDemoApi, DEMO_ACCOUNTS, type Role, type Snapshot } from "./api";
 
 export const IS_DEMO = import.meta.env.VITE_DEMO === "true";
@@ -54,5 +55,8 @@ if (IS_DEMO && typeof window !== "undefined") {
       })
       // a snapshot that fails to load leaves the visitor signed out on the page they opened
       .catch((e) => console.error("demo sign-in failed", e)); // eslint-disable-line no-console
+  } else if (location.pathname === "/") {
+    // the plain demo link opens the home page, not the dashboard of an earlier ?demo= visit
+    clearSession();
   }
 }
