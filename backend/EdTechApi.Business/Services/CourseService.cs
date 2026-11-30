@@ -11,6 +11,8 @@ namespace EdTechApi.Business.Services
     public class CourseService : ICourseService
     {
         private readonly AppDbContext _context;
+        // popular/recommended are short lists; a negative count would mean "no limit" to some databases
+        public const int MaxShortListCount = 20;
 
         public CourseService(AppDbContext context)
         {
@@ -47,8 +49,8 @@ namespace EdTechApi.Business.Services
         {
             return await _context.Courses
                 .AsNoTracking()
-                .OrderByDescending(c => c.Enrollments.Count)
-                .Take(count)
+                .OrderByDescending(c => c.Enrollments.Count).ThenBy(c => c.Id)
+                .Take(Math.Clamp(count, 0, MaxShortListCount))
                 .Select(CourseDto.FromEntity)
                 .ToListAsync();
         }
@@ -228,7 +230,7 @@ namespace EdTechApi.Business.Services
                 .AsNoTracking()
                 .Where(c => !enrolledCourseIds.Contains(c.Id))
                 .OrderByDescending(c => c.CreatedAt)
-                .Take(count)
+                .Take(Math.Clamp(count, 0, MaxShortListCount))
                 .Select(CourseDto.FromEntity)
                 .ToListAsync();
         }

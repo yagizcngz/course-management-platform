@@ -126,5 +126,19 @@ namespace EdTechApi.Tests
             Assert.Equal(["Title", "ImageUrl", "MaxCapacity", "Price", "CategoryId", "Level", "Topic"],
                 bad.Errors.Select(e => e.PropertyName).ToArray());
         }
+
+        // the count came straight from the query string: -1 returned every course, 1000 as many as asked
+        [Theory]
+        [InlineData(-1, 0)]
+        [InlineData(1000, CourseService.MaxShortListCount)]
+        public async Task Popular_and_recommended_lists_stay_short(int count, int expected)
+        {
+            for (var i = 0; i < CourseService.MaxShortListCount + 2; i++)
+                Db.Courses.Add(new Course { Title = $"C{i}", MaxCapacity = 10, Category = Cat("Yazılım") });
+            Db.SaveChanges();
+
+            Assert.Equal(expected, (await _courses.GetPopularCoursesAsync(count)).Count());
+            Assert.Equal(expected, (await _courses.GetRecommendedCoursesAsync(studentId: 0, count)).Count());
+        }
     }
 }
