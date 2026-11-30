@@ -15,6 +15,7 @@ import {
   type UserCard,
 } from "@/components/ProfileModal";
 import { authHeaders, readError } from "@/lib/auth";
+import { LoadFailed } from "@/components/LoadFailed";
 import { TOPICS, fullName, roleLabel } from "@/lib/community";
 import { cn, formatDateTime } from "@/lib/utils";
 
@@ -300,9 +301,11 @@ function FriendsPanel({
   const { t } = useTranslation();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<UserCard[]>([]);
+  const [searchFailed, setSearchFailed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    setSearchFailed(false);
     if (q.trim().length < 2) return setResults([]);
     let stale = false; // an older, slower response must not overwrite a newer query's results
     const id = window.setTimeout(() => {
@@ -311,7 +314,11 @@ function FriendsPanel({
         i18next.t("community.loadFailed"),
       )
         .then((r) => !stale && setResults(r))
-        .catch(() => !stale && setResults([]));
+        .catch(() => {
+          if (stale) return;
+          setResults([]);
+          setSearchFailed(true); // an empty list would read as "nobody found"
+        });
     }, 250);
     return () => {
       stale = true;
@@ -381,6 +388,11 @@ function FriendsPanel({
             </button>
           )}
         </label>
+        {searchFailed && (
+          <div className="mt-2">
+            <LoadFailed />
+          </div>
+        )}
         {results.length > 0 && (
           <ul className="mt-2 overflow-hidden rounded-xl border border-border">
             {results.map((u) =>

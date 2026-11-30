@@ -1,5 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import i18n from "@/i18n";
 import { Route } from "../_authenticated.mesajlar";
 import { calledPaths, renderPage, stubApi } from "@/test/routes";
 
@@ -65,4 +67,25 @@ test("the chat only announces messages-read when a poll brings something new", a
   await poll(3);
   await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   window.removeEventListener("messages-read", reads);
+});
+
+// a failed search used to look like "nobody found"
+test("a failed friend search says so", async () => {
+  vi.spyOn(Route, "useSearch").mockImplementation((() => ({})) as typeof Route.useSearch);
+  stubApi({ "/api/friends": { friends: [], incoming: [], outgoing: [] } });
+  const ok = vi.mocked(fetch);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string, init?: RequestInit) =>
+      url.includes("/api/friends/search")
+        ? Promise.resolve(new Response("", { status: 500 }))
+        : ok(url, init),
+    ),
+  );
+  renderPage(Route.options.component!);
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole("tab", { name: i18n.t("community.friends") }));
+  await user.type(await screen.findByRole("searchbox"), "gra");
+  expect((await screen.findByRole("alert")).textContent).toBe(i18n.t("common.loadFailed"));
 });
