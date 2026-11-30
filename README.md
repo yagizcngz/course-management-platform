@@ -5,7 +5,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![EF Core](https://img.shields.io/badge/Entity_Framework_Core-10.0-512BD4?logo=nuget&logoColor=white)](https://learn.microsoft.com/ef/core/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: All rights reserved](https://img.shields.io/badge/License-All_rights_reserved-red.svg)](LICENSE)
 
 A modern, role-based educational management and online course platform built with an **ASP.NET Core Web API** backend and a **React + TypeScript + TanStack** frontend. The platform provides end-to-end workflows for students, teachers, and system administrators, featuring real-time enrollment validation, teacher branch eligibility matching, a course wallet with refunds, support ticketing, analytics dashboards, a community forum and messages, and seamless bilingual (EN / TR) localization.
 
@@ -242,7 +242,7 @@ fails when a key is missing in one language, an English value is still Turkish, 
 
 ## License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+All rights reserved. The source is public so it can be read and evaluated, and the demo can be tried; copying, modifying, redistributing or deploying it needs written permission. See [LICENSE](LICENSE).
 
 ---
 
