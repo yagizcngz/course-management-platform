@@ -1,7 +1,7 @@
 using EdTechApi.Core.Constants;
 namespace EdTechApi.Core.Entities
 {
-    // Application of a user who clicks "eğitmen olarak başvur" without an invite code. Account created as student;
+    // Teacher application sent with sign-up. Account created as student;
     // once admin approves, role becomes Teacher and teacher profile is created with this branch/bio.
     public class TeacherApplication
     {

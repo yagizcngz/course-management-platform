@@ -16,8 +16,8 @@ import { useLater } from "@/hooks/useLater";
 import { SplitHeadline } from "@/components/motion";
 import { toast } from "sonner";
 
-const MIN_BIO = 40; // AuthController.MinTeacherBio
-const MIN_PASSWORD = 8; // AuthController.MinPasswordLength
+const MIN_BIO = 40; // AccountService.MinTeacherBio
+const MIN_PASSWORD = 8; // AccountService.MinPasswordLength
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_TTL_MS = 5 * 60 * 1000; // AuthController keeps the e-mail code for five minutes
 const CODE_LENGTH = 8; // VerificationCodeService.LetterCodeLength

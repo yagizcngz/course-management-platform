@@ -1,7 +1,7 @@
 using EdTechApi.Core.Constants;
 namespace EdTechApi.Core.Entities
 {
-    // Teacher's branch change request; Teacher.Branch only changes with admin approval.
+    // Teacher's branch change request; the branches (Teacher.Categories) only change with admin approval.
     // At most one Pending request per teacher (new one withdraws the old one).
     public class BranchChangeRequest
     {

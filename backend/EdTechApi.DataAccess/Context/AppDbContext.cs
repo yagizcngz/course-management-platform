@@ -67,7 +67,7 @@ namespace EdTechApi.DataAccess.Context
             modelBuilder.Entity<Lesson>().HasQueryFilter(l => !l.IsDeleted);
 
             modelBuilder.Entity<SystemSetting>().HasIndex(s => s.SettingKey).IsUnique();
-            // instructor is added with empty number first, number is written after ID: null values are not indexed
+            // instructor is added with empty number first, number is written after ID: empty numbers are not indexed
             modelBuilder.Entity<Teacher>().HasIndex(t => t.TeacherNumber).IsUnique().HasFilter("[TeacherNumber] <> ''");
             modelBuilder.Entity<Course>().Property(c => c.Price).HasPrecision(18, 2);
             // CourseValidator allows 200; Description (20000) and ImageUrl (data: images) stay nvarchar(max)
@@ -116,9 +116,6 @@ namespace EdTechApi.DataAccess.Context
             modelBuilder.Entity<CourseCompletion>().HasIndex(c => new { c.StudentId, c.CourseId }).IsUnique();
             modelBuilder.Entity<CourseCompletion>().HasOne<Student>().WithMany().HasForeignKey(c => c.StudentId);
 
-            // 3. Course - Teacher relationship (Course.TeacherId nullable FK):
-            //    If a teacher is deleted (via hard-delete), TeacherId of associated courses
-            //    is automatically set to null; course record is unaffected.
             modelBuilder.Entity<CourseRating>().HasIndex(r => new { r.StudentId, r.CourseId }).IsUnique();
             modelBuilder.Entity<CourseRating>().HasIndex(r => r.CourseId);
             modelBuilder.Entity<CourseRating>().HasOne<Student>().WithMany().HasForeignKey(r => r.StudentId).OnDelete(DeleteBehavior.Cascade);
@@ -132,6 +129,7 @@ namespace EdTechApi.DataAccess.Context
             modelBuilder.Entity<BranchChangeRequest>().HasIndex(r => new { r.Status, r.CreatedAt });
             modelBuilder.Entity<BranchChangeRequest>().HasOne(r => r.Teacher).WithMany().HasForeignKey(r => r.TeacherId).OnDelete(DeleteBehavior.Cascade);
 
+            // Course.TeacherId is a nullable FK: hard-deleting a teacher sets it to null, the course stays.
             modelBuilder.Entity<Course>()
                 .HasOne(c => c.Teacher)
                 .WithMany(t => t.Courses)
@@ -178,13 +176,8 @@ namespace EdTechApi.DataAccess.Context
             modelBuilder.Entity<DirectMessage>().HasOne<User>().WithMany().HasForeignKey(m => m.SenderId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<DirectMessage>().HasOne<User>().WithMany().HasForeignKey(m => m.RecipientId).OnDelete(DeleteBehavior.NoAction);
 
-            // NOTE: Previously there was an "admin" seed
-            // user here, but because BCrypt generates a different salt/hash on each call
-            // (non-deterministic), it broke EF Core's migration diffing and
-            // caused the "PendingModelChangesWarning" error. Values in HasData
-            // must be static. In any case, the "superadmin" account via /api/auth/register
-            // is created normally and stored properly hashed in the database,
-            // so there is no need for the seed here — removed.
+            // No HasData admin: BCrypt hashes differ on every run and would break migration diffing
+            // (PendingModelChangesWarning). DataSeeder creates the first admin from Seed:AdminUsername/AdminPassword.
 
             base.OnModelCreating(modelBuilder);
         }
