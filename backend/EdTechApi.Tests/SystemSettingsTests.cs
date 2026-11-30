@@ -29,6 +29,12 @@ namespace EdTechApi.Tests
             Assert.Equal("x", Db.SystemSettings.AsNoTracking().Single(s => s.SettingKey == "_MARKER").SettingValue);
         }
 
+        [Fact]
+        public async Task System_keys_are_hidden_from_a_single_lookup_too()
+        {
+            Assert.IsType<NotFoundResult>(await _controller.GetSetting("_MARKER"));
+        }
+
         [Theory]
         [InlineData("150")]
         [InlineData("-1")]

@@ -32,6 +32,7 @@ namespace EdTechApi.API.Controllers
         [HttpGet("{key}")]
         public async Task<IActionResult> GetSetting(string key)
         {
+            if (key.StartsWith("_")) return NotFound(); // hidden like in the list
             var setting = await _context.SystemSettings.FirstOrDefaultAsync(s => s.SettingKey == key);
             if (setting == null) return NotFound();
             return Ok(setting);
