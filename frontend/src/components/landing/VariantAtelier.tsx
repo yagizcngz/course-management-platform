@@ -438,7 +438,7 @@ function AtelierTeachers(p: LandingProps) {
   const sorted = [...p.teachers].sort(
     (a, b) => Number(!!b.courses?.length) - Number(!!a.courses?.length),
   );
-  if (!sorted.length) return null;
+  if (!sorted.length && !p.teachersFailed) return null;
   const list = sorted.slice(0, FACULTY_PREVIEW);
   return (
     <section id="teachers" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 pb-24 sm:px-6">
@@ -503,7 +503,13 @@ function AtelierTeachers(p: LandingProps) {
           );
         })}
       </Stagger>
-      <SeeAll to="/egitmenler">{t("guest.allTeachersLink", { count: sorted.length })}</SeeAll>
+      {sorted.length ? (
+        <SeeAll to="/egitmenler">{t("guest.allTeachersLink", { count: sorted.length })}</SeeAll>
+      ) : (
+        <p role="alert" className="text-sm text-muted-foreground">
+          {t("common.loadFailed")}
+        </p>
+      )}
     </section>
   );
 }

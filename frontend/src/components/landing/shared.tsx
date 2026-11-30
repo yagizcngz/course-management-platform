@@ -27,6 +27,8 @@ export interface LandingProps {
   categories: string[];
   /** Guest-safe teacher profiles, with the courses each one gives. */
   teachers: PublicTeacher[];
+  /** The teachers request failed (the section says so instead of disappearing). */
+  teachersFailed: boolean;
   stats: GuestStats | null;
   /** The list the course section shows: search matches or the popular ones. */
   list: LandingCourse[];

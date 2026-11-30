@@ -31,8 +31,17 @@ function GuestHomepage() {
 function Landing() {
   const navigate = useNavigate();
   const lenis = useLenis();
-  const { courses, coursesFailed, categories, teachers, outline, label, describe, extra } =
-    usePublicCatalog();
+  const {
+    courses,
+    coursesFailed,
+    categories,
+    teachers,
+    teachersFailed,
+    outline,
+    label,
+    describe,
+    extra,
+  } = usePublicCatalog();
   const [stats, setStats] = useState<GuestStats | null>(null);
   const [popular, setPopular] = useState<LandingCourse[]>([]);
   const [query, setQuery] = useState("");
@@ -96,6 +105,7 @@ function Landing() {
     coursesFailed,
     categories,
     teachers,
+    teachersFailed,
     stats,
     list,
     listMode,

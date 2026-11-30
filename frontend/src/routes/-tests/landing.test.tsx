@@ -36,3 +36,18 @@ test("the landing page tells a failed course load apart from an empty catalogue"
   expect((await screen.findAllByText(i18n.t("common.loadFailed"))).length).toBeGreaterThan(0);
   expect(screen.queryByText(i18n.t("guest.noCourses"))).toBeNull();
 });
+
+// a failed teachers request used to make the landing's teachers section vanish without a word
+test("the landing page says the teachers failed to load", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      url.includes("/api/teachers/public")
+        ? new Response("", { status: 500 })
+        : new Response("[]", { status: 200 }),
+    ),
+  );
+  renderPage(Route.options.component!);
+  expect(await screen.findByText(i18n.t("guest.teachersTitle"))).not.toBeNull();
+  expect(screen.getByRole("alert").textContent).toBe(i18n.t("common.loadFailed"));
+});
